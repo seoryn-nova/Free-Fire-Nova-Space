@@ -184,3 +184,25 @@
 في تشغيل CI رقم 26 فُحصت 11,396 مادة نصية/مهيكلة داخل Assets، وشملت المشاهد والـPrefabs والمواد والأصول النصية الشائعة. لم يظهر أي GUID من GUIDات الـ63 Prefab في الحقول المفحوصة: صفر m_SourcePrefab حديث، وصفر حقول Prefab قديمة مثل m_PrefabParentObject، وصفر حقول GUID أخرى. بالتالي لم تُكتشف أي إحالة GUID مباشرة لهذه الـPrefabs في التصدير النصي الحالي.
 
 **هذا لا يثبت أن الـPrefabs غير مستخدمة وقت التشغيل.** قد يكون AssetRipper قد فكّ الربط ونسخ محتوى الـPrefab إلى المشهد، أو قد تُحمّل الأصول عبر ResourceManager/AssetBundle أو معرّفات موارد لا تحتفظ بGUID في YAML. اسم التقرير يحدد فقط نطاق فحص GUID داخل الملفات النصية المتاحة، ولا يصدر حكمًا على الاستخدام runtime.
+
+## 9. خريطة الأدوار المرشّحة لمكوّنات Scene Streaming
+
+هذه المطابقة مبنية على أسماء GameObjects وبنية ملفات Prefab وحقول الأنواع في types.cs. هي خريطة هندسية مرشّحة تساعد على توجيه الاستعادة، وليست ربطًا نهائيًا لأن كل هذه المكوّنات تشير إلى GUID AssetRipper الاحتياطي.
+
+| الأصل/الكائن في Unity | البنية المرصودة | النوع المرشح في types.cs | سبب الترشيح | الثقة |
+|---|---|---|---|---|
+| Streamer_LS / PS / SS / AS | GameObject مستقل؛ MonoBehaviour واحد؛ في level5/level7 في نفس الموضع المحلي | WorldStreamer.Streamer (13690) | النوع يملك sceneCollection وSceneSplit[] splits وloadingRange/deloadingRange وplayer وloadedScenes، وهي مسؤوليات كائن Streamer | قوية بنيويًا، غير مثبتة بالـGUID |
+| SC_LS / SC_PS / SC_SS / SC_AS | كل Prefab: GameObject واحد + Transform واحد + MonoBehaviour اثنان | SceneCollection (13674) + SceneCollectionExt (13675) | النوعان هما MonoBehaviour؛ الأول يحمل prefixScene/names وتقسيم X/Y/Z والحدود، والثاني يحمل buildIndex[]؛ وهذا يطابق وجود مكوّنين في قالب SC | قوية بنيويًا، ترتيب المكوّنين غير معلوم |
+| LS_xN_zN / SS_xN_zN / PS_xN_zN | جذر مشهد بإحداثيات اسمية؛ غالبًا MonoBehaviour واحد أو أكثر | SceneSplitManager (13677) | النوع يحمل sceneName وcolor وposition وsize؛ ومنطقيًا يناسب مكوّن تعريف/عرض خلية مشهد | متوسطة؛ تعتمد على الاسم والحقول |
+| scene_streamer / Scene | جذور/كائنات تنظيمية في بعض مشاهد التجميع | SceneSplitterSettings (13678) أو مكوّن إعداد مشهد آخر | النوع يحمل scenesPath وprefabPath وrecordPath؛ لا يوجد حتى الآن دليل كافٍ لربطه بهذه الكائنات | ضعيفة/غير محسومة |
+
+### حدود هذه الخريطة
+
+- كل روابط MonoBehaviour المذكورة أعلاه تستخدم GUID المفقود نفسه 0000000deadbeef15deadf00d0000000؛ لذلك لم نثبت هوية أي MonoScript من المرجع نفسه.
+- SceneCollection وSceneCollectionExt مرشحان لأن كلاهما MonoBehaviour ويوجد مكوّنان داخل SC prefab؛ لا يمكن معرفة أي component fileID يمثل أي نوع.
+- SceneSplitManager مرشح منطقي لجذر الخلية، لكنه لا يثبت أن كل جذر coordinate في النسخة المستخرجة يحتوي هذا النوع.
+- لا نستبدل GUIDs ولا نولّد ملفات C# بديلة قبل العثور على MonoScript الأصلية أو ملف/AssetBundle يحتفظ بمراجع الأنواع.
+
+## 10. نتيجة فحص GUID للـPrefab بعد توسيع النطاق
+
+في CI run #28 فُحصت 11,396 مادة نصية/مهيكلة تحت Assets، ووجد الفاحص 63 Prefab assets و8 من قوالب SC_*. لم يُعثر على أي ظهور لـGUIDات هذه الـPrefabs في الحقول النصية: 0 m_SourcePrefab، و0 legacy prefab fields، و0 other GUID fields. هذا يعني غياب المراجع المباشرة في التصدير النصي المتاح، ولا يعني أن الأصول غير مستخدمة وقت التشغيل؛ يمكن أن تكون الروابط قد فُكّت أثناء التصدير أو أن التحميل يجري بمعرّفات موارد/AssetBundles.
