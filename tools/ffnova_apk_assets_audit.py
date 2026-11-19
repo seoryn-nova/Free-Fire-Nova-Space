@@ -93,6 +93,7 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
         refs_by_index = {
             row["script_type_index"]: row for row in resolved_refs
         }
+        source_bytes = path.read_bytes()
         for obj in parsed["objects"]:
             if obj["type_id"] != 114:
                 continue
@@ -113,6 +114,20 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
                 "namespace": ref.get("namespace") if ref else None,
                 "assembly_name": ref.get("assembly_name") if ref else None,
             })
+            class_name = ref.get("class_name") if ref else None
+            namespace = ref.get("namespace") if ref else None
+            if class_name in ("Streamer", "SceneCollection", "SceneCollectionExt") and (
+                (class_name == "Streamer" and namespace == "WorldStreamer")
+                or (class_name in ("SceneCollection", "SceneCollectionExt") and not namespace)
+            ):
+                payload_start = parsed["data_offset"] + obj["byte_start"]
+                payload_end = payload_start + obj["byte_size"]
+                payload = source_bytes[payload_start:payload_end]
+                safe_class = f"{namespace}_{class_name}" if namespace else class_name
+                payload_name = f"{path.stem}__{safe_class}__{obj['path_id']}.bin"
+                (out_dir / payload_name).write_bytes(payload)
+                component_rows[-1]["raw_payload_file"] = payload_name
+                component_rows[-1]["raw_payload_sha256"] = hashlib.sha256(payload).hexdigest()
 
         details["status"] = "parsed"
         details["unity_version"] = parsed["unity_version"]
@@ -146,7 +161,19 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
         "resolved_monobehaviour_script_count": sum(row["resolved"] for row in component_rows),
         "unresolved_monobehaviour_script_count": sum(not row["resolved"] for row in component_rows),
         "component_csv": csv_path.name,
+        "raw_payload_files": [
+            row["raw_payload_file"] for row in component_rows if "raw_payload_file" in row
+        ],
+        "raw_payload_count": sum("raw_payload_file" in row for row in component_rows),
     }
+    manifest_path = out_dir / "FFNOVA_STREAMING_COMPONENT_PAYLOAD_MANIFEST.json"
+    manifest_path.write_text(json.dumps({
+        "selected_files": summaries,
+        "payload_objects": [
+            row for row in component_rows if "raw_payload_file" in row
+        ],
+    }, indent=2, ensure_ascii=False), encoding="utf-8")
+    result["payload_manifest"] = manifest_path.name
     return result, csv_path
 
 
