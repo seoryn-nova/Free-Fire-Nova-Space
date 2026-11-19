@@ -1,0 +1,114 @@
+name: Cpp2IL Assembly Metadata Recovery
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/prepare_cpp2il_apk.py"
+      - "tools/test_prepare_cpp2il_apk.py"
+      - ".github/workflows/cpp2il-metadata-recovery.yml"
+      - "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat"
+      - "com.dts.freefireth/assets/bin/Data/globalgamemanagers"
+      - "com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out only the required IL2CPP inputs
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/prepare_cpp2il_apk.py
+            tools/test_prepare_cpp2il_apk.py
+            com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+            com.dts.freefireth/assets/bin/Data/globalgamemanagers
+            com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
+          sparse-checkout-cone-mode: false
+
+      - name: Run input packaging tests
+        run: python -m unittest discover -s tools -p "test_prepare_cpp2il_apk.py" -v
+
+      - name: Assemble Cpp2IL analysis APK
+        run: |
+          python tools/prepare_cpp2il_apk.py --output "$RUNNER_TEMP/FreeFire-1.62.2-analysis.apk" > "$RUNNER_TEMP/input-manifest.json"
+
+      - name: Download Cpp2IL 2022.0.7 for Linux
+        run: |
+          curl --fail --location --retry 3 \
+            "https://github.com/SamboyCoding/Cpp2IL/releases/download/2022.0.7/Cpp2IL-2022.0.7-Linux" \
+            --output "$RUNNER_TEMP/Cpp2IL"
+          chmod +x "$RUNNER_TEMP/Cpp2IL"
+          "$RUNNER_TEMP/Cpp2IL" --help > "$RUNNER_TEMP/cpp2il-help.txt"
+
+      - name: Generate IL2CPP metadata assemblies
+        shell: bash
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/Cpp2IL" \
+            --game-path="$RUNNER_TEMP/FreeFire-1.62.2-analysis.apk" \
+            --skip-analysis \
+            --skip-metadata-txts \
+            --disable-registration-prompts \
+            --simple-attribute-restoration \
+            --output-root="$RUNNER_TEMP/cpp2il_out" \
+            2>&1 | tee "$RUNNER_TEMP/cpp2il.log"
+
+      - name: Validate Assembly-CSharp and package DLLs
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, zipfile
+          from pathlib import Path
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          out = temp / "cpp2il_out"
+          dlls = sorted(out.rglob("*.dll"))
+          target = [p for p in dlls if p.name.lower() == "assembly-csharp.dll"]
+          if not target:
+              raise SystemExit("Cpp2IL did not emit Assembly-CSharp.dll")
+          manifest = []
+          for path in dlls:
+              manifest.append({
+                  "path": str(path.relative_to(out)),
+                  "size_bytes": path.stat().st_size,
+                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+              })
+          package_dir = Path("cpp2il_artifact")
+          package_dir.mkdir(exist_ok=True)
+          zip_path = package_dir / "Cpp2IL-DummyDlls-FF1622.zip"
+          with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
+              for path in dlls:
+                  archive.write(path, path.relative_to(out).as_posix())
+          (package_dir / "dll-manifest.json").write_text(
+              json.dumps({"assembly_csharp": str(target[0].relative_to(out)),
+                          "dll_count": len(dlls), "files": manifest}, indent=2),
+              encoding="utf-8",
+          )
+          print("Assembly-CSharp.dll:", target[0])
+          print("Generated DLL count:", len(dlls))
+          print("Packaged:", zip_path, zip_path.stat().st_size, "bytes")
+          PY
+
+      - name: Collect analysis logs
+        if: always()
+        run: |
+          mkdir -p cpp2il_artifact
+          for file in cpp2il.log cpp2il-help.txt input-manifest.json; do
+            if [ -f "$RUNNER_TEMP/$file" ]; then
+              cp "$RUNNER_TEMP/$file" cpp2il_artifact/
+            fi
+          done
+
+      - name: Upload recovered assemblies and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpp2il-dummy-dlls-free-fire-1.62.2
+          path: cpp2il_artifact/*
+          if-no-files-found: warn
+          retention-days: 14
