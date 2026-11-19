@@ -71,6 +71,28 @@ class SceneInventoryTests(unittest.TestCase):
         self.assertEqual(components[2]["status"], "zero_guid")
         self.assertIn("Unresolved / ambiguous script GUIDs", markdown)
 
+    def test_maps_dll_meta_guids_as_assemblies(self):
+        dll_guid = "d" * 32
+        dll = self.project / "Assets" / "Plugins" / "RuntimeSupport.dll"
+        dll.parent.mkdir(parents=True)
+        dll.write_bytes(b"fixture dll placeholder")
+        Path(str(dll) + ".meta").write_text(
+            f"fileFormatVersion: 2\\nguid: {dll_guid}\\n", encoding="utf-8"
+        )
+        scene = self.project / "Assets" / "Scenes" / "Launcher.unity"
+        scene.write_text(
+            "--- !u!114 &300\\nMonoBehaviour:\\n  m_GameObject: {fileID: 1}\\n"
+            f"  m_Script: {{fileID: 11500000, guid: {dll_guid}, type: 3}}\\n"
+            "--- !u!1 &1\\nGameObject:\\n  m_Name: PluginHost\\n",
+            encoding="utf-8",
+        )
+        report, _ = run_inventory(self.project)
+        component = report["scenes"][0]["script_components"][0]
+        self.assertEqual(component["status"], "resolved_assembly")
+        self.assertEqual(component["script_path"], "Assets/Plugins/RuntimeSupport.dll")
+        self.assertEqual(report["resolved_assembly_component_count"], 1)
+        self.assertEqual(report["resolved_source_component_count"], 0)
+
     def test_inventory_does_not_modify_project_files(self):
         before = {
             path.relative_to(self.project).as_posix(): path.read_bytes()

@@ -34,17 +34,22 @@ def build_script_index(assets):
     """Index project C# scripts by .meta GUID; preserve duplicate GUIDs."""
     index = defaultdict(list)
     dummy_paths = []
-    for meta in sorted(assets.rglob("*.cs.meta")):
+    meta_paths = set(assets.rglob("*.cs.meta")) | set(assets.rglob("*.dll.meta"))
+    for meta in sorted(meta_paths):
         match = GUID_RE.search(read_text(meta))
         if not match:
             continue
-        script = Path(str(meta)[:-5])
-        if not script.is_file():
+        asset = Path(str(meta)[:-5])
+        if not asset.is_file():
             continue
-        rel = script.relative_to(assets.parent).as_posix()
-        is_dummy = any(marker in read_text(script) for marker in DUMMY_MARKERS)
+        rel = asset.relative_to(assets.parent).as_posix()
+        asset_type = "source" if asset.suffix.lower() == ".cs" else "assembly"
+        is_dummy = asset_type == "source" and any(
+            marker in read_text(asset) for marker in DUMMY_MARKERS
+        )
         index[match.group(1).lower()].append({
             "path": rel,
+            "asset_type": asset_type,
             "dummy_stub_marker": is_dummy,
         })
         if is_dummy:
@@ -135,7 +140,7 @@ def inspect_scene(scene_path, project, script_index):
             })
         else:
             component.update({
-                "status": "resolved",
+                "status": "resolved_source" if matches[0]["asset_type"] == "source" else "resolved_assembly",
                 "script_path": matches[0]["path"],
                 "dummy_stub_marker": matches[0]["dummy_stub_marker"],
             })
@@ -145,7 +150,9 @@ def inspect_scene(scene_path, project, script_index):
         "path": scene_path.relative_to(project).as_posix(),
         "game_object_count": len(game_objects),
         "mono_behaviour_count": len(components),
-        "resolved_script_components": counts["resolved"],
+        "resolved_script_components": counts["resolved_source"] + counts["resolved_assembly"],
+        "resolved_source_components": counts["resolved_source"],
+        "resolved_assembly_components": counts["resolved_assembly"],
         "unresolved_script_components": counts["unresolved"],
         "zero_guid_script_components": counts["zero_guid"],
         "missing_guid_script_components": counts["missing_guid"],
@@ -229,6 +236,8 @@ def run_inventory(project):
         "scene_mono_behaviour_component_count": sum(x["mono_behaviour_count"] for x in scenes),
         "unique_scene_script_guid_count": len(guid_rows),
         "resolved_script_component_count": sum(x["resolved_script_components"] for x in scenes),
+        "resolved_source_component_count": sum(x["resolved_source_components"] for x in scenes),
+        "resolved_assembly_component_count": sum(x["resolved_assembly_components"] for x in scenes),
         "unresolved_script_component_count": sum(x["unresolved_script_components"] for x in scenes),
         "zero_guid_script_component_count": sum(x["zero_guid_script_components"] for x in scenes),
         "missing_guid_script_component_count": sum(x["missing_guid_script_components"] for x in scenes),
@@ -268,7 +277,9 @@ def run_inventory(project):
         f"| GameObjects across scenes | {report['scene_game_object_count']} |",
         f"| MonoBehaviour components | {report['scene_mono_behaviour_component_count']} |",
         f"| Unique script GUIDs referenced | {report['unique_scene_script_guid_count']} |",
-        f"| Resolved components | {report['resolved_script_component_count']} |",
+        f"| Resolved components (source + DLL) | {report['resolved_script_component_count']} |",
+        f"| Resolved C# source components | {report['resolved_source_component_count']} |",
+        f"| Resolved DLL assembly components | {report['resolved_assembly_component_count']} |",
         f"| Unresolved components | {report['unresolved_script_component_count']} |",
         f"| Zero-GUID components | {report['zero_guid_script_component_count']} |",
         f"| Components missing a script GUID | {report['missing_guid_script_component_count']} |",

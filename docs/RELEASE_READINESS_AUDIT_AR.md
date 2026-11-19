@@ -89,6 +89,6 @@ The audit branch now adds `tools/ffnova_scene_inventory.py`, a read-only parser 
 - Per-GUID usage counts and scene samples, plus a dummy-marker heuristic.
 - Markdown and JSON reports as workflow artifacts.
 
-The parser indexes `Assets/**/*.cs.meta` only. References to package/plugin code outside that index may appear unresolved and require a separate package index. A resolved GUID is not proof that a script is complete or compiles. The inventory does not edit scene files, GUIDs, scripts, Build Settings, or the Unity cache.
+The parser indexes `Assets/**/*.cs.meta` and `Assets/**/*.dll.meta`. DLL references are identified as assemblies, not misreported as source files. References to package/plugin code outside the Assets tree may still appear unresolved and require a separate package index. A resolved GUID is not proof that a script is complete or compiles. The inventory does not edit scene files, GUIDs, scripts, Build Settings, or the Unity cache.
 
 The CI workflow runs dedicated inventory regression tests before generating the reports. A successful run validates the parser against its fixtures and confirms it leaves fixture project files unchanged; it does not replace importing the project in Unity 2018.4.11f1 or running a player build.
