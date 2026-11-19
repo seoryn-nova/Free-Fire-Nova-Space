@@ -18,7 +18,8 @@ DOC_RE = re.compile(
 )
 NAME_RE = re.compile(r"(?m)^\s*m_Name:\s*(.*?)\s*$")
 GAME_OBJECT_RE = re.compile(r"(?m)^\s*m_GameObject:\s*\{fileID:\s*(-?\d+)\s*\}")
-FATHER_RE = re.compile(r"(?m)^\\s*m_Father:\\s*\\{fileID:\\s*(-?\\d+)\\s*\\}")\nSCRIPT_GUID_RE = re.compile(r"m_Script:\s*\{[^}]*?guid:\s*([0-9a-fA-F]{32})[^}]*\}")
+FATHER_RE = re.compile(r"(?m)^\s*m_Father:\s*\{fileID:\s*(-?\d+)\s*\}")
+SCRIPT_GUID_RE = re.compile(r"m_Script:\s*\{[^}]*?guid:\s*([0-9a-fA-F]{32})[^}]*\}")
 DUMMY_MARKERS = ("Dummy class. This could have happened", "Script Content Level 0")
 ZERO_GUID = "0" * 32
 
