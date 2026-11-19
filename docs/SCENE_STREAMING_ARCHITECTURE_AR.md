@@ -294,7 +294,7 @@
 
 ## 12. استعادة إعدادات Scene Streaming من OBB SerializedFiles
 
-في CI run 44630524010، جرى تحليل ملفات level5 وlevel7 وsharedassets5.assets وsharedassets7.assets بعد حلّ Script PPtrs إلى MonoScript catalogue من APK. كما فُحص level36 وsharedassets36.assets لتحديد ما إذا كان AlphaIsland يستخدم البنية نفسها.
+في CI run 44630901979 (نجاح)، جرى تحليل ملفات level5 وlevel7 وsharedassets5.assets وsharedassets7.assets بعد حلّ Script PPtrs إلى MonoScript catalogue من APK. كما فُحص level36 وsharedassets36.assets لتحديد ما إذا كان AlphaIsland يستخدم البنية نفسها.
 
 ### روابط المكوّنات الأصلية
 
