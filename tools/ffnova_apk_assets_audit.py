@@ -70,7 +70,10 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
         row["path_id"]: row for row in global_catalog["monoscripts"]
     }
     catalogs = {global_catalog["file_name"]: catalog_by_path_id}
-    targets = ("level5", "level7", "level36", "sharedassets5.assets", "sharedassets7.assets", "sharedassets36.assets")
+    targets = (
+        "level5", "level7", "level36",
+        "sharedassets5.assets", "sharedassets7.assets", "sharedassets36.assets",
+    ) + tuple(f"level{index}" for index in range(2494, 2520))
     summaries = {}
     component_rows = []
 
@@ -150,12 +153,20 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
     # AlphaIsland's root scene and its shared assets reference hashed companion files.
     # Inspect those direct dependencies rather than scanning the entire 1.8 GB Data tree.
     dependency_sources = {}
-    for source_name in ("level36", "sharedassets36.assets"):
+    alpha_root_files = (
+        "level36", "sharedassets36.assets",
+        *(f"level{index}" for index in range(2494, 2520)),
+    )
+    for source_name in alpha_root_files:
         source_details = summaries.get(source_name, {})
         for external in source_details.get("externals", []):
             raw_path = external.get("path_name", "").replace("\\", "/")
             dependency_name = Path(raw_path).name
-            if re.fullmatch(r"[0-9a-f]{32}", dependency_name):
+            if (
+                re.fullmatch(r"[0-9a-f]{32}", dependency_name)
+                or re.fullmatch(r"sharedassets[0-9]+\\.assets", dependency_name)
+                or re.fullmatch(r"level[0-9]+", dependency_name)
+            ) and dependency_name not in summaries:
                 dependency_sources.setdefault(dependency_name, set()).add(source_name)
 
     dependency_scan = {
