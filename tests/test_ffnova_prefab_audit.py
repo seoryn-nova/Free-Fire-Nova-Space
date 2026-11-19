@@ -67,6 +67,12 @@ class PrefabAuditTests(unittest.TestCase):
     def test_no_matching_guid_is_not_claimed_as_runtime_unused(self):
         scene = self.project / "Assets" / "Scenes" / "Launcher.unity"
         scene.write_text("--- !u!1 &1\nGameObject:\n  m_Name: Empty\n", encoding="utf-8")
+        (self.project / "Assets" / "GameObject" / "Group.prefab").write_text(
+            "--- !u!1 &2\nGameObject:\n  m_Name: NoReference\n", encoding="utf-8"
+        )
+        (self.project / "Assets" / "Materials" / "Surface.mat").write_text(
+            "Material:\n  m_Name: NoReference\n", encoding="utf-8"
+        )
         report, markdown = run_audit(self.project)
         self.assertEqual(report["prefab_guid_reference_count"], 0)
         self.assertEqual(report["prefabs_without_any_guid_reference_count"], 1)
