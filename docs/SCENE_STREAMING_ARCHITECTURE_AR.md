@@ -150,15 +150,15 @@
 
 - لا يمكن حاليًا تعيين GUID الاحتياطي المتكرر إلى نوع managed محدد؛ فهو مستخدم أيضًا على جذور خلايا المشاهد.
 - ملفات YAML الناتجة عن AssetRipper فقدت مراجع السكريبت الأصلية بسبب GUID الاحتياطي، لكن ملفات OBB SerializedFile الأصلية احتفظت بمراجع PPtr وحقول هذه المكونات. استُعيدت إعدادات SceneCollection وSceneCollectionExt وWorldStreamer.Streamer لمشهدي التجميع level5 وlevel7 مباشرة من bin/Data.
-- ما زال إعداد PVP_AlphaIsland غير محسوم: level36 لا يحتوي نوع WorldStreamer.Streamer أو SceneCollection أو SceneCollectionExt، وsharedassets36.assets لا يحتوي هذه الأنواع؛ يلزم تتبع الاعتماديات الإضافية/ملفات الموارد.
+- استُعيدت بنية خلايا PVP_AlphaIsland من 26 حمولة أصلية لـSceneSplitManager. لكن لم يظهر WorldStreamer.Streamer أو SceneCollection/SceneCollectionExt في level36 أو sharedassets36.assets أو الاعتماديات المباشرة الـ158 المفحوصة؛ لذلك ما زال مسار التحميل وقت التشغيل غير محسوم.
 - التحقق من بدايات الدوال لا يثبت كامل أجسامها أو كل helper calls.
 
 ## 7. المسار التالي
 
 1. فحص جميع ملفات YAML التي تحمل جذور `Streamer_*` واستخراج GUID وحالة المكوّن وموضعه.
-2. اكتمل استرداد SceneCollection وSceneCollectionExt من ملفات OBB لمشهدي Paradise وNeoParadise. الخطوة المتبقية هي تحديد مصدر إعدادات AlphaIsland.
+2. اكتمل استرداد SceneCollection وSceneCollectionExt لمشهدي Paradise وNeoParadise، كما استُعيدت أسماء وإحداثيات وأحجام خلايا AlphaIsland الـ26 من SceneSplitManager.
 3. تمت مطابقة names[] مع buildIndex[] في الخريطتين، ثم مطابقة جميع المسارات الـ2,454 مع data/original_build_scene_index.csv دون اختلاف.
-4. تحليل المكونات الأخرى في level36 ومراجع الملفات الخارجية والـAssetBundles المرتبطة به لتحديد مسار تحميل AlphaIsland.
+4. الخطوة التالية هي تتبع من يستدعي تحميل خلايا AlphaIsland (Build Index 2494–2519)؛ فـSceneSplitManager يعرّف هندسة الخلية، لكنه ليس بحد ذاته دليلًا على مدير التحميل.
 
 ## 8. قوالب SC_LS / SC_PS / SC_SS / SC_AS
 
@@ -193,7 +193,7 @@
 |---|---|---|---|---|
 | Streamer_LS / PS / SS / AS | كائنات Streamer في level5 وlevel7 مع PPtr فعلي إلى SceneCollection | WorldStreamer.Streamer (13690؛ MonoScript PathID 3002) | تم حل m_Script من SerializedFile الأصلي وقراءة sceneCollection PPtr إلى ملفات sharedassets المناسبة | مؤكدة في level5 وlevel7 |
 | SceneCollection / SceneCollectionExt | مكوّنان فعليان في sharedassets5.assets وsharedassets7.assets مرتبطان بنفس GameObject | SceneCollection (13674؛ PathID 1477) + SceneCollectionExt (13675؛ PathID 964) | حلّ MonoScript PPtrs ثم مطابقة m_GameObject وقراءة names[] وbuildIndex[] من الحمولة الثنائية | مؤكدة في الخريطتين |
-| LS_xN_zN / SS_xN_zN / PS_xN_zN | جذر مشهد بإحداثيات اسمية؛ غالبًا MonoBehaviour واحد أو أكثر | SceneSplitManager (13677) | النوع يحمل sceneName وcolor وposition وsize؛ ومنطقيًا يناسب مكوّن تعريف/عرض خلية مشهد | متوسطة؛ تعتمد على الاسم والحقول |
+| AlphaIsland PS/LS/SS cells | 26 SceneSplitManager components استُخرجت من ملفات level2494–2519 الأصلية | SceneSplitManager (13677؛ MonoScript PathID 330) | حلّ PPtr الأصلي وقراءة الحقول sceneName/color/position/size من الحمولة الثنائية، مع مطابقة جميع القيم مع Build Settings | مؤكدة في خلايا AlphaIsland الـ26 |
 | scene_streamer / Scene | جذور/كائنات تنظيمية في بعض مشاهد التجميع | SceneSplitterSettings (13678) أو مكوّن إعداد مشهد آخر | النوع يحمل scenesPath وprefabPath وrecordPath؛ لا يوجد حتى الآن دليل كافٍ لربطه بهذه الكائنات | ضعيفة/غير محسومة |
 
 ### حدود هذه الخريطة
@@ -349,3 +349,34 @@
 - ملفات حمولة المكوّنات الثنائية وكتالوج MonoScript وبيانات تدقيق PPtrs.
 
 لم تتغير أصول OBB أو APK أثناء هذا التحليل؛ كل الملفات المعاد تكوينها والتقارير وُضعت في مجلد إخراج CI مؤقت.
+
+## 10. استرداد تقسيم AlphaIsland من الحمولة الأصلية
+
+تم فحص مشهد الجذر \`level36\` ومشهدي الخلايا الـ26 المحددة في Build Settings، مع تتبع الاعتماديات الخارجية المباشرة ذات الأسماء المشفّرة. لم تظهر مكوّنات \`WorldStreamer.Streamer\` أو \`SceneCollection\` في \`level36\` أو \`sharedassets36.assets\` أو ملفات الاعتماديات المباشرة الـ158 التي حُلّلت بنجاح.
+
+في المقابل، تحتوي كل خلية من \`level2494\` إلى \`level2519\` على مكوّن MonoBehaviour واحد من النوع \`SceneSplitManager\`، وتم حل مرجع MonoScript الأصلي إلى PathID 330 / TypeDefIndex 13677. استُخرجت الحمولة الثنائية للمكوّن وفُكّت الحقول دون الاعتماد على YAML الذي أنشأه AssetRipper.
+
+### الحقول المستعادة والتحقق
+
+| الطبقة | عدد الخلايا | الحجم X × Y × Z | تحقق الإحداثيات |
+|---|---:|---|---|
+| PS | 4 | 100 × 100 × 100 | ناجح |
+| LS | 10 | 50 × 100 × 50 | ناجح |
+| SS | 12 | 30 × 100 × 30 | ناجح |
+| **المجموع** | **26** | — | **26/26** |
+
+- تم استرداد \`sceneName\` و\`color\` و\`position\` و\`size\` لكل مكوّن.
+- جميع أسماء الخلايا الـ26 تطابق أسماء Build Settings عند الفهارس 2494–2519.
+- قاعدة الموضع المرصودة متسقة مع الاسم: \`position.x = gridX × cellWidth\` و\`position.z = gridZ × cellDepth\`، مع \`position.y = 0\`.
+- كل حمولة استُهلكت حتى آخر بايت، وجميع المكوّنات مفعّلة، ولا توجد أسماء أو Build Indices مكررة.
+- حدود مواضع مراكز الخلايا: X من -100 إلى 150، وZ من -200 إلى 60.
+
+### دلالة النوع وحدودها
+
+يحمل \`SceneSplitManager\` حقول تعريف هندسية (\`sceneName\`, \`color\`, \`position\`, \`size\`). نطاق \`Start()\` في metadata لا يتجاوز أربع بايتات، بينما \`OnDrawGizmosSelected()\` يملك نطاقًا منفصلًا أطول؛ وهذا يتفق مع كونه مكوّنًا لعرض/تحديد حدود الخلايا في المحرر، وليس دليلًا كافيًا على أنه مدير التحميل وقت التشغيل.
+
+لذلك نعد هندسة خلايا AlphaIsland مستردة ومتحققًا منها، لكننا لا ننسب التحميل الديناميكي إلى \`SceneSplitManager\` دون العثور على المستهلك أو المستدعي الفعلي. المخرجات الآلية الجديدة هي:
+
+- \`FFNOVA_ALPHAISLAND_SCENE_SPLITS.json\`
+- \`FFNOVA_ALPHAISLAND_SCENE_SPLITS.csv\`
+
