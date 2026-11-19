@@ -607,7 +607,7 @@ def analyze_scene_streaming_payloads(out_dir: Path, scene_index_csv: Path | None
         fields = [
             "source_file", "streamer_path_id", "game_object_path_id", "streamer_active",
             "component_enabled", "scene_collection_pointer", "scene_collection_file",
-            "resolved_collection", "splits_count", "loading_range", "loading_range_min",
+            "resolved_collection", "splits_count", "loading_range", "use_loading_range_min", "loading_range_min",
             "deloading_range", "loading_max_y", "position_check_time",
             "destroy_tile_delay", "max_parallel_scene_loading", "scene_load_wait_frames",
             "is_preview_layer", "looping", "spawned_player", "player_tag",
