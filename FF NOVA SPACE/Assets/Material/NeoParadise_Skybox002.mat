@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: NeoParadise_Skybox002
+  m_Shader: {fileID: 4800000, guid: daf00f2eebf728f44af62e3f29afe8c3, type: 3}
+  m_ShaderKeywords:
+  m_LightmapFlags: 5
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+      _BackTex:
+        m_Texture: {fileID: 2800000, guid: f65a609fa71067a42859f052e1083895, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+      _DownTex:
+        m_Texture: {fileID: 2800000, guid: 4e852e7b23fa98d45bb67bb3c1de6f01, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+      _FrontTex:
+        m_Texture: {fileID: 2800000, guid: 8358ac5e88f5cf644bcd72b6b751b6e0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+      _LeftTex:
+        m_Texture: {fileID: 2800000, guid: fb93836690286144cab277dc245ec492, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+      _RightTex:
+        m_Texture: {fileID: 2800000, guid: 0c264832d57e4784cba89b0214d757f3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+      _UpTex:
+        m_Texture: {fileID: 2800000, guid: b0f5f11d51b53444784b5dd828fa0cfb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Floats:
+      _Exposure: 1
+      _Rotation: 272
+    m_Colors:
+      _Color: {r: 1, g: 1, b: 1, a: 1}
+      _Tint: {r: 1, g: 1, b: 1, a: 0.5019608}
