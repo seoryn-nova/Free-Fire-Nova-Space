@@ -121,9 +121,17 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
             })
             class_name = ref.get("class_name") if ref else None
             namespace = ref.get("namespace") if ref else None
-            if class_name in ("Streamer", "SceneCollection", "SceneCollectionExt") and (
+            if class_name in (
+                "Streamer", "SceneCollection", "SceneCollectionExt",
+                "SceneSplitManager", "SceneSplitterSettings",
+            ) and (
                 (class_name == "Streamer" and namespace == "WorldStreamer")
-                or (class_name in ("SceneCollection", "SceneCollectionExt") and not namespace)
+                or (
+                    class_name in (
+                        "SceneCollection", "SceneCollectionExt",
+                        "SceneSplitManager", "SceneSplitterSettings",
+                    ) and not namespace
+                )
             ):
                 payload_start = parsed["data_offset"] + obj["byte_start"]
                 payload_end = payload_start + obj["byte_size"]
@@ -226,9 +234,17 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
                 "assembly_name": ref.get("assembly_name") if ref else None,
                 "dependency_sources": ";".join(sorted(dependency_sources[relative])),
             })
-            if class_name in ("Streamer", "SceneCollection", "SceneCollectionExt") and (
+            if class_name in (
+                "Streamer", "SceneCollection", "SceneCollectionExt",
+                "SceneSplitManager", "SceneSplitterSettings",
+            ) and (
                 (class_name == "Streamer" and namespace == "WorldStreamer")
-                or (class_name in ("SceneCollection", "SceneCollectionExt") and not namespace)
+                or (
+                    class_name in (
+                        "SceneCollection", "SceneCollectionExt",
+                        "SceneSplitManager", "SceneSplitterSettings",
+                    ) and not namespace
+                )
             ):
                 payload_start = parsed["data_offset"] + obj["byte_start"]
                 payload_end = payload_start + obj["byte_size"]
