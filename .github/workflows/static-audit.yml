@@ -1,0 +1,70 @@
+name: FFNOVA Static Audit
+
+on:
+  push:
+    branches:
+      - main
+      - "work/**"
+    paths:
+      - "tools/**"
+      - "tests/**"
+      - "FF NOVA SPACE/Assets/**"
+      - "FF NOVA SPACE/Packages/**"
+      - "FF NOVA SPACE/ProjectSettings/**"
+      - ".github/workflows/static-audit.yml"
+  pull_request:
+    paths:
+      - "tools/**"
+      - "tests/**"
+      - "FF NOVA SPACE/Assets/**"
+      - "FF NOVA SPACE/Packages/**"
+      - "FF NOVA SPACE/ProjectSettings/**"
+      - ".github/workflows/static-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffnova-static-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-audit:
+    name: Unit tests and Unity repository audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout audit inputs only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /FF NOVA SPACE/Assets/
+            /FF NOVA SPACE/Packages/
+            /FF NOVA SPACE/ProjectSettings/
+            /tools/
+            /tests/
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run audit unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate static audit report
+        run: |
+          python tools/ffnova_audit.py "FF NOVA SPACE" \
+            --out "$RUNNER_TEMP/FFNOVA_STATIC_AUDIT.md" \
+            --json "$RUNNER_TEMP/FFNOVA_STATIC_AUDIT.json"
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-static-audit
+          path: |
+            ${{ runner.temp }}/FFNOVA_STATIC_AUDIT.md
+            ${{ runner.temp }}/FFNOVA_STATIC_AUDIT.json
+          if-no-files-found: error
+          retention-days: 14
