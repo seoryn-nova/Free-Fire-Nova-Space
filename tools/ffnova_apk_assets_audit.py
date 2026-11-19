@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 
-from ffnova_monoscript_catalog import parse_serialized_file, write_catalog_outputs
+from ffnova_monoscript_catalog import (
+    parse_serialized_file,
+    resolve_script_type_references,
+    write_catalog_outputs,
+)
 
 
 def sha256_file(path: Path) -> str:
@@ -99,6 +105,7 @@ def main() -> int:
         "sharedassets0": shared_info,
     }
     extra_files = {}
+    parsed_extra_files = {}
     for relative in (
         "globalgamemanagers",
         "level0",
@@ -118,6 +125,7 @@ def main() -> int:
             details["serialized_file_parse"] = "not parsed by focused v17 MonoScript parser"
             details["reason"] = f"{type(exc).__name__}: {exc}"
         else:
+            parsed_extra_files[relative] = parsed
             details["serialized_file_parse"] = "parsed"
             details["unity_version"] = parsed["unity_version"]
             details["format_version"] = parsed["format_version"]
