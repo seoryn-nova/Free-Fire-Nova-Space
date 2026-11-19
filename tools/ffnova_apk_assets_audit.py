@@ -98,6 +98,39 @@ def main() -> int:
         "globalgamemanagers": global_info,
         "sharedassets0": shared_info,
     }
+    extra_files = {}
+    for relative in (
+        "globalgamemanagers",
+        "level0",
+        "unity default resources",
+        "Resources/unity_builtin_extra",
+    ):
+        candidate = data_dir / relative
+        if not candidate.is_file():
+            continue
+        details = {
+            "size": candidate.stat().st_size,
+            "sha256": sha256_file(candidate),
+        }
+        try:
+            parsed = parse_serialized_file(candidate)
+        except Exception as exc:  # Preserve the audit even when a file uses another format.
+            details["serialized_file_parse"] = "not parsed by focused v17 MonoScript parser"
+            details["reason"] = f"{type(exc).__name__}: {exc}"
+        else:
+            details["serialized_file_parse"] = "parsed"
+            details["unity_version"] = parsed["unity_version"]
+            details["format_version"] = parsed["format_version"]
+            details["target_platform"] = parsed["target_platform"]
+            details["type_tree_enabled"] = parsed["type_tree_enabled"]
+            details["type_count"] = parsed["type_count"]
+            details["object_count"] = parsed["object_count"]
+            details["object_type_counts"] = parsed["object_type_counts"]
+            details["script_type_reference_count"] = len(parsed["script_type_references"])
+            details["external_count"] = len(parsed["externals"])
+            details["monoscript_count"] = len(parsed["monoscripts"])
+        extra_files[relative] = details
+    summary["additional_apk_data_files"] = extra_files
     crosscheck = summary.get("crosscheck") or {}
     summary["validation"] = {
         "unity_version_matches": global_catalog["unity_version"] == args.expected_unity_version,
