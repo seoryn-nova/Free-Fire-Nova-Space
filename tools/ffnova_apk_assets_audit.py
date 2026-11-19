@@ -153,7 +153,7 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
     for source_name in ("level36", "sharedassets36.assets"):
         source_details = summaries.get(source_name, {})
         for external in source_details.get("externals", []):
-            raw_path = external.get("path_name", "").replace("\\\\", "/")
+            raw_path = external.get("path_name", "").replace("\\", "/")
             dependency_name = Path(raw_path).name
             if re.fullmatch(r"[0-9a-f]{32}", dependency_name):
                 dependency_sources.setdefault(dependency_name, set()).add(source_name)
@@ -256,7 +256,7 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
             "file_name", "object_path_id", "object_byte_size", "type_index",
             "script_type_index", "local_file_index", "local_path_id",
             "target_file", "resolved", "class_name", "namespace", "assembly_name",
-            "raw_payload_file", "raw_payload_sha256",
+            "raw_payload_file", "raw_payload_sha256", "dependency_sources",
         ]
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
@@ -265,6 +265,7 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
     result = {
         "obb_data_directory": str(obb_dir),
         "selected_files": summaries,
+        "alpha_dependency_scan": dependency_scan,
         "monobehaviour_object_count": len(component_rows),
         "resolved_monobehaviour_script_count": sum(row["resolved"] for row in component_rows),
         "unresolved_monobehaviour_script_count": sum(not row["resolved"] for row in component_rows),
