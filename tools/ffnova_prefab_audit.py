@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only Unity prefab reference audit (Python 3.8+, standard library only)."""
+"""Read-only Unity prefab GUID reference audit (Python 3.8+, standard library only)."""
 import argparse
 import json
 import re
@@ -7,9 +7,22 @@ from collections import defaultdict
 from pathlib import Path
 
 GUID_RE = re.compile(r"(?m)^guid:\s*([0-9a-fA-F]{32})\s*$")
-PREFAB_INSTANCE_RE = re.compile(
-    r"(?m)^\s*m_SourcePrefab:\s*\{fileID:\s*100100000,\s*guid:\s*([0-9a-fA-F]{32}),\s*type:\s*\d+\s*\}"
+GUID_FIELD_RE = re.compile(
+    r"(?m)^\s*([A-Za-z0-9_]+):\s*\{[^}\n]*\bguid:\s*([0-9a-fA-F]{32})[^}\n]*\}"
 )
+MODERN_PREFAB_FIELD = "m_SourcePrefab"
+LEGACY_PREFAB_FIELDS = {
+    "m_PrefabParentObject",
+    "m_PrefabInternal",
+    "m_PrefabAsset",
+}
+TEXT_ASSET_SUFFIXES = {
+    ".unity", ".prefab", ".asset", ".mat", ".controller", ".anim",
+    ".overridecontroller", ".mask", ".physicmaterial", ".rendertexture",
+    ".terrainlayer", ".flare", ".guiskin", ".giparams", ".lighting",
+    ".cubemap", ".mixer", ".preset", ".playable", ".spriteatlas",
+    ".shadergraph", ".shadervariants", ".compute",
+}
 
 
 def read_text(path):
@@ -39,43 +52,57 @@ def run_audit(project):
     if not assets.is_dir() or not (project / "ProjectSettings").is_dir():
         raise ValueError("project_root must contain Assets/ and ProjectSettings/")
 
-    index = build_prefab_index(assets)
+    prefab_index = build_prefab_index(assets)
     sources = sorted(
-        [p for p in assets.rglob("*.unity") if p.is_file()]
-        + [p for p in assets.rglob("*.prefab") if p.is_file()]
+        path for path in assets.rglob("*")
+        if path.is_file() and path.suffix.lower() in TEXT_ASSET_SUFFIXES
+        and not path.name.endswith(".meta")
     )
     references = []
     for source in sources:
         source_path = source.relative_to(project).as_posix()
-        source_kind = "scene" if source.suffix.lower() == ".unity" else "prefab"
+        suffix = source.suffix.lower()
+        source_kind = (
+            "scene" if suffix == ".unity"
+            else "prefab" if suffix == ".prefab"
+            else "other_yaml_asset"
+        )
         content = read_text(source)
-        for guid in PREFAB_INSTANCE_RE.findall(content):
-            guid = guid.lower()
-            matches = index.get(guid, [])
-            if not matches:
-                status, target = "unresolved", None
-            elif len(matches) > 1:
-                status, target = "duplicate_guid", None
+        for match in GUID_FIELD_RE.finditer(content):
+            field_name = match.group(1)
+            guid = match.group(2).lower()
+            candidate_paths = prefab_index.get(guid, [])
+            if not candidate_paths:
+                continue
+            if len(candidate_paths) > 1:
+                status, target = "duplicate_prefab_guid", None
             else:
-                status, target = "resolved", matches[0]
+                status, target = "guid_match", candidate_paths[0]
+            reference_type = (
+                "modern_prefab_source" if field_name == MODERN_PREFAB_FIELD
+                else "legacy_prefab_reference" if field_name in LEGACY_PREFAB_FIELDS
+                else "other_asset_guid_reference"
+            )
             references.append({
                 "source_asset": source_path,
                 "source_kind": source_kind,
+                "field_name": field_name,
+                "reference_type": reference_type,
                 "prefab_guid": guid,
                 "target_prefab": target,
-                "candidate_prefabs": sorted(matches),
+                "candidate_prefabs": sorted(candidate_paths),
                 "status": status,
             })
 
     target_usage = defaultdict(list)
     for reference in references:
-        if reference["target_prefab"]:
-            target_usage[reference["target_prefab"]].append(reference)
+        for target in reference["candidate_prefabs"]:
+            target_usage[target].append(reference)
 
-    prefab_paths = sorted(path for paths in index.values() for path in paths)
+    prefab_paths = sorted(path for paths in prefab_index.values() for path in paths)
     duplicate_guids = [
         {"guid": guid, "prefab_paths": sorted(paths)}
-        for guid, paths in sorted(index.items()) if len(paths) > 1
+        for guid, paths in sorted(prefab_index.items()) if len(paths) > 1
     ]
     sc_prefabs = [path for path in prefab_paths if Path(path).name.startswith("SC_")]
     sc_usage = []
@@ -83,74 +110,88 @@ def run_audit(project):
         refs = target_usage.get(path, [])
         sc_usage.append({
             "prefab": path,
-            "instance_count": len(refs),
+            "guid_reference_count": len(refs),
+            "source_prefab_reference_count": sum(
+                x["reference_type"] == "modern_prefab_source" for x in refs
+            ),
+            "reference_fields": sorted({x["field_name"] for x in refs}),
             "referencing_assets": sorted({x["source_asset"] for x in refs}),
         })
+
+    field_counts = defaultdict(int)
+    for reference in references:
+        field_counts[reference["field_name"]] += 1
 
     report = {
         "project_root": str(project),
         "prefab_asset_count": len(prefab_paths),
-        "unique_prefab_guid_count": len(index),
+        "unique_prefab_guid_count": len(prefab_index),
         "duplicate_prefab_guid_count": len(duplicate_guids),
         "duplicate_prefab_guids": duplicate_guids,
         "source_asset_count": len(sources),
-        "prefab_instance_count": len(references),
-        "scene_prefab_instance_count": sum(x["source_kind"] == "scene" for x in references),
-        "nested_prefab_instance_count": sum(x["source_kind"] == "prefab" for x in references),
-        "resolved_prefab_instance_count": sum(x["status"] == "resolved" for x in references),
-        "unresolved_prefab_instance_count": sum(x["status"] == "unresolved" for x in references),
-        "ambiguous_prefab_instance_count": sum(x["status"] == "duplicate_guid" for x in references),
-        "referenced_prefab_count": len(target_usage),
-        "unreferenced_prefab_count": len(set(prefab_paths) - set(target_usage)),
+        "prefab_guid_reference_count": len(references),
+        "modern_prefab_source_reference_count": sum(
+            x["reference_type"] == "modern_prefab_source" for x in references
+        ),
+        "legacy_prefab_reference_count": sum(
+            x["reference_type"] == "legacy_prefab_reference" for x in references
+        ),
+        "other_asset_guid_reference_count": sum(
+            x["reference_type"] == "other_asset_guid_reference" for x in references
+        ),
+        "resolved_prefab_guid_reference_count": sum(x["status"] == "guid_match" for x in references),
+        "ambiguous_prefab_guid_reference_count": sum(x["status"] == "duplicate_prefab_guid" for x in references),
+        "prefabs_with_any_guid_reference_count": len(target_usage),
+        "prefabs_without_any_guid_reference_count": len(set(prefab_paths) - set(target_usage)),
+        "reference_field_counts": dict(sorted(field_counts.items())),
         "sc_prefab_count": len(sc_prefabs),
-        "sc_prefab_instance_count": sum(x["instance_count"] for x in sc_usage),
         "sc_prefab_usage": sc_usage,
         "references": references,
     }
 
     lines = [
-        "# FF Nova Space — Prefab Reference Audit", "",
-        "Method: read-only scan of Unity .unity and .prefab text YAML, resolving m_SourcePrefab GUIDs against Assets/**/*.prefab.meta. This is not a Unity import/build/runtime test.", "",
+        "# FF Nova Space — Prefab GUID Reference Audit", "",
+        "Method: read-only scan of Unity serialized text assets for GUID fields that match Assets/**/*.prefab.meta. It distinguishes modern m_SourcePrefab, legacy prefab-related fields, and other matching asset-GUID fields. This is not a Unity import/build/runtime test.", "",
         "| Metric | Count |", "|---|---:|",
         f"| Prefab assets | {report['prefab_asset_count']} |",
         f"| Unique prefab GUIDs | {report['unique_prefab_guid_count']} |",
         f"| Duplicate prefab GUID mappings | {report['duplicate_prefab_guid_count']} |",
-        f"| Scene and prefab source assets scanned | {report['source_asset_count']} |",
-        f"| Total prefab instances | {report['prefab_instance_count']} |",
-        f"| Instances inside scenes | {report['scene_prefab_instance_count']} |",
-        f"| Nested prefab instances | {report['nested_prefab_instance_count']} |",
-        f"| Resolved / unresolved / ambiguous instances | {report['resolved_prefab_instance_count']} / {report['unresolved_prefab_instance_count']} / {report['ambiguous_prefab_instance_count']} |",
-        f"| Referenced / unreferenced prefab assets | {report['referenced_prefab_count']} / {report['unreferenced_prefab_count']} |",
+        f"| Text/YAML source assets scanned | {report['source_asset_count']} |",
+        f"| All matching prefab-GUID references | {report['prefab_guid_reference_count']} |",
+        f"| Modern m_SourcePrefab references | {report['modern_prefab_source_reference_count']} |",
+        f"| Legacy prefab-field references | {report['legacy_prefab_reference_count']} |",
+        f"| Other fields containing a prefab GUID | {report['other_asset_guid_reference_count']} |",
+        f"| Matched / ambiguous references | {report['resolved_prefab_guid_reference_count']} / {report['ambiguous_prefab_guid_reference_count']} |",
+        f"| Prefabs with / without a matching GUID reference | {report['prefabs_with_any_guid_reference_count']} / {report['prefabs_without_any_guid_reference_count']} |",
+        f"| Reference field counts | {report['reference_field_counts']} |",
         f"| SC_* prefab assets | {report['sc_prefab_count']} |",
-        f"| SC_* prefab instances | {report['sc_prefab_instance_count']} |",
-        "", "## SC_* prefab usage", "",
-        "| Prefab | Instance count | Referencing assets |",
-        "|---|---:|---|",
+        "", "## SC_* prefab GUID usage", "",
+        "| Prefab | GUID refs | m_SourcePrefab refs | Fields | Referencing assets |",
+        "|---|---:|---:|---|---|",
     ]
     for item in sc_usage:
-        sources_text = ", ".join(item["referencing_assets"][:15]) or "No m_SourcePrefab reference found"
-        lines.append(f"| {item['prefab']} | {item['instance_count']} | {sources_text} |")
-    lines += ["", "## Resolved prefab references", "",
-              "| Source asset | Target prefab | GUID |", "|---|---|---|"]
+        assets_text = ", ".join(item["referencing_assets"][:15]) or "No matching GUID field found"
+        fields_text = ", ".join(item["reference_fields"]) or "—"
+        lines.append(
+            f"| {item['prefab']} | {item['guid_reference_count']} | "
+            f"{item['source_prefab_reference_count']} | {fields_text} | {assets_text} |"
+        )
+    lines += [
+        "", "## Matching prefab GUID references", "",
+        "| Source asset | Field | Reference type | Prefab GUID | Candidate prefab(s) |",
+        "|---|---|---|---|---|",
+    ]
     for item in references:
-        if item["status"] == "resolved":
-            lines.append(
-                f"| {item['source_asset']} | {item['target_prefab']} | {item['prefab_guid']} |"
-            )
-    lines += ["", "## Unresolved or ambiguous prefab references", "",
-              "| Source asset | GUID | Status | Candidate prefabs |",
-              "|---|---|---|---|"]
-    for item in references:
-        if item["status"] != "resolved":
-            lines.append(
-                f"| {item['source_asset']} | {item['prefab_guid']} | {item['status']} | "
-                f"{', '.join(item['candidate_prefabs']) or '—'} |"
-            )
+        candidates = ", ".join(item["candidate_prefabs"])
+        lines.append(
+            f"| {item['source_asset']} | {item['field_name']} | {item['reference_type']} | "
+            f"{item['prefab_guid']} | {candidates} |"
+        )
     lines += [
         "", "## Interpretation limits", "",
-        "- A resolved m_SourcePrefab GUID proves an asset reference, not the meaning of its MonoBehaviour scripts.",
-        "- No m_SourcePrefab reference in a scene does not prove an asset is unused at runtime; resources can be loaded by code or AssetBundle name.",
-        "- Prefab GUIDs identify prefab assets, not MonoScript types. They must not be confused with missing MonoBehaviour GUIDs.",
+        "- A matching GUID in a prefab-related field is evidence of an asset reference; an arbitrary field match is only a GUID coincidence until its serialized field semantics are checked.",
+        "- Zero matches do not prove a prefab is unused at runtime. The export may flatten prefab instances, strip prefab linkage, or load prefabs by resource/AssetBundle identifiers.",
+        "- Prefab meta GUIDs identify prefab assets, not MonoScript types. They must not be confused with unresolved MonoBehaviour script GUIDs.",
         "- This tool does not modify scenes, prefabs, GUIDs, or project settings.",
         "",
     ]
@@ -158,7 +199,7 @@ def run_audit(project):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Read-only Unity prefab reference audit.")
+    parser = argparse.ArgumentParser(description="Read-only Unity prefab GUID reference audit.")
     parser.add_argument("project_root", help="Unity project folder containing Assets and ProjectSettings")
     parser.add_argument("--out", default="FFNOVA_PREFAB_AUDIT.md")
     parser.add_argument("--json", dest="json_out", default="FFNOVA_PREFAB_AUDIT.json")
@@ -172,9 +213,9 @@ def main():
     md_path.write_text(markdown, encoding="utf-8")
     json_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print("Prefab assets:", report["prefab_asset_count"])
-    print("Prefab instances:", report["prefab_instance_count"])
-    print("Scene / nested instances:", report["scene_prefab_instance_count"], "/", report["nested_prefab_instance_count"])
-    print("SC_* assets / instances:", report["sc_prefab_count"], "/", report["sc_prefab_instance_count"])
+    print("Matching prefab GUID references:", report["prefab_guid_reference_count"])
+    print("Modern / legacy refs:", report["modern_prefab_source_reference_count"], "/", report["legacy_prefab_reference_count"])
+    print("SC_* prefab assets:", report["sc_prefab_count"])
     print("Reports:", md_path, "and", json_path)
 
 

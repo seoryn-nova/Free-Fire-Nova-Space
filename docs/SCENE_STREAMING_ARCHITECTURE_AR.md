@@ -159,3 +159,26 @@
 2. البحث عن `SceneCollection` و`SceneSplit` في prefab/AssetBundle/serialized data الأصلية؛ لا يمكن استعادتها من GUID وحده.
 3. مطابقة أسماء الخلايا `LS/PS/SS` مع `sceneName` و`sceneBuildID` حين تظهر بياناتها المتسلسلة.
 4. متابعة تحديد helper functions في `SceneNameToPos` قبل إعادة كتابة parser أو تعديل إعدادات المشاهد.
+
+## 8. قوالب SC_LS / SC_PS / SC_SS / SC_AS
+
+تم فحص الأصول الأربعة مباشرة مع ملفات .meta:
+
+| Prefab | GUID للأصل | GameObjects | Transform | MonoBehaviours |
+|---|---|---:|---:|---:|
+| SC_LS.prefab | adec7497499787f47aafe98dec2a160b | 1 | 1 | 2 |
+| SC_PS.prefab | edfc5460dbc58ad4596507fa38d53264 | 1 | 1 | 2 |
+| SC_SS.prefab | ce7c463e55ae3bd4d9a3dae3441bd958 | 1 | 1 | 2 |
+| SC_AS.prefab | 25dfdd47ea0a8ee489d47a1f61ed4b13 | 1 | 1 | 2 |
+
+توجد نسخ _0 للأربعة؛ محتوى كل نسخة مطابق بايتًا للـPrefab المقابل، لكن ملف .meta الخاص بها يحمل GUID مختلفًا. جميع مكونات MonoBehaviour في هذه القوالب تستخدم GUID المفقود نفسه 0000000deadbeef15deadf00d0000000.
+
+### تعيين الأدوار المحتملة من بنية الأنواع
+
+في types.cs، كل من SceneCollection (TypeDefIndex 13674) وSceneCollectionExt (13675) يرث MonoBehaviour. ويحتوي SceneCollection على prefixName وprefixScene وpath وnames وإعدادات التقسيم X/Y/Z والأحجام والحدود؛ بينما يحتوي SceneCollectionExt على buildIndex[].
+
+كون كل SC prefab يحتوي بالضبط على مكوّني MonoBehaviour يجعل مطابقة المكوّنين مع SceneCollection وSceneCollectionExt فرضية بنيوية قوية، لكنها غير مؤكدة: GUIDات السكريبت المفقودة تمنع إثبات ترتيب المكوّنين أو هوية كل واحد منهما. لا نكتب هذه الأنواع داخل المشروع قبل استعادة الربط.
+
+### نتيجة فحص GUID الموسّع
+
+أظهر تشغيل CI رقم 22 صفر مراجع m_SourcePrefab. هذا الفحص وحده محدود، وقد لا يلتقط تمثيل Unity 2018 أو الروابط التي فُكّت أثناء الاستخراج. تم توسيع الأداة لتفحص أيضًا حقول GUID العامة والحقول القديمة مثل m_PrefabParentObject، مع تمييز التطابقات التي تظهر في حقول أخرى باعتبارها تطابقات محتملة لا ارتباط Prefab مؤكدًا.
