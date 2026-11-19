@@ -149,6 +149,7 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
             "file_name", "object_path_id", "object_byte_size", "type_index",
             "script_type_index", "local_file_index", "local_path_id",
             "target_file", "resolved", "class_name", "namespace", "assembly_name",
+            "raw_payload_file", "raw_payload_sha256",
         ]
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
