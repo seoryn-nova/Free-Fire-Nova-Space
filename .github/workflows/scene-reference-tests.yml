@@ -20,8 +20,13 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out only repair utility and tests
         uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/restore_scene_build_guids.py
+            tools/test_restore_scene_build_guids.py
+          sparse-checkout-cone-mode: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
