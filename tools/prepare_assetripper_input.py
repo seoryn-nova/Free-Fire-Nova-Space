@@ -133,6 +133,26 @@ def validate_combined_trees(trees: list[SourceTree]) -> tuple[int, int]:
                     f"  Nested file: {entry.source}"
                 )
 
+    # Also test directory ancestors, including empty directories. A file may
+    # otherwise block creation of a nested directory even when that directory
+    # currently contains no files.
+    for key, directory in directory_paths.items():
+        if key in file_paths:
+            raise RuntimeError(
+                "A path is a directory in one source and a file in another:\\n"
+                f"  Directory: {directory}\\n"
+                f"  File: {file_paths[key].source}"
+            )
+        parts = key.split("/")
+        for index in range(1, len(parts)):
+            parent_key = "/".join(parts[:index])
+            if parent_key in file_paths:
+                raise RuntimeError(
+                    "A file path conflicts with a nested directory:\\n"
+                    f"  File: {file_paths[parent_key].source}\\n"
+                    f"  Directory: {directory}"
+                )
+
     return total_files, total_bytes
 
 
