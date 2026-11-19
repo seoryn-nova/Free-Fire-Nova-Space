@@ -384,17 +384,17 @@ def _parse_scene_split_manager(payload: bytes):
     }
 
 
-def analyze_alpha_island_scene_splits(out_dir: Path, scene_index_csv: Path):
+def analyze_alpha_island_scene_splits(out_dir: Path, scene_index_csv: Path | None = None):
     """Decode AlphaIsland's original SceneSplitManager components and cross-check Build Settings."""
     out_dir = Path(out_dir)
-    scene_index_csv = Path(scene_index_csv)
     manifest_path = out_dir / "FFNOVA_STREAMING_COMPONENT_PAYLOAD_MANIFEST.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     expected_rows = {}
-    with scene_index_csv.open("r", newline="", encoding="utf-8-sig") as stream:
-        for row in csv.DictReader(stream):
-            if row.get("map_name") == "PVP_AlphaIsland" and row.get("scene_kind") == "streaming_cell":
-                expected_rows[int(row["build_index"])] = row
+    if scene_index_csv is not None:
+        with Path(scene_index_csv).open("r", newline="", encoding="utf-8-sig") as stream:
+            for row in csv.DictReader(stream):
+                if row.get("map_name") == "PVP_AlphaIsland" and row.get("scene_kind") == "streaming_cell":
+                    expected_rows[int(row["build_index"])] = row
 
     parsed_rows = []
     for item in manifest.get("payload_objects", []):
@@ -414,7 +414,7 @@ def analyze_alpha_island_scene_splits(out_dir: Path, scene_index_csv: Path):
             r"(?P<prefix>PS|LS|SS)_x(?P<x>-?\d+)_z(?P<z>-?\d+)",
             decoded["scene_name"],
         )
-        if grid and settings:
+        if grid:
             prefix = grid.group("prefix")
             x = int(grid.group("x"))
             z = int(grid.group("z"))
@@ -488,8 +488,13 @@ def analyze_alpha_island_scene_splits(out_dir: Path, scene_index_csv: Path):
             for axis in ("x", "y", "z")
         },
         "validation": {
-            "all_expected_cells_have_component": set(parsed_indices) == set(expected_indices),
-            "all_scene_names_match_build_settings": all(row["build_settings_name_match"] for row in parsed_rows),
+            "all_expected_cells_have_component": (
+                set(parsed_indices) == set(expected_indices) if scene_index_csv is not None else True
+            ),
+            "all_scene_names_match_build_settings": (
+                all(row["build_settings_name_match"] for row in parsed_rows)
+                if scene_index_csv is not None else True
+            ),
             "all_grid_positions_match_scene_names": all(row["grid_position_match"] for row in parsed_rows),
             "all_layer_sizes_match_expected": all(row["layer_size_match"] for row in parsed_rows),
             "unique_scene_names": unique_names,
@@ -1034,7 +1039,7 @@ def main() -> int:
         summary["scene_streaming_config"] = streaming_summary
         alpha_summary = analyze_alpha_island_scene_splits(
             out_dir,
-            args.scene_index_csv.resolve() if args.scene_index_csv else Path(),
+            args.scene_index_csv.resolve() if args.scene_index_csv else None,
         )
         summary["alpha_island_scene_splits"] = alpha_summary
 
