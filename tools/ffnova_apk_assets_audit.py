@@ -6,6 +6,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import struct
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -144,6 +145,110 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
         )
         details["monobehaviour_object_count"] = parsed["object_type_counts"].get("114", 0)
         summaries[relative] = details
+
+
+    # AlphaIsland's root scene and its shared assets reference hashed companion files.
+    # Inspect those direct dependencies rather than scanning the entire 1.8 GB Data tree.
+    dependency_sources = {}
+    for source_name in ("level36", "sharedassets36.assets"):
+        source_details = summaries.get(source_name, {})
+        for external in source_details.get("externals", []):
+            raw_path = external.get("path_name", "").replace("\\\\", "/")
+            dependency_name = Path(raw_path).name
+            if re.fullmatch(r"[0-9a-f]{32}", dependency_name):
+                dependency_sources.setdefault(dependency_name, set()).add(source_name)
+
+    dependency_scan = {
+        "candidate_count": len(dependency_sources),
+        "parsed_count": 0,
+        "parse_error_count": 0,
+        "missing_count": 0,
+        "files_with_target_components": [],
+    }
+    for relative in sorted(dependency_sources):
+        path = obb_dir / relative
+        details = {
+            "size": path.stat().st_size if path.is_file() else None,
+            "dependency_sources": sorted(dependency_sources[relative]),
+        }
+        if not path.is_file():
+            details["status"] = "missing"
+            dependency_scan["missing_count"] += 1
+            summaries[relative] = details
+            continue
+        details["sha256"] = sha256_file(path)
+        try:
+            parsed = parse_serialized_file(path)
+        except Exception as exc:
+            details["status"] = "parse_error"
+            details["reason"] = f"{type(exc).__name__}: {exc}"
+            dependency_scan["parse_error_count"] += 1
+            summaries[relative] = details
+            continue
+
+        resolved_refs = resolve_script_type_references(parsed, catalogs)
+        refs_by_index = {
+            row["script_type_index"]: row for row in resolved_refs
+        }
+        source_bytes = path.read_bytes()
+        target_component_count = 0
+        for obj in parsed["objects"]:
+            if obj["type_id"] != 114:
+                continue
+            type_info = parsed["types"][obj["type_index"]]
+            script_index = type_info["script_type_index"]
+            ref = refs_by_index.get(script_index)
+            class_name = ref.get("class_name") if ref else None
+            namespace = ref.get("namespace") if ref else None
+            component_rows.append({
+                "file_name": path.name,
+                "object_path_id": obj["path_id"],
+                "object_byte_size": obj["byte_size"],
+                "type_index": obj["type_index"],
+                "script_type_index": script_index,
+                "local_file_index": ref.get("local_file_index") if ref else None,
+                "local_path_id": ref.get("local_path_id") if ref else None,
+                "target_file": ref.get("target_file") if ref else None,
+                "resolved": bool(ref and ref.get("resolved")),
+                "class_name": class_name,
+                "namespace": namespace,
+                "assembly_name": ref.get("assembly_name") if ref else None,
+                "dependency_sources": ";".join(sorted(dependency_sources[relative])),
+            })
+            if class_name in ("Streamer", "SceneCollection", "SceneCollectionExt") and (
+                (class_name == "Streamer" and namespace == "WorldStreamer")
+                or (class_name in ("SceneCollection", "SceneCollectionExt") and not namespace)
+            ):
+                payload_start = parsed["data_offset"] + obj["byte_start"]
+                payload_end = payload_start + obj["byte_size"]
+                payload = source_bytes[payload_start:payload_end]
+                safe_class = f"{namespace}_{class_name}" if namespace else class_name
+                payload_name = f"FFNOVA_RAW_{path.stem}__{safe_class}__{obj['path_id']}.bin"
+                (out_dir / payload_name).write_bytes(payload)
+                component_rows[-1]["raw_payload_file"] = payload_name
+                component_rows[-1]["raw_payload_sha256"] = hashlib.sha256(payload).hexdigest()
+                target_component_count += 1
+
+        details["status"] = "parsed"
+        details["unity_version"] = parsed["unity_version"]
+        details["format_version"] = parsed["format_version"]
+        details["target_platform"] = parsed["target_platform"]
+        details["type_tree_enabled"] = parsed["type_tree_enabled"]
+        details["object_count"] = parsed["object_count"]
+        details["object_type_counts"] = parsed["object_type_counts"]
+        details["script_type_reference_count"] = len(resolved_refs)
+        details["externals"] = parsed["externals"]
+        details["resolved_script_type_reference_count"] = sum(
+            row["resolved"] for row in resolved_refs
+        )
+        details["monobehaviour_object_count"] = parsed["object_type_counts"].get("114", 0)
+        details["target_streaming_component_count"] = target_component_count
+        if target_component_count:
+            dependency_scan["files_with_target_components"].append(relative)
+        dependency_scan["parsed_count"] += 1
+        summaries[relative] = details
+
+    dependency_scan["files_with_target_components"].sort()
 
     csv_path = out_dir / "FFNOVA_OBB_MONOBEHAVIOUR_TYPES.csv"
     with csv_path.open("w", newline="", encoding="utf-8-sig") as stream:
