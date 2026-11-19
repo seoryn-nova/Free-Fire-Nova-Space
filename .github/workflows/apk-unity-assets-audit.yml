@@ -63,6 +63,6 @@ jobs:
         with:
           name: ffnova-apk-unity-asset-audit
           path: |
-            ${{ runner.temp }}/ffnova-apk-assets/FFNOVA_APK_*
+            ${{ runner.temp }}/ffnova-apk-assets/FFNOVA_*
           if-no-files-found: error
           retention-days: 14
