@@ -93,6 +93,35 @@ class SceneInventoryTests(unittest.TestCase):
         self.assertEqual(report["resolved_assembly_component_count"], 1)
         self.assertEqual(report["resolved_source_component_count"], 0)
 
+    def test_extracts_root_and_child_transform_hierarchy(self):
+        scene = self.project / "Assets" / "Scenes" / "Launcher.unity"
+        scene.write_text(
+            "--- !u!1 &1\nGameObject:\n  m_Name: RootNode\n"
+            "--- !u!1 &2\nGameObject:\n  m_Name: ChildNode\n"
+            "--- !u!4 &10\nTransform:\n  m_GameObject: {fileID: 1}\n  m_Father: {fileID: 0}\n"
+            "--- !u!224 &20\nRectTransform:\n  m_GameObject: {fileID: 2}\n  m_Father: {fileID: 10}\n",
+            encoding="utf-8",
+        )
+        report, _ = run_inventory(self.project)
+        scene_report = report["scenes"][0]
+        self.assertEqual(scene_report["transform_component_count"], 2)
+        self.assertEqual(scene_report["root_game_object_count"], 1)
+        self.assertEqual(scene_report["root_game_object_names"], ["RootNode"])
+        self.assertEqual(scene_report["max_hierarchy_depth"], 1)
+        self.assertEqual(scene_report["game_objects_without_transform"], 0)
+        self.assertEqual(scene_report["broken_parent_reference_count"], 0)
+
+    def test_detects_broken_transform_parent_reference(self):
+        scene = self.project / "Assets" / "Scenes" / "Launcher.unity"
+        scene.write_text(
+            "--- !u!1 &1\nGameObject:\n  m_Name: Detached\n"
+            "--- !u!4 &10\nTransform:\n  m_GameObject: {fileID: 1}\n  m_Father: {fileID: 999}\n",
+            encoding="utf-8",
+        )
+        report, _ = run_inventory(self.project)
+        self.assertEqual(report["scenes"][0]["root_game_object_count"], 0)
+        self.assertEqual(report["scenes"][0]["broken_parent_reference_count"], 1)
+
     def test_inventory_does_not_modify_project_files(self):
         before = {
             path.relative_to(self.project).as_posix(): path.read_bytes()

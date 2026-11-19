@@ -18,7 +18,7 @@ DOC_RE = re.compile(
 )
 NAME_RE = re.compile(r"(?m)^\s*m_Name:\s*(.*?)\s*$")
 GAME_OBJECT_RE = re.compile(r"(?m)^\s*m_GameObject:\s*\{fileID:\s*(-?\d+)\s*\}")
-SCRIPT_GUID_RE = re.compile(r"m_Script:\s*\{[^}]*?guid:\s*([0-9a-fA-F]{32})[^}]*\}")
+FATHER_RE = re.compile(r"(?m)^\\s*m_Father:\\s*\\{fileID:\\s*(-?\\d+)\\s*\\}")\nSCRIPT_GUID_RE = re.compile(r"m_Script:\s*\{[^}]*?guid:\s*([0-9a-fA-F]{32})[^}]*\}")
 DUMMY_MARKERS = ("Dummy class. This could have happened", "Script Content Level 0")
 ZERO_GUID = "0" * 32
 
@@ -83,9 +83,10 @@ def read_build_settings(project):
 
 
 def inspect_scene(scene_path, project, script_index):
-    """Parse Unity text-YAML objects and MonoBehaviour script references."""
+    """Parse Unity text-YAML objects, transform hierarchy, and script references."""
     source = read_text(scene_path)
     game_objects = {}
+    transforms = {}
     components = []
     class_counts = Counter()
 
@@ -95,6 +96,14 @@ def inspect_scene(scene_path, project, script_index):
         if class_id == 1:
             name = NAME_RE.search(body)
             game_objects[file_id] = name.group(1).strip().strip('"') if name else "<unnamed>"
+        elif class_id in (4, 224):
+            game_object = GAME_OBJECT_RE.search(body)
+            father = FATHER_RE.search(body)
+            transforms[file_id] = {
+                "game_object_file_id": game_object.group(1) if game_object else None,
+                "father_transform_file_id": father.group(1) if father else None,
+                "class_id": class_id,
+            }
         elif class_id == 114:
             game_object = GAME_OBJECT_RE.search(body)
             script_guid = SCRIPT_GUID_RE.search(body)
@@ -113,31 +122,15 @@ def inspect_scene(scene_path, project, script_index):
         )
         guid = component["script_guid"]
         if not guid:
-            component.update({
-                "status": "missing_guid",
-                "script_path": None,
-                "dummy_stub_marker": False,
-            })
+            component.update({"status": "missing_guid", "script_path": None, "dummy_stub_marker": False})
             continue
         matches = script_index.get(guid, [])
         if guid == ZERO_GUID:
-            component.update({
-                "status": "zero_guid",
-                "script_path": None,
-                "dummy_stub_marker": False,
-            })
+            component.update({"status": "zero_guid", "script_path": None, "dummy_stub_marker": False})
         elif not matches:
-            component.update({
-                "status": "unresolved",
-                "script_path": None,
-                "dummy_stub_marker": False,
-            })
+            component.update({"status": "unresolved", "script_path": None, "dummy_stub_marker": False})
         elif len(matches) > 1:
-            component.update({
-                "status": "duplicate_guid",
-                "script_path": None,
-                "dummy_stub_marker": False,
-            })
+            component.update({"status": "duplicate_guid", "script_path": None, "dummy_stub_marker": False})
         else:
             component.update({
                 "status": "resolved_source" if matches[0]["asset_type"] == "source" else "resolved_assembly",
@@ -146,6 +139,43 @@ def inspect_scene(scene_path, project, script_index):
             })
 
     counts = Counter(x["status"] for x in components)
+    transform_to_game_object = {
+        transform_id: info["game_object_file_id"]
+        for transform_id, info in transforms.items()
+        if info["game_object_file_id"] is not None
+    }
+    direct_child_counts = Counter(
+        info["father_transform_file_id"]
+        for info in transforms.values()
+        if info["father_transform_file_id"] not in (None, "0")
+    )
+    root_objects = []
+    for transform_id, info in transforms.items():
+        if info["father_transform_file_id"] in (None, "0") and info["game_object_file_id"] is not None:
+            object_id = info["game_object_file_id"]
+            root_objects.append({
+                "game_object_file_id": object_id,
+                "game_object_name": game_objects.get(object_id, "<unresolved GameObject>"),
+                "transform_file_id": transform_id,
+                "direct_child_count": direct_child_counts.get(transform_id, 0),
+            })
+
+    max_depth = 0
+    broken_parent_references = 0
+    for transform_id, info in transforms.items():
+        depth = 0
+        parent_id = info["father_transform_file_id"]
+        seen = {transform_id}
+        while parent_id not in (None, "0"):
+            if parent_id not in transforms or parent_id in seen:
+                broken_parent_references += 1
+                break
+            seen.add(parent_id)
+            depth += 1
+            parent_id = transforms[parent_id]["father_transform_file_id"]
+        max_depth = max(max_depth, depth)
+
+    transformed_game_objects = set(transform_to_game_object.values())
     return {
         "path": scene_path.relative_to(project).as_posix(),
         "game_object_count": len(game_objects),
@@ -158,6 +188,15 @@ def inspect_scene(scene_path, project, script_index):
         "missing_guid_script_components": counts["missing_guid"],
         "duplicate_guid_script_components": counts["duplicate_guid"],
         "dummy_stub_components": sum(x["dummy_stub_marker"] for x in components),
+        "transform_component_count": len(transforms),
+        "root_game_object_count": len({x["game_object_file_id"] for x in root_objects}),
+        "root_game_object_names": sorted({x["game_object_name"] for x in root_objects})[:100],
+        "root_game_objects": sorted(
+            root_objects, key=lambda x: (x["game_object_name"], x["game_object_file_id"])
+        )[:100],
+        "game_objects_without_transform": len(set(game_objects) - transformed_game_objects),
+        "max_hierarchy_depth": max_depth,
+        "broken_parent_reference_count": broken_parent_references,
         "class_id_counts": dict(sorted(class_counts.items(), key=lambda pair: int(pair[0]))),
         "game_object_names": sorted(set(game_objects.values()))[:100],
         "script_components": components,
@@ -234,6 +273,11 @@ def run_inventory(project):
         "scene_file_count": len(scenes),
         "scene_game_object_count": sum(x["game_object_count"] for x in scenes),
         "scene_mono_behaviour_component_count": sum(x["mono_behaviour_count"] for x in scenes),
+        "scene_transform_component_count": sum(x["transform_component_count"] for x in scenes),
+        "scene_root_game_object_count": sum(x["root_game_object_count"] for x in scenes),
+        "scene_max_hierarchy_depth": max((x["max_hierarchy_depth"] for x in scenes), default=0),
+        "scene_game_objects_without_transform": sum(x["game_objects_without_transform"] for x in scenes),
+        "scene_broken_parent_reference_count": sum(x["broken_parent_reference_count"] for x in scenes),
         "unique_scene_script_guid_count": len(guid_rows),
         "resolved_script_component_count": sum(x["resolved_script_components"] for x in scenes),
         "resolved_source_component_count": sum(x["resolved_source_components"] for x in scenes),
