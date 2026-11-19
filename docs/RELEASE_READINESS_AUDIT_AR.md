@@ -1,0 +1,72 @@
+# FF Nova Space — Release Readiness Audit
+**Date:** 2026-11-19  
+**Audited branch:** `main`  
+**Audit branch:** `work/release-audit-2026-11-19`  
+**Unity editor declared by project:** `2018.4.11f1`
+
+## Scope and method
+This is a static repository audit performed against the Git tree and selected source files on 2026-11-19. It is not a Unity Editor build, runtime test, or permission/legal review. Findings below distinguish verified facts from items that still require local validation.
+
+## Verified repository facts
+- Repository project root is `FF NOVA SPACE/`; the root contains `Assets/`, `Library/`, `Packages/`, and `ProjectSettings/`.
+- `ProjectSettings/ProjectVersion.txt` declares Unity `2018.4.11f1`.
+- The complete `Assets` Git tree contains 43,962 entries, including 2,521 `.unity` files and 5,414 `.cs` files.
+- The tracked `Library/` folder is present in the repository.
+- The root of the repository also contains `AuxiliaryFiles/path_id_map.json`.
+- No Dedicated Server project or `.csproj` was present in the inspected repository root tree. A separate server archive discussed outside this repository is not integrated here.
+
+## Critical findings
+
+### 1. Scene build list does not match the extracted scene tree
+- `ProjectSettings/EditorBuildSettings.asset` contains 2,521 enabled scene entries.
+- 2,520 entries have the all-zero GUID.
+- The only non-zero GUID entry is `Assets/Scenes/Launcher.unity`.
+- In the current `Assets/Scenes` tree, the only non-numeric scene file is `Launcher.unity`; the remaining 2,520 scene files use names of the form `levelN.unity`.
+- Expected paths such as `Assets/Scenes/Game/Loading.unity`, `FrontEnd.unity`, and named PVP mode scenes do not resolve to files in the inspected tree.
+
+**Impact:** the existing Build Settings list cannot be treated as a valid executable scene flow. Do not bulk-rewrite it or invent scene aliases. First identify each numeric scene's real role and dependencies, then create a deliberately small, verified build scene list.
+
+### 2. Important gameplay C# files are AssetRipper dummy stubs
+The following files were fetched and inspected:
+- `Assets/Scripts/Assembly-CSharp/COW/GamePlay/Player.cs`
+- `Assets/Scripts/Assembly-CSharp/COW/GamePlay/Match.cs`
+- `Assets/Scripts/Assembly-CSharp/COW/GamePlay/DamageInfo.cs`
+- `Assets/Scripts/Assembly-CSharp/COW/GamePlay/Projectile.cs`
+- `Assets/Scripts/Assembly-CSharp/COW/GamePlay/LevelDamageZone.cs`
+
+All five contain AssetRipper's generated `Dummy class` explanation and no original gameplay implementation. Their filenames and component types are not evidence that their behavior is implemented.
+
+**Impact:** scripts cannot be assumed to reproduce the original game's runtime behavior. Recovering serializable fields, matching class identities, or writing new gameplay behavior must be handled separately and verified against scene/prefab references.
+
+### 3. Unity project identity/build configuration needs review
+- `ProjectSettings/ProjectSettings.asset` reports `productName: Free Fire` and `bundleVersion: 1.62.2`.
+- The inspected `applicationIdentifier` field is empty (`{}`).
+- Android package identifier, signing, SDK/target API, and release build configuration require explicit verification before producing a distributable build.
+
+### 4. Generated Unity cache is tracked
+The repository contains `FF NOVA SPACE/Library/`. This is generated editor cache and should not be newly tracked. Adding ignore rules does not untrack existing files; removal from Git must be a separate, reviewed cleanup with a backup and confirmation.
+
+### 5. No server project is integrated into this repository
+The inspected repository root has no dedicated server source tree, solution, or project file. A backend archive previously discussed in the conversation is separate and must be reviewed, imported under a clearly separate server directory, and built independently from the Unity 2018 client.
+
+## Immediate remediation order
+1. Preserve `main`; work only on a dedicated feature/audit branch.
+2. Produce a scene inventory that maps each `levelN.unity` to object names, root objects, referenced script GUIDs, and dependencies.
+3. Build a small verified scene flow beginning with `Launcher`; do not enable nonexistent named paths.
+4. Audit all script files for dummy stubs and inventory the MonoBehaviour GUIDs referenced by scenes/prefabs.
+5. Reconstruct only the minimum client systems needed for the first playable vertical slice.
+6. Integrate the standalone server in a separate project; define and version the client/server API before implementing features.
+7. Run the exact Unity editor build locally, then add automated server/unit/integration tests. A static GitHub audit cannot substitute for Unity compilation or device testing.
+
+## Release gate
+Do not label the project release-ready until:
+- Unity imports and compiles with zero errors.
+- The intended startup scene and complete scene transition flow work.
+- A packaged client can reach the independent server.
+- A full match can start, run, finish, and persist its result.
+- Reconnect, invalid requests, disconnects, and server restart paths are tested.
+- Android application ID, signing, SDK/API target, permissions, and install/update behavior are verified.
+- Critical and blocker defects are zero; remaining defects are triaged and documented.
+
+## Not claimed by this audit
+This audit does not claim full protocol compatibility, 95% feature parity, complete recovery of the original source code, legal authorization, or a successful Unity build. Those require separate evidence.
