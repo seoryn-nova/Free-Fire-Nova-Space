@@ -57,6 +57,32 @@ jobs:
             bin/Data/sharedassets5.assets
             bin/Data/sharedassets7.assets
             bin/Data/sharedassets36.assets
+            bin/Data/level2494
+            bin/Data/level2495
+            bin/Data/level2496
+            bin/Data/level2497
+            bin/Data/level2498
+            bin/Data/level2499
+            bin/Data/level2500
+            bin/Data/level2501
+            bin/Data/level2502
+            bin/Data/level2503
+            bin/Data/level2504
+            bin/Data/level2505
+            bin/Data/level2506
+            bin/Data/level2507
+            bin/Data/level2508
+            bin/Data/level2509
+            bin/Data/level2510
+            bin/Data/level2511
+            bin/Data/level2512
+            bin/Data/level2513
+            bin/Data/level2514
+            bin/Data/level2515
+            bin/Data/level2516
+            bin/Data/level2517
+            bin/Data/level2518
+            bin/Data/level2519
             data/original_build_scene_index.csv
             tools/
           sparse-checkout-cone-mode: false
@@ -75,12 +101,16 @@ jobs:
 
           data_dir = Path("bin/Data")
           seen = set()
-          for source_name in ("level36", "sharedassets36.assets"):
+          for source_name in ("level36", "sharedassets36.assets", *(f"level{i}" for i in range(2494, 2520))):
               parsed = parse_serialized_file(data_dir / source_name)
               for external in parsed["externals"]:
                   raw_path = external.get("path_name", "").replace("\\", "/")
                   dependency_name = Path(raw_path).name
-                  if re.fullmatch(r"[0-9a-f]{32}", dependency_name):
+                  if (
+                    re.fullmatch(r"[0-9a-f]{32}", dependency_name)
+                    or re.fullmatch(r"sharedassets[0-9]+\\.assets", dependency_name)
+                    or re.fullmatch(r"level[0-9]+", dependency_name)
+                ):
                       seen.add(dependency_name)
 
           for dependency_name in sorted(seen):
