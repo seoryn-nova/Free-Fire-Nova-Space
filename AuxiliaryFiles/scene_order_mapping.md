@@ -39,7 +39,7 @@ py tools\\restore_scene_build_guids.py
 py tools\\restore_scene_build_guids.py --apply
 \`\`\`
 
-The first command validates the whole 2,521-row mapping and reports the proposed changes without writing. The repository CI also runs `--metadata-only` against all checked-in scene `.meta` sidecars, so the complete GUID mapping is checked without downloading the large scene payloads. The second command:
+The first command validates the whole 2,521-row mapping and reports the proposed changes without writing. The repository CI also runs `--metadata-only` against all checked-in scene `.meta` sidecars, so the complete GUID mapping is checked without downloading the large scene payloads. On a push to `main` that changes the repair utility or its workflow, CI applies the validated mapping, verifies a second dry run is clean, and commits only `EditorBuildSettings.asset`. The second command:
 
 1. Replaces each original Build Settings path with its corresponding exported path (for example, \`Assets/Scenes/level1.unity\`).
 2. Reads the actual GUID from that scene's adjacent \`.meta\` file.
