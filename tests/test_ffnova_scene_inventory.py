@@ -77,13 +77,13 @@ class SceneInventoryTests(unittest.TestCase):
         dll.parent.mkdir(parents=True)
         dll.write_bytes(b"fixture dll placeholder")
         Path(str(dll) + ".meta").write_text(
-            f"fileFormatVersion: 2\\nguid: {dll_guid}\\n", encoding="utf-8"
+            f"fileFormatVersion: 2\nguid: {dll_guid}\n", encoding="utf-8"
         )
         scene = self.project / "Assets" / "Scenes" / "Launcher.unity"
         scene.write_text(
-            "--- !u!114 &300\\nMonoBehaviour:\\n  m_GameObject: {fileID: 1}\\n"
-            f"  m_Script: {{fileID: 11500000, guid: {dll_guid}, type: 3}}\\n"
-            "--- !u!1 &1\\nGameObject:\\n  m_Name: PluginHost\\n",
+            "--- !u!114 &300\nMonoBehaviour:\n  m_GameObject: {fileID: 1}\n"
+            f"  m_Script: {{fileID: 11500000, guid: {dll_guid}, type: 3}}\n"
+            "--- !u!1 &1\nGameObject:\n  m_Name: PluginHost\n",
             encoding="utf-8",
         )
         report, _ = run_inventory(self.project)
