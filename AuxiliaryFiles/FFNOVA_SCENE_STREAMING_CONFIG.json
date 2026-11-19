@@ -1,0 +1,1055 @@
+{
+  "source": "original serialized SceneCollection/SceneCollectionExt/WorldStreamer.Streamer payloads",
+  "scene_collection_count": 8,
+  "streamer_component_count": 8,
+  "resolved_streamer_collection_links": 8,
+  "unresolved_streamer_collection_links": 0,
+  "scene_name_count": 2454,
+  "build_index_unique": true,
+  "build_settings_path_mismatch_count": 0,
+  "build_settings_path_match_count": 2454,
+  "maps": {
+    "PVP_NeoParadise": {
+      "layers": {
+        "AS": {
+          "scene_count": 0,
+          "build_index_min": null,
+          "build_index_max": null
+        },
+        "LS": {
+          "scene_count": 737,
+          "build_index_min": 1458,
+          "build_index_max": 2194
+        },
+        "PS": {
+          "scene_count": 155,
+          "build_index_min": 1303,
+          "build_index_max": 1457
+        },
+        "SS": {
+          "scene_count": 299,
+          "build_index_min": 2195,
+          "build_index_max": 2493
+        }
+      },
+      "scene_count": 1191,
+      "build_indices_unique": true,
+      "build_indices_contiguous": true
+    },
+    "PVP_Paradise": {
+      "layers": {
+        "AS": {
+          "scene_count": 0,
+          "build_index_min": null,
+          "build_index_max": null
+        },
+        "LS": {
+          "scene_count": 752,
+          "build_index_min": 219,
+          "build_index_max": 970
+        },
+        "PS": {
+          "scene_count": 179,
+          "build_index_min": 40,
+          "build_index_max": 218
+        },
+        "SS": {
+          "scene_count": 332,
+          "build_index_min": 971,
+          "build_index_max": 1302
+        }
+      },
+      "scene_count": 1263,
+      "build_indices_unique": true,
+      "build_indices_contiguous": true
+    }
+  },
+  "collections": [
+    {
+      "map_name": "PVP_NeoParadise",
+      "prefix": "AS",
+      "collection_file": "sharedassets7.assets",
+      "collection_path_id": 597,
+      "collection_ext_path_id": 582,
+      "game_object_path_id": 342,
+      "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_NeoParadise/AS/",
+      "prefix_name": "A_",
+      "prefix_scene": "AS",
+      "scene_count": 0,
+      "build_index_count": 0,
+      "build_index_min": null,
+      "build_index_max": null,
+      "split_axes": {
+        "x": true,
+        "y": false,
+        "z": true
+      },
+      "grid_size": {
+        "x": 30,
+        "y": 0,
+        "z": 30
+      },
+      "coordinate_limits": {
+        "x": [
+          2147483647,
+          -2147483648
+        ],
+        "y": [
+          2147483647,
+          -2147483648
+        ],
+        "z": [
+          2147483647,
+          -2147483648
+        ]
+      },
+      "layer_number": 0
+    },
+    {
+      "map_name": "PVP_NeoParadise",
+      "prefix": "LS",
+      "collection_file": "sharedassets7.assets",
+      "collection_path_id": 595,
+      "collection_ext_path_id": 586,
+      "game_object_path_id": 345,
+      "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_NeoParadise/LS/",
+      "prefix_name": "L_",
+      "prefix_scene": "LS",
+      "scene_count": 737,
+      "build_index_count": 737,
+      "build_index_min": 1458,
+      "build_index_max": 2194,
+      "split_axes": {
+        "x": true,
+        "y": false,
+        "z": true
+      },
+      "grid_size": {
+        "x": 50,
+        "y": 0,
+        "z": 50
+      },
+      "coordinate_limits": {
+        "x": [
+          -17,
+          17
+        ],
+        "y": [
+          0,
+          0
+        ],
+        "z": [
+          -17,
+          16
+        ]
+      },
+      "layer_number": 0
+    },
+    {
+      "map_name": "PVP_NeoParadise",
+      "prefix": "PS",
+      "collection_file": "sharedassets7.assets",
+      "collection_path_id": 596,
+      "collection_ext_path_id": 592,
+      "game_object_path_id": 343,
+      "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_NeoParadise/PS/",
+      "prefix_name": "P_",
+      "prefix_scene": "PS",
+      "scene_count": 155,
+      "build_index_count": 155,
+      "build_index_min": 1303,
+      "build_index_max": 1457,
+      "split_axes": {
+        "x": true,
+        "y": false,
+        "z": true
+      },
+      "grid_size": {
+        "x": 100,
+        "y": 0,
+        "z": 100
+      },
+      "coordinate_limits": {
+        "x": [
+          -7,
+          8
+        ],
+        "y": [
+          0,
+          0
+        ],
+        "z": [
+          -7,
+          8
+        ]
+      },
+      "layer_number": 0
+    },
+    {
+      "map_name": "PVP_NeoParadise",
+      "prefix": "SS",
+      "collection_file": "sharedassets7.assets",
+      "collection_path_id": 594,
+      "collection_ext_path_id": 583,
+      "game_object_path_id": 344,
+      "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_NeoParadise/SS/",
+      "prefix_name": "S_",
+      "prefix_scene": "SS",
+      "scene_count": 299,
+      "build_index_count": 299,
+      "build_index_min": 2195,
+      "build_index_max": 2493,
+      "split_axes": {
+        "x": true,
+        "y": false,
+        "z": true
+      },
+      "grid_size": {
+        "x": 30,
+        "y": 0,
+        "z": 30
+      },
+      "coordinate_limits": {
+        "x": [
+          -23,
+          25
+        ],
+        "y": [
+          0,
+          0
+        ],
+        "z": [
+          -35,
+          20
+        ]
+      },
+      "layer_number": 0
+    },
+    {
+      "map_name": "PVP_Paradise",
+      "prefix": "AS",
+      "collection_file": "sharedassets5.assets",
+      "collection_path_id": 641,
+      "collection_ext_path_id": 634,
+      "game_object_path_id": 376,
+      "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/AS/",
+      "prefix_name": "A_",
+      "prefix_scene": "AS",
+      "scene_count": 0,
+      "build_index_count": 0,
+      "build_index_min": null,
+      "build_index_max": null,
+      "split_axes": {
+        "x": true,
+        "y": false,
+        "z": true
+      },
+      "grid_size": {
+        "x": 30,
+        "y": 0,
+        "z": 30
+      },
+      "coordinate_limits": {
+        "x": [
+          2147483647,
+          -2147483648
+        ],
+        "y": [
+          2147483647,
+          -2147483648
+        ],
+        "z": [
+          2147483647,
+          -2147483648
+        ]
+      },
+      "layer_number": 0
+    },
+    {
+      "map_name": "PVP_Paradise",
+      "prefix": "LS",
+      "collection_file": "sharedassets5.assets",
+      "collection_path_id": 638,
+      "collection_ext_path_id": 635,
+      "game_object_path_id": 375,
+      "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/LS/",
+      "prefix_name": "L_",
+      "prefix_scene": "LS",
+      "scene_count": 752,
+      "build_index_count": 752,
+      "build_index_min": 219,
+      "build_index_max": 970,
+      "split_axes": {
+        "x": true,
+        "y": false,
+        "z": true
+      },
+      "grid_size": {
+        "x": 50,
+        "y": 0,
+        "z": 50
+      },
+      "coordinate_limits": {
+        "x": [
+          -7,
+          28
+        ],
+        "y": [
+          0,
+          0
+        ],
+        "z": [
+          -16,
+          17
+        ]
+      },
+      "layer_number": 0
+    },
+    {
+      "map_name": "PVP_Paradise",
+      "prefix": "PS",
+      "collection_file": "sharedassets5.assets",
+      "collection_path_id": 639,
+      "collection_ext_path_id": 627,
+      "game_object_path_id": 373,
+      "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/PS/",
+      "prefix_name": "P_",
+      "prefix_scene": "PS",
+      "scene_count": 179,
+      "build_index_count": 179,
+      "build_index_min": 40,
+      "build_index_max": 218,
+      "split_axes": {
+        "x": true,
+        "y": false,
+        "z": true
+      },
+      "grid_size": {
+        "x": 100,
+        "y": 0,
+        "z": 100
+      },
+      "coordinate_limits": {
+        "x": [
+          -4,
+          13
+        ],
+        "y": [
+          0,
+          0
+        ],
+        "z": [
+          -7,
+          8
+        ]
+      },
+      "layer_number": 0
+    },
+    {
+      "map_name": "PVP_Paradise",
+      "prefix": "SS",
+      "collection_file": "sharedassets5.assets",
+      "collection_path_id": 640,
+      "collection_ext_path_id": 614,
+      "game_object_path_id": 374,
+      "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/SS/",
+      "prefix_name": "S_",
+      "prefix_scene": "SS",
+      "scene_count": 332,
+      "build_index_count": 332,
+      "build_index_min": 971,
+      "build_index_max": 1302,
+      "split_axes": {
+        "x": true,
+        "y": false,
+        "z": true
+      },
+      "grid_size": {
+        "x": 30,
+        "y": 0,
+        "z": 30
+      },
+      "coordinate_limits": {
+        "x": [
+          -9,
+          45
+        ],
+        "y": [
+          0,
+          0
+        ],
+        "z": [
+          -21,
+          23
+        ]
+      },
+      "layer_number": 0
+    }
+  ],
+  "streamers": [
+    {
+      "source_file": "level5",
+      "streamer_path_id": 5302,
+      "game_object_path_id": 38,
+      "streamer_active": true,
+      "component_enabled": true,
+      "scene_collection_pointer": {
+        "file_id": 2,
+        "path_id": 639
+      },
+      "scene_collection_file": "sharedassets5.assets",
+      "resolved_collection": {
+        "map_name": "PVP_Paradise",
+        "prefix": "PS",
+        "collection_file": "sharedassets5.assets",
+        "collection_path_id": 639,
+        "collection_ext_path_id": 627,
+        "game_object_path_id": 373,
+        "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/PS/",
+        "prefix_name": "P_",
+        "prefix_scene": "PS",
+        "scene_count": 179,
+        "build_index_count": 179,
+        "build_index_min": 40,
+        "build_index_max": 218,
+        "split_axes": {
+          "x": true,
+          "y": false,
+          "z": true
+        },
+        "grid_size": {
+          "x": 100,
+          "y": 0,
+          "z": 100
+        },
+        "coordinate_limits": {
+          "x": [
+            -4,
+            13
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            -7,
+            8
+          ]
+        },
+        "layer_number": 0
+      },
+      "splits_count": 0,
+      "loading_range": [
+        8.0,
+        0.0,
+        8.0
+      ],
+      "use_loading_range_min": false,
+      "loading_range_min": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "deloading_range": [
+        8.0,
+        0.0,
+        8.0
+      ],
+      "loading_max_y": 0.0,
+      "position_check_time": 0.10000000149011612,
+      "destroy_tile_delay": 3.0,
+      "max_parallel_scene_loading": 10,
+      "scene_load_wait_frames": 1,
+      "is_preview_layer": true,
+      "looping": false,
+      "spawned_player": true,
+      "player_tag": "Player",
+      "show_loading_screen": true,
+      "initialized": false,
+      "tiles_to_load": 2147483647,
+      "tiles_loaded": 0
+    },
+    {
+      "source_file": "level5",
+      "streamer_path_id": 5313,
+      "game_object_path_id": 124,
+      "streamer_active": true,
+      "component_enabled": true,
+      "scene_collection_pointer": {
+        "file_id": 2,
+        "path_id": 638
+      },
+      "scene_collection_file": "sharedassets5.assets",
+      "resolved_collection": {
+        "map_name": "PVP_Paradise",
+        "prefix": "LS",
+        "collection_file": "sharedassets5.assets",
+        "collection_path_id": 638,
+        "collection_ext_path_id": 635,
+        "game_object_path_id": 375,
+        "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/LS/",
+        "prefix_name": "L_",
+        "prefix_scene": "LS",
+        "scene_count": 752,
+        "build_index_count": 752,
+        "build_index_min": 219,
+        "build_index_max": 970,
+        "split_axes": {
+          "x": true,
+          "y": false,
+          "z": true
+        },
+        "grid_size": {
+          "x": 50,
+          "y": 0,
+          "z": 50
+        },
+        "coordinate_limits": {
+          "x": [
+            -7,
+            28
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            -16,
+            17
+          ]
+        },
+        "layer_number": 0
+      },
+      "splits_count": 0,
+      "loading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "use_loading_range_min": false,
+      "loading_range_min": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "deloading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "loading_max_y": 260.0,
+      "position_check_time": 0.10000000149011612,
+      "destroy_tile_delay": 3.0,
+      "max_parallel_scene_loading": 3,
+      "scene_load_wait_frames": 3,
+      "is_preview_layer": false,
+      "looping": false,
+      "spawned_player": true,
+      "player_tag": "Player",
+      "show_loading_screen": true,
+      "initialized": false,
+      "tiles_to_load": 2147483647,
+      "tiles_loaded": 0
+    },
+    {
+      "source_file": "level5",
+      "streamer_path_id": 5314,
+      "game_object_path_id": 128,
+      "streamer_active": true,
+      "component_enabled": false,
+      "scene_collection_pointer": {
+        "file_id": 2,
+        "path_id": 641
+      },
+      "scene_collection_file": "sharedassets5.assets",
+      "resolved_collection": {
+        "map_name": "PVP_Paradise",
+        "prefix": "AS",
+        "collection_file": "sharedassets5.assets",
+        "collection_path_id": 641,
+        "collection_ext_path_id": 634,
+        "game_object_path_id": 376,
+        "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/AS/",
+        "prefix_name": "A_",
+        "prefix_scene": "AS",
+        "scene_count": 0,
+        "build_index_count": 0,
+        "build_index_min": null,
+        "build_index_max": null,
+        "split_axes": {
+          "x": true,
+          "y": false,
+          "z": true
+        },
+        "grid_size": {
+          "x": 30,
+          "y": 0,
+          "z": 30
+        },
+        "coordinate_limits": {
+          "x": [
+            2147483647,
+            -2147483648
+          ],
+          "y": [
+            2147483647,
+            -2147483648
+          ],
+          "z": [
+            2147483647,
+            -2147483648
+          ]
+        },
+        "layer_number": 0
+      },
+      "splits_count": 0,
+      "loading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "use_loading_range_min": false,
+      "loading_range_min": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "deloading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "loading_max_y": 150.0,
+      "position_check_time": 0.10000000149011612,
+      "destroy_tile_delay": 3.0,
+      "max_parallel_scene_loading": 3,
+      "scene_load_wait_frames": 3,
+      "is_preview_layer": false,
+      "looping": false,
+      "spawned_player": true,
+      "player_tag": "Player",
+      "show_loading_screen": true,
+      "initialized": false,
+      "tiles_to_load": 2147483647,
+      "tiles_loaded": 0
+    },
+    {
+      "source_file": "level5",
+      "streamer_path_id": 5366,
+      "game_object_path_id": 391,
+      "streamer_active": true,
+      "component_enabled": true,
+      "scene_collection_pointer": {
+        "file_id": 2,
+        "path_id": 640
+      },
+      "scene_collection_file": "sharedassets5.assets",
+      "resolved_collection": {
+        "map_name": "PVP_Paradise",
+        "prefix": "SS",
+        "collection_file": "sharedassets5.assets",
+        "collection_path_id": 640,
+        "collection_ext_path_id": 614,
+        "game_object_path_id": 374,
+        "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/SS/",
+        "prefix_name": "S_",
+        "prefix_scene": "SS",
+        "scene_count": 332,
+        "build_index_count": 332,
+        "build_index_min": 971,
+        "build_index_max": 1302,
+        "split_axes": {
+          "x": true,
+          "y": false,
+          "z": true
+        },
+        "grid_size": {
+          "x": 30,
+          "y": 0,
+          "z": 30
+        },
+        "coordinate_limits": {
+          "x": [
+            -9,
+            45
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            -21,
+            23
+          ]
+        },
+        "layer_number": 0
+      },
+      "splits_count": 0,
+      "loading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "use_loading_range_min": false,
+      "loading_range_min": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "deloading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "loading_max_y": 150.0,
+      "position_check_time": 0.10000000149011612,
+      "destroy_tile_delay": 3.0,
+      "max_parallel_scene_loading": 3,
+      "scene_load_wait_frames": 3,
+      "is_preview_layer": false,
+      "looping": false,
+      "spawned_player": true,
+      "player_tag": "Player",
+      "show_loading_screen": true,
+      "initialized": false,
+      "tiles_to_load": 2147483647,
+      "tiles_loaded": 0
+    },
+    {
+      "source_file": "level7",
+      "streamer_path_id": 3863,
+      "game_object_path_id": 12,
+      "streamer_active": true,
+      "component_enabled": false,
+      "scene_collection_pointer": {
+        "file_id": 3,
+        "path_id": 597
+      },
+      "scene_collection_file": "sharedassets7.assets",
+      "resolved_collection": {
+        "map_name": "PVP_NeoParadise",
+        "prefix": "AS",
+        "collection_file": "sharedassets7.assets",
+        "collection_path_id": 597,
+        "collection_ext_path_id": 582,
+        "game_object_path_id": 342,
+        "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_NeoParadise/AS/",
+        "prefix_name": "A_",
+        "prefix_scene": "AS",
+        "scene_count": 0,
+        "build_index_count": 0,
+        "build_index_min": null,
+        "build_index_max": null,
+        "split_axes": {
+          "x": true,
+          "y": false,
+          "z": true
+        },
+        "grid_size": {
+          "x": 30,
+          "y": 0,
+          "z": 30
+        },
+        "coordinate_limits": {
+          "x": [
+            2147483647,
+            -2147483648
+          ],
+          "y": [
+            2147483647,
+            -2147483648
+          ],
+          "z": [
+            2147483647,
+            -2147483648
+          ]
+        },
+        "layer_number": 0
+      },
+      "splits_count": 0,
+      "loading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "use_loading_range_min": false,
+      "loading_range_min": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "deloading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "loading_max_y": 150.0,
+      "position_check_time": 0.10000000149011612,
+      "destroy_tile_delay": 3.0,
+      "max_parallel_scene_loading": 3,
+      "scene_load_wait_frames": 3,
+      "is_preview_layer": false,
+      "looping": false,
+      "spawned_player": true,
+      "player_tag": "Player",
+      "show_loading_screen": true,
+      "initialized": false,
+      "tiles_to_load": 2147483647,
+      "tiles_loaded": 0
+    },
+    {
+      "source_file": "level7",
+      "streamer_path_id": 3887,
+      "game_object_path_id": 44,
+      "streamer_active": true,
+      "component_enabled": true,
+      "scene_collection_pointer": {
+        "file_id": 3,
+        "path_id": 595
+      },
+      "scene_collection_file": "sharedassets7.assets",
+      "resolved_collection": {
+        "map_name": "PVP_NeoParadise",
+        "prefix": "LS",
+        "collection_file": "sharedassets7.assets",
+        "collection_path_id": 595,
+        "collection_ext_path_id": 586,
+        "game_object_path_id": 345,
+        "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_NeoParadise/LS/",
+        "prefix_name": "L_",
+        "prefix_scene": "LS",
+        "scene_count": 737,
+        "build_index_count": 737,
+        "build_index_min": 1458,
+        "build_index_max": 2194,
+        "split_axes": {
+          "x": true,
+          "y": false,
+          "z": true
+        },
+        "grid_size": {
+          "x": 50,
+          "y": 0,
+          "z": 50
+        },
+        "coordinate_limits": {
+          "x": [
+            -17,
+            17
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            -17,
+            16
+          ]
+        },
+        "layer_number": 0
+      },
+      "splits_count": 0,
+      "loading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "use_loading_range_min": false,
+      "loading_range_min": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "deloading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "loading_max_y": 260.0,
+      "position_check_time": 0.10000000149011612,
+      "destroy_tile_delay": 3.0,
+      "max_parallel_scene_loading": 3,
+      "scene_load_wait_frames": 3,
+      "is_preview_layer": false,
+      "looping": false,
+      "spawned_player": true,
+      "player_tag": "Player",
+      "show_loading_screen": true,
+      "initialized": false,
+      "tiles_to_load": 2147483647,
+      "tiles_loaded": 0
+    },
+    {
+      "source_file": "level7",
+      "streamer_path_id": 3917,
+      "game_object_path_id": 72,
+      "streamer_active": true,
+      "component_enabled": true,
+      "scene_collection_pointer": {
+        "file_id": 3,
+        "path_id": 594
+      },
+      "scene_collection_file": "sharedassets7.assets",
+      "resolved_collection": {
+        "map_name": "PVP_NeoParadise",
+        "prefix": "SS",
+        "collection_file": "sharedassets7.assets",
+        "collection_path_id": 594,
+        "collection_ext_path_id": 583,
+        "game_object_path_id": 344,
+        "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_NeoParadise/SS/",
+        "prefix_name": "S_",
+        "prefix_scene": "SS",
+        "scene_count": 299,
+        "build_index_count": 299,
+        "build_index_min": 2195,
+        "build_index_max": 2493,
+        "split_axes": {
+          "x": true,
+          "y": false,
+          "z": true
+        },
+        "grid_size": {
+          "x": 30,
+          "y": 0,
+          "z": 30
+        },
+        "coordinate_limits": {
+          "x": [
+            -23,
+            25
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            -35,
+            20
+          ]
+        },
+        "layer_number": 0
+      },
+      "splits_count": 0,
+      "loading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "use_loading_range_min": false,
+      "loading_range_min": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "deloading_range": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "loading_max_y": 150.0,
+      "position_check_time": 0.10000000149011612,
+      "destroy_tile_delay": 3.0,
+      "max_parallel_scene_loading": 3,
+      "scene_load_wait_frames": 3,
+      "is_preview_layer": false,
+      "looping": false,
+      "spawned_player": true,
+      "player_tag": "Player",
+      "show_loading_screen": true,
+      "initialized": false,
+      "tiles_to_load": 2147483647,
+      "tiles_loaded": 0
+    },
+    {
+      "source_file": "level7",
+      "streamer_path_id": 3925,
+      "game_object_path_id": 79,
+      "streamer_active": true,
+      "component_enabled": true,
+      "scene_collection_pointer": {
+        "file_id": 3,
+        "path_id": 596
+      },
+      "scene_collection_file": "sharedassets7.assets",
+      "resolved_collection": {
+        "map_name": "PVP_NeoParadise",
+        "prefix": "PS",
+        "collection_file": "sharedassets7.assets",
+        "collection_path_id": 596,
+        "collection_ext_path_id": 592,
+        "game_object_path_id": 343,
+        "collection_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_NeoParadise/PS/",
+        "prefix_name": "P_",
+        "prefix_scene": "PS",
+        "scene_count": 155,
+        "build_index_count": 155,
+        "build_index_min": 1303,
+        "build_index_max": 1457,
+        "split_axes": {
+          "x": true,
+          "y": false,
+          "z": true
+        },
+        "grid_size": {
+          "x": 100,
+          "y": 0,
+          "z": 100
+        },
+        "coordinate_limits": {
+          "x": [            -7,
+            8
+          ],
+          "y": [
+            0,
+            0
+          ],
+          "z": [
+            -7,
+            8
+          ]
+        },
+        "layer_number": 0
+      },
+      "splits_count": 0,
+      "loading_range": [
+        8.0,
+        0.0,
+        8.0
+      ],
+      "use_loading_range_min": false,
+      "loading_range_min": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "deloading_range": [
+        8.0,
+        0.0,
+        8.0
+      ],
+      "loading_max_y": 0.0,
+      "position_check_time": 0.10000000149011612,
+      "destroy_tile_delay": 3.0,
+      "max_parallel_scene_loading": 10,
+      "scene_load_wait_frames": 1,
+      "is_preview_layer": true,
+      "looping": false,
+      "spawned_player": true,
+      "player_tag": "Player",
+      "show_loading_screen": true,
+      "initialized": false,
+      "tiles_to_load": 2147483647,
+      "tiles_loaded": 0
+    }
+  ],
+  "validation": {
+    "every_collection_has_ext_pair": true,
+    "all_names_match_build_index_length": true,
+    "all_streamer_pointers_resolved": true,
+    "no_duplicate_build_indices": true,
+    "build_settings_path_matches": true
+  },
+  "scene_index_csv": "FFNOVA_SCENE_STREAMING_SCENE_INDEX.csv",
+  "streamer_csv": "FFNOVA_SCENE_STREAMING_STREAMERS.csv"
+}
