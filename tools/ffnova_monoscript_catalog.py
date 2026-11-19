@@ -215,6 +215,7 @@ def parse_serialized_file(path: str | Path):
         "types": types,
         "object_count": object_count,
         "object_type_counts": counts,
+        "objects": objects,
         "script_type_references": script_types,
         "externals": externals,
         "user_info": user_info,
