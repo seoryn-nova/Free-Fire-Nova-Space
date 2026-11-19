@@ -69,7 +69,7 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
         row["path_id"]: row for row in global_catalog["monoscripts"]
     }
     catalogs = {global_catalog["file_name"]: catalog_by_path_id}
-    targets = ("level5", "level7", "sharedassets5.assets", "sharedassets7.assets")
+    targets = ("level5", "level7", "level36", "sharedassets5.assets", "sharedassets7.assets", "sharedassets36.assets")
     summaries = {}
     component_rows = []
 
