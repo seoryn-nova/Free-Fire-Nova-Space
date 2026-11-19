@@ -75,7 +75,7 @@ class PrefabAuditTests(unittest.TestCase):
         )
         report, markdown = run_audit(self.project)
         self.assertEqual(report["prefab_guid_reference_count"], 0)
-        self.assertEqual(report["prefabs_without_any_guid_reference_count"], 1)
+        self.assertEqual(report["prefab_assets_without_matching_guid_in_scanned_text_assets_count"], 1)
         self.assertIn("Zero matches do not prove a prefab is unused at runtime", markdown)
 
     def test_audit_does_not_modify_project_files(self):

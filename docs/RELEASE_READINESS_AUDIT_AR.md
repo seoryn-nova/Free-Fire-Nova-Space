@@ -117,3 +117,5 @@ LLVM disassembly of the matching ARM binary confirms that `SceneNameToPos` check
 
 ## Streamer roots directly inspected
 Direct Git blob inspection of `level5.unity` and `level7.unity` confirms `Streamer_LS`, `Streamer_PS`, `Streamer_SS`, and `Streamer_AS` objects at local position `(76.655, 0.72, 86.73)`. Their attached MonoBehaviours use the unresolved repeated GUID. The three LS/PS/SS components are enabled, while the AS component is disabled despite its GameObject being active. No managed class identity is inferred from these names.
+## Expanded prefab GUID scan (CI run #26)
+The prefab auditor scanned 11,396 text/serialized assets under Assets and found zero matches for the 63 prefab meta GUIDs: zero modern m_SourcePrefab fields, zero legacy prefab fields, and zero other serialized GUID-field matches. This means no direct GUID reference was found in the inspected text export; it does not prove that prefabs are unused at runtime because the extraction may flatten prefab instances or resources may be loaded by ResourceManager/AssetBundle identifiers.
