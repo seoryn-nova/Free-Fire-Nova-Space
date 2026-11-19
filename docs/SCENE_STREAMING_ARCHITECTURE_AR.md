@@ -90,22 +90,22 @@
 
 ## 4. تحقق مسار التنفيذ داخل ARM binary
 
-تم فحص بدايات وحدود الدوال في نسخة `libil2cpp.so` المطابقة باستخدام LLVM disassembler على ARMv7. النتائج التالية مدعومة بتعليمات الدوال الفعلية، وليست استنتاجًا من الأسماء فقط.
+تم فحص الدوال التالية داخل نسخة `libil2cpp.so` المطابقة باستخدام LLVM disassembler على ARMv7.
 
 ### SceneNameToPos — `0x01B31ED4–0x01B32318`
 
 - يصفّر المؤشرات الثلاثة الممررة كمخرجات X/Y/Z في بداية الدالة.
 - يقرأ `SceneCollection.prefixScene` من الإزاحة `+0x10` من كائن المجموعة.
-- يمرر النصوص إلى دوال مساعدة للمقارنة/المعالجة، ثم يمر على مجموعة من أجزاء النص.
-- يفحص الحرف الأول من كل جزء مقابل القيم ASCII: `120` (`x`)، `121` (`y`)، `122` (`z`).
+- يعالج اسم المشهد عبر دوال مساعدة ثم يمر على أجزاء نصية.
+- يفحص الحرف الأول من كل جزء مقابل ASCII `120` (`x`)، `121` (`y`)، و`122` (`z`).
 - عند تطابق العلامة، يستدعي دالة مساعدة ويكتب الناتج في مؤشر الإحداثي الموافق.
 
-هذا يثبت أن الدالة تتعرف إلى علامات المحاور داخل أجزاء اسم المشهد وتملأ مخرجات منفصلة للإحداثيات. لم يتم بعد تعيين كل helper native إلى اسم managed مؤكد؛ لذلك لا نزعم أن تفاصيل split/parse الداخلية مستعادة بالكامل.
+هذا يؤكد أن الدالة تتعرف إلى علامات المحاور داخل اسم المشهد وتملأ مخرجات منفصلة للإحداثيات. لم يتم تعيين كل helper native إلى اسم managed مؤكد؛ لذلك لا نزعم أن تفاصيل split/parse الداخلية مستعادة بالكامل.
 
 ### CheckPositionTiles — `0x01B2CAD4–0x01B2D310`
 
-- يقرأ `sceneCollection` من `Streamer`، ثم يقرأ قيم أحجام التقسيم X/Y من حقول المجموعة.
-- يحتوي على عمليات تحويل/قسمة رقمية لحساب موضع الخلايا من متجه الموضع.
+- يقرأ `sceneCollection` من `Streamer`، ثم يقرأ أحجام تقسيم X/Y من حقول المجموعة.
+- يحتوي على عمليات تحويل وقسمة رقمية لحساب موضع الخلايا من متجه الموضع.
 - يستدعي `Streamer.UpdateRange` عند `0x01B2803C`.
 - يستدعي `StreamerFacade.DispatchVisibleEnvent` عند `0x017769E8` لإرسال نطاق الرؤية.
 - يستدعي helper داخليًا عند `0x01B2E3FC`.
@@ -118,21 +118,44 @@
 
 ### ResourceManager scene load
 
-`ResourceManager.StartLoadingSceneAsync(ResourceID)` عند `0x01F86C18` يحلّ مورد المشهد أولًا عبر معلومات المورد، ثم يمرر المسارات إلى overload الخاص بـ`StartLoadingSceneAsync(string scenePath, string abPath, LoadSceneMode, ...)` عند `0x01F85F04`. وتوجد دوال مقابلة لتحديد stream AssetBundle والتحقق مما إذا كان المورد يستخدمه.
+`ResourceManager.StartLoadingSceneAsync(ResourceID)` عند `0x01F86C18` يحلّ مورد المشهد أولًا عبر معلومات المورد، ثم يمرر المسارات إلى overload الخاص بـ`StartLoadingSceneAsync(string scenePath, string abPath, LoadSceneMode, ...)` عند `0x01F85F04`.
 
-**الاستنتاج المنفّذ:** أسماء الخلايا التي تحمل x/z تتوافق مع دالة فعلية تقرأ علامات المحاور، وحساب مدى التحميل يستخدم أحجام تقسيم المجموعة ونطاق الرؤية، وإلغاء التحميل يمر عبر واجهة الأحداث وUnloadAssets. هذا يثبت وجود منطق تقسيم/تحميل مكاني في التنفيذ.
+## 5. مشاهد التجميع وجذور Streamer
 
-**ما لا نزال لا نعرفه:** أسماء المعاني LS/PS/SS، خريطة كل prefix إلى طور لعب بعينه، البيانات المتسلسلة الكاملة لـSceneCollection/SceneSplit، وتسلسل بدء تحميل كل خلية من Launcher إلى أول مشهد لعب.
+تم فحص YAML مباشرة لمشهدي `Assets/Scenes/level5.unity` و`Assets/Scenes/level7.unity` باستخدام Git blob content (وليس عينات من أسماء الجذور فقط). في كليهما ظهرت كائنات منفصلة بالأسماء التالية:
 
-## 5. المسار التالي
+| GameObject | Transform local position | GameObject active | MonoBehaviour enabled |
+|---|---|---|---|
+| `Streamer_LS` | `(76.655, 0.72, 86.73)` | نعم | نعم |
+| `Streamer_PS` | `(76.655, 0.72, 86.73)` | نعم | نعم |
+| `Streamer_SS` | `(76.655, 0.72, 86.73)` | نعم | نعم |
+| `Streamer_AS` | `(76.655, 0.72, 86.73)` | نعم | لا |
 
-1. استخراج قيم SceneCollection وSceneSplit المتسلسلة من scene/prefab roots.
-2. مطابقة كل `sceneName` و`sceneBuildID` مع أسماء الملفات الفعلية وموارد AssetBundle.
-3. مواصلة تتبع `SceneNameToPos` helpers وتحديد تحويل الجزء النصي إلى integer على مستوى تعليمات ARM.
-4. بناء خريطة خلايا/إحداثيات لكل منطقة، دون اختلاق معاني الاختصارات.
+في `level5` و`level7`، مكوّن MonoBehaviour لكل كائن من هذه الكائنات يشير إلى GUID الاحتياطي نفسه:
 
+`0000000deadbeef15deadf00d0000000`
 
-1. استخراج بيانات SceneCollection وSceneSplit المتسلسلة من مشاهد التجميع الأساسية.
-2. استخراج إحداثيات كل خلية LS/PS/SS ومقارنتها مع sceneName وsceneBuildID في مراجع المشاهد.
-3. تحليل WorldStreamer.Streamer.CheckPositionTiles وSceneNameToPos وResourceManager.StartLoadingSceneAsync في ARM binary.
-4. بناء خريطة تحميل موثقة من المشهد الأساسي إلى خلايا البث، دون تغيير GUIDs أو Build Settings قبل استكمال الربط.
+**تمييز مهم:** `GameObject.m_IsActive = 1` لا يعني أن مكوّن السكريبت نفسه يعمل؛ في `Streamer_AS` كائن GameObject فعّال، لكن `MonoBehaviour.m_Enabled = 0`.
+
+تحتوي المشاهد أيضًا على GameObjects باسم `scene_not_in_streamer`. يظهر هذا كاسم تنظيمي في ملفات المشهد، لكنه لا يكفي وحده لتحديد قواعد التحميل أو نوع السكريبت.
+
+### ما نستطيع استنتاجه
+
+- توجد في مشاهد التجميع أربعة GameObjects مسماة بحسب مجموعات `Streamer_*`، ثلاثة منها تحمل مكونات MonoBehaviour مفعّلة في المثالين المفحوصين.
+- الإحداثي المحلي المشترك لهذه الكائنات متطابق في المثالين.
+- يتوافق هذا التنظيم مع وجود `WorldStreamer.Streamer` و`SceneCollection` و`SceneSplit` في `types.cs`، لكنه لا يثبت أن GUID الاحتياطي يعود إلى `WorldStreamer.Streamer`.
+- لا نوسّع LS/PS/SS/AS إلى كلمات كاملة؛ لم نعثر على تعريف موثوق للاختصارات.
+
+## 6. حدود الاستنتاج
+
+- لا يمكن حاليًا تعيين GUID الاحتياطي المتكرر إلى نوع managed محدد؛ فهو مستخدم أيضًا على جذور خلايا المشاهد.
+- لا تحتوي هذه المكونات في ناتج AssetRipper على الحقول المتسلسلة اللازمة لاستخراج إعدادات `SceneCollection` أو `SceneSplit`.
+- لا نعرف بعد أي مشهد يحتوي إعدادات التجميع الأصلية أو بيانات أسماء الخلايا/Build IDs.
+- التحقق من بدايات الدوال لا يثبت كامل أجسامها أو كل helper calls.
+
+## 7. المسار التالي
+
+1. فحص جميع ملفات YAML التي تحمل جذور `Streamer_*` واستخراج GUID وحالة المكوّن وموضعه.
+2. البحث عن `SceneCollection` و`SceneSplit` في prefab/AssetBundle/serialized data الأصلية؛ لا يمكن استعادتها من GUID وحده.
+3. مطابقة أسماء الخلايا `LS/PS/SS` مع `sceneName` و`sceneBuildID` حين تظهر بياناتها المتسلسلة.
+4. متابعة تحديد helper functions في `SceneNameToPos` قبل إعادة كتابة parser أو تعديل إعدادات المشاهد.

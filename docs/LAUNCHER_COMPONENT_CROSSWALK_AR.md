@@ -168,3 +168,6 @@ The parser follows transform-parent IDs from serialized scene text; it does not 
 
 ## Scene streaming disassembly follow-up
 تم تتبع `SceneNameToPos` و`CheckPositionTiles` و`SceneUnloading` و`ResourceManager.StartLoadingSceneAsync` داخل ARM binary؛ تفاصيل التحقق موجودة في `docs/SCENE_STREAMING_ARCHITECTURE_AR.md`. تم التمييز بين ما تثبته التعليمات وما لا يزال يتطلب تعيين helper functions.
+
+## Scene streaming roots from map scene YAML
+Direct YAML inspection of `level5.unity` and `level7.unity` found `Streamer_LS`, `Streamer_PS`, `Streamer_SS`, and `Streamer_AS` at the same local position `(76.655, 0.72, 86.73)`. The first three MonoBehaviours are enabled; the `Streamer_AS` GameObject is active but its MonoBehaviour is disabled. All four component references use the repeated unresolved GUID; therefore this is not a verified mapping to `WorldStreamer.Streamer`. See `docs/SCENE_STREAMING_ARCHITECTURE_AR.md`.

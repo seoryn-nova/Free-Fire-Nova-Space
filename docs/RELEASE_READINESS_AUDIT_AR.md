@@ -114,3 +114,6 @@ The hierarchy inventory found coordinate-named root objects in 2,480 scenes: 1,4
 
 ## ARM scene-streaming call-path validation
 LLVM disassembly of the matching ARM binary confirms that `SceneNameToPos` checks x/y/z character markers in name tokens and writes coordinate outputs; `CheckPositionTiles` uses SceneCollection split sizes and calls range/visibility helpers; `SceneUnloading` dispatches a streamer event and calls asset unload; ResourceManager resolves a ResourceID before delegating to its scene-path load method. Detailed evidence and unresolved helper boundaries are documented in `docs/SCENE_STREAMING_ARCHITECTURE_AR.md`.
+
+## Streamer roots directly inspected
+Direct Git blob inspection of `level5.unity` and `level7.unity` confirms `Streamer_LS`, `Streamer_PS`, `Streamer_SS`, and `Streamer_AS` objects at local position `(76.655, 0.72, 86.73)`. Their attached MonoBehaviours use the unresolved repeated GUID. The three LS/PS/SS components are enabled, while the AS component is disabled despite its GameObject being active. No managed class identity is inferred from these names.
