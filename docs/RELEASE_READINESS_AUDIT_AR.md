@@ -19,8 +19,9 @@ This is a static repository audit performed against the Git tree and selected so
 
 ### 1. Scene build list does not match the extracted scene tree
 - `ProjectSettings/EditorBuildSettings.asset` contains 2,521 enabled scene entries.
-- 2,520 entries have the all-zero GUID.
-- The only non-zero GUID entry is `Assets/Scenes/Launcher.unity`.
+- Exactly 2,520 of the 2,521 build entries point to scene paths that do not exist in the current Assets tree.
+- Those same 2,520 entries have the all-zero GUID.
+- The only path that resolves to an existing scene file is `Assets/Scenes/Launcher.unity`, and it is the only entry with a non-zero GUID.
 - In the current `Assets/Scenes` tree, the only non-numeric scene file is `Launcher.unity`; the remaining 2,520 scene files use names of the form `levelN.unity`.
 - Expected paths such as `Assets/Scenes/Game/Loading.unity`, `FrontEnd.unity`, and named PVP mode scenes do not resolve to files in the inspected tree.
 
