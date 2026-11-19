@@ -65,6 +65,12 @@ jobs:
             --out "$RUNNER_TEMP/FFNOVA_SCENE_INVENTORY.md" \
             --json "$RUNNER_TEMP/FFNOVA_SCENE_INVENTORY.json"
 
+      - name: Generate prefab reference audit
+        run: |
+          python tools/ffnova_prefab_audit.py "FF NOVA SPACE" \
+            --out "$RUNNER_TEMP/FFNOVA_PREFAB_AUDIT.md" \
+            --json "$RUNNER_TEMP/FFNOVA_PREFAB_AUDIT.json"
+
       - name: Upload audit and inventory reports
         uses: actions/upload-artifact@v4
         with:
@@ -74,5 +80,7 @@ jobs:
             ${{ runner.temp }}/FFNOVA_STATIC_AUDIT.json
             ${{ runner.temp }}/FFNOVA_SCENE_INVENTORY.md
             ${{ runner.temp }}/FFNOVA_SCENE_INVENTORY.json
+            ${{ runner.temp }}/FFNOVA_PREFAB_AUDIT.md
+            ${{ runner.temp }}/FFNOVA_PREFAB_AUDIT.json
           if-no-files-found: error
           retention-days: 14
