@@ -619,6 +619,13 @@ def analyze_scene_streaming_payloads(out_dir: Path, scene_index_csv: Path | None
     summary["scene_index_csv"] = csv_path.name
     summary["streamer_csv"] = streamer_csv.name
     json_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    failed_checks = [
+        name for name, passed in summary["validation"].items() if not passed
+    ]
+    if failed_checks:
+        raise ValueError(
+            "Scene streaming integrity checks failed: " + ", ".join(failed_checks)
+        )
     return summary
 
 
