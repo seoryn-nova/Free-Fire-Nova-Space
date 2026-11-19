@@ -79,3 +79,16 @@ Do not label the project release-ready until:
 
 ## Not claimed by this audit
 This audit does not claim full protocol compatibility, 95% feature parity, complete recovery of the original source code, legal authorization, or a successful Unity build. Those require separate evidence.
+
+
+## Scene and script GUID inventory automation
+The audit branch now adds \`tools/ffnova_scene_inventory.py\`, a read-only parser for Unity text-YAML scene files and C# \`.meta\` GUIDs. It produces:
+- A per-scene GameObject and MonoBehaviour component inventory.
+- A GUID-to-C# script mapping, preserving ambiguous duplicate GUIDs rather than selecting one arbitrarily.
+- Resolved, unresolved, zero-GUID, missing-GUID, and duplicate-GUID component counts.
+- Per-GUID usage counts and scene samples, plus a dummy-marker heuristic.
+- Markdown and JSON reports as workflow artifacts.
+
+The parser indexes \`Assets/**/*.cs.meta\` only. References to package/plugin code outside that index may appear unresolved and require a separate package index. A resolved GUID is not proof that a script is complete or compiles. The inventory does not edit scene files, GUIDs, scripts, Build Settings, or the Unity cache.
+
+The CI workflow runs dedicated inventory regression tests before generating the reports. A successful run validates the parser against its fixtures and confirms it leaves fixture project files unchanged; it does not replace importing the project in Unity 2018.4.11f1 or running a player build.
