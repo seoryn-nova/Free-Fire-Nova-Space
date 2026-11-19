@@ -4,11 +4,15 @@ on:
   push:
     branches: [main]
     paths:
+      - "AuxiliaryFiles/scene_order_mapping.csv"
+      - "FF NOVA SPACE/Assets/Scenes/*.unity.meta"
       - "tools/restore_scene_build_guids.py"
       - "tools/test_restore_scene_build_guids.py"
       - ".github/workflows/scene-reference-tests.yml"
   pull_request:
     paths:
+      - "AuxiliaryFiles/scene_order_mapping.csv"
+      - "FF NOVA SPACE/Assets/Scenes/*.unity.meta"
       - "tools/restore_scene_build_guids.py"
       - "tools/test_restore_scene_build_guids.py"
       - ".github/workflows/scene-reference-tests.yml"

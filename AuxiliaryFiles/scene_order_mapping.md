@@ -30,23 +30,26 @@ The CSV records each original scene path, exported file path, and exported file'
 
 ## Restore the build-scene references
 
-The recovered project currently contains all 2,521 scene files, but its \`EditorBuildSettings.asset\` still uses the original scene paths (for example, \`Assets/Scenes/Game/Loading.unity\`) while AssetRipper exported the files as \`Assets/Scenes/level1.unity\`. In addition, 2,520 scene entries currently have a zero GUID. Unity Build Settings must point to the actual imported scene paths and their matching GUIDs.
+The initial audit found all 2,521 exported scene files, but the Build Settings still referenced the original scene paths and 2,520 entries had zero GUIDs. **This repair has now been applied to `main`** in commit `aa052ec6bc3a6b9ca389e5b67e5be1aa43ec57b9`.
 
-From the repository root, run:
+The current `EditorBuildSettings.asset` has been verified to contain:
 
-\`\`\`powershell
-py tools\\restore_scene_build_guids.py
-py tools\\restore_scene_build_guids.py --apply
-\`\`\`
+- 2,521 enabled scene entries in the original build order.
+- Exported paths from `Assets/Scenes/Launcher.unity` through `Assets/Scenes/level2520.unity`.
+- Zero zero-GUID entries.
+- 2,521 unique GUIDs read from the corresponding `.meta` files.
 
-The first command validates the whole 2,521-row mapping and reports the proposed changes without writing. The repository CI also runs `--metadata-only` against all checked-in scene `.meta` sidecars, so the complete GUID mapping is checked without downloading the large scene payloads. On a push to `main` that changes the repair utility or its workflow, CI applies the validated mapping, verifies a second dry run is clean, and commits only `EditorBuildSettings.asset`. The second command:
+The GitHub Actions run applied the repair, then ran the validator a second time. The second run reported **zero remaining path changes and zero remaining GUID changes**. It committed only `EditorBuildSettings.asset`; no scene payloads, prefabs, scripts, or other assets were modified.
 
-1. Replaces each original Build Settings path with its corresponding exported path (for example, \`Assets/Scenes/level1.unity\`).
-2. Reads the actual GUID from that scene's adjacent \`.meta\` file.
-3. Replaces the zero GUID with that real GUID.
-4. Creates \`EditorBuildSettings.asset.bak\` before writing the repaired file atomically.
+To verify a local checkout after pulling the latest `main`:
 
-The normal local mode refuses missing scenes or sidecars, duplicate GUIDs, non-contiguous build indexes, path/order mismatches, disabled scenes, and unexpected non-zero GUID mismatches. `--metadata-only` skips only the scene-payload existence check; it still requires every `.meta` sidecar and validates every GUID. It is idempotent: after a successful repair, a second dry run should report that no changes are required. Do not use \`--force\` unless a non-zero GUID mismatch has been reviewed.
+```powershell
+py tools\restore_scene_build_guids.py
+```
+
+The command should report that no changes are required. For a deliberately older or restored copy of the project, `py tools\restore_scene_build_guids.py --apply` performs the validated repair and creates `EditorBuildSettings.asset.bak` first.
+
+The repository CI checks the full CSV-to-`.meta` mapping and runs the unit tests. On pushes to `main` that change the mapping CSV, scene `.meta` sidecars, repair utility, tests, or workflow, it reapplies the validated mapping and commits only `EditorBuildSettings.asset`. The CI uses `--metadata-only` because it checks the sidecars in a sparse checkout; the normal local mode also verifies that every scene payload exists.
 
 The tool does **not** reconstruct game logic or prove that all scene dependencies are present. It only reconnects the build list to the exported scene files.
 
