@@ -70,9 +70,16 @@ Build Settings entry index `N` maps to `FF NOVA SPACE/Assets/Scenes/levelN.unity
 
 ## Recovery boundary
 
-This restores original Build Settings paths, map-cell coordinates, and exact MonoScript identities. It does not recover serialized `SceneCollection` values, `SceneCollectionExt.buildIndex[]`, or `SceneSplit` object payloads. Those remain in the original OBB `assets/bin/Data` serialized files/AssetBundles. The APK Data archive provides the MonoScript catalogue, not the full map-scene payloads.
+This restores original Build Settings paths, map-cell coordinates, and exact MonoScript identities. The original OBB SerializedFiles have now also yielded the complete SceneCollection / SceneCollectionExt configuration for two map roots:
 
-Do not replace fallback GUIDs or regenerate scene components until the OBB PPtrs and serialized fields are recovered.
+- PVP_Paradise: 1,263 scene entries across PS (179), LS (752), SS (332); AS is empty.
+- PVP_NeoParadise: 1,191 scene entries across PS (155), LS (737), SS (299); AS is empty.
+
+Their 2,454 scene names and build indices were paired from the original binary fields and cross-checked against this Build Settings CSV: all paths matched, all indices were unique, and each map's index sequence was contiguous. The root Streamer pointers were resolved through the per-file external tables to the correct sharedassets files.
+
+PVP_AlphaIsland still has 26 Build Settings cell entries (2494–2519), but its root level36 and sharedassets36.assets do not contain WorldStreamer.Streamer / SceneCollection / SceneCollectionExt objects. Its configuration source remains unresolved and must not be inferred from the two other maps.
+
+Do not replace fallback GUIDs or regenerate scene components globally. The original serialized PPtrs and field payloads are now confirmed for Paradise and NeoParadise only; other scenes, prefabs, and AlphaIsland still need their own evidence.
 
 ## Repository data
 
@@ -83,3 +90,14 @@ Do not replace fallback GUIDs or regenerate scene components until the OBB PPtrs
 
 ## Serialization detail
 `SceneSplit` (TypeDefIndex 13676) is a serializable class, not a MonoBehaviour. It is stored inside `WorldStreamer.Streamer.splits[]`; it therefore has no independent MonoScript PathID. The MonoScript identities in the JSON cover the owner MonoBehaviours, including `WorldStreamer.Streamer`, `SceneCollection`, `SceneCollectionExt`, and `SceneSplitManager`.
+
+
+## OBB field-level cross-check
+
+The CI audit for the work branch writes FFNOVA_SCENE_STREAMING_CONFIG.json, FFNOVA_SCENE_STREAMING_SCENE_INDEX.csv, and FFNOVA_SCENE_STREAMING_STREAMERS.csv. For PVP_Paradise and PVP_NeoParadise it verifies:
+- 8 SceneCollection objects, each paired to SceneCollectionExt by matching GameObject PPtr.
+- 8 root Streamer components, all with resolved sceneCollection PPtrs.
+- 2,454 name/buildIndex pairs, with 2,454 exact Build Settings path matches and zero mismatches.
+- Unique and contiguous Build Index ranges per map.
+
+The AlphaIsland root is intentionally kept outside the recovered streaming configuration until its non-standard reference path is identified.
