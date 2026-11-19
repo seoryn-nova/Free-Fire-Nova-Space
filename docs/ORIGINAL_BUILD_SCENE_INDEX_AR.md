@@ -1,75 +1,81 @@
 # Original Unity Build Scene Index — FF1622
 
 **Unity:** 2018.4.11f1  
-**Source:** `Unity_Project_Check.txt` (original Build Scenes list)  
-**Purpose:** restore original scene paths and Build Settings indices to AssetRipper's flattened `levelN.unity` files.
+**Build Settings evidence:** `Unity_Project_Check.txt`  
+**MonoScript evidence:** APK Data `globalgamemanagers.assets`
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Original Build Settings entries | 2516 |
-| Coordinate-based streaming cells | 2475 |
+| Original Build Settings entries | 2521 |
+| Streaming cells | 2480 |
 | Non-cell scenes | 41 |
-| PVP_Paradise cells | 1261 |
-| PVP_NeoParadise cells | 1188 |
-| PVP_AlphaIsland cells | 26 |
-| LS / PS / SS cells | 1495 / 338 / 642 |
+| Enabled scenes | 2521 |
+| Disabled scenes | 0 |
+| Duplicate map/prefix/X/Z tuples | 0 |
 
-## Mapping rule
+## Cells per map and prefix
 
-`EditorBuildSettings` order is preserved in the exported check file. Build index `N` maps to `FF NOVA SPACE/Assets/Scenes/levelN.unity`, except index `0`, which maps to `Launcher.unity`.
+| Map | Prefix | Cells | X range | Z range |
+|---|---|---:|---:|---:|
+| PVP_AlphaIsland | LS | 10 | -2…3 | -4…1 |
+| PVP_AlphaIsland | PS | 4 | -1…0 | -2…0 |
+| PVP_AlphaIsland | SS | 12 | -1…3 | -2…2 |
+| PVP_NeoParadise | LS | 737 | -17…17 | -17…16 |
+| PVP_NeoParadise | PS | 155 | -7…8 | -7…8 |
+| PVP_NeoParadise | SS | 299 | -23…25 | -35…20 |
+| PVP_Paradise | LS | 752 | -7…28 | -16…17 |
+| PVP_Paradise | PS | 179 | -4…13 | -7…8 |
+| PVP_Paradise | SS | 332 | -9…45 | -21…23 |
 
-Sample content checks against the repository confirm:
+| Map | Total cells |
+|---|---:|
+| PVP_AlphaIsland | 26 |
+| PVP_NeoParadise | 1191 |
+| PVP_Paradise | 1263 |
 
-| Build index | Flattened scene | Original Build Settings path | Observed root name |
+| Prefix | Total cells |
+|---|---:|
+| LS | 1499 |
+| PS | 338 |
+| SS | 643 |
+
+## Flattened scene mapping
+
+Build Settings entry index `N` maps to `FF NOVA SPACE/Assets/Scenes/levelN.unity`; index `0` maps to `Launcher.unity`. The table below was cross-checked against actual scene content.
+
+| Build index | Original path (short form) | Flattened file | Observed marker |
 |---:|---|---|---|
-| 0 | `Launcher.unity` | `Assets/Scenes/Launcher.unity` | Launcher scene |
-| 5 | `level5.unity` | `Assets/Scenes/Game/PVP_Paradise.unity` | `Streamer_*` roots |
-| 7 | `level7.unity` | `Assets/Scenes/Game/PVP_NeoParadise.unity` | `Streamer_*` roots |
-| 100 | `level100.unity` | `.../PVP_Paradise/PS/PS_x13_z-2.unity` | `PS_x13_z-2` |
-| 1000 | `level1000.unity` | `.../PVP_Paradise/SS/SS_x13_z22.unity` | `SS_x13_z22` |
-| 1458 | `level1458.unity` | `.../PVP_NeoParadise/LS/LS_x0_z0.unity` | `LS_x0_z0` |
-| 2520 | `level2520.unity` | `Assets/Scenes/Test/ClothTestGame.unity` | Test scene |
+| 5 | `PVP_Paradise.unity` | `level5.unity` | `Streamer_*` roots |
+| 7 | `PVP_NeoParadise.unity` | `level7.unity` | `Streamer_*` roots |
+| 100 | `PVP_Paradise/PS/PS_x13_z-2.unity` | `level100.unity` | `PS_x13_z-2` |
+| 1000 | `PVP_Paradise/SS/SS_x13_z22.unity` | `level1000.unity` | `SS_x13_z22` |
+| 1458 | `PVP_NeoParadise/LS/LS_x0_z0.unity` | `level1458.unity` | `LS_x0_z0` |
+| 2520 | `Test/ClothTestGame.unity` | `level2520.unity` | Non-cell scene |
 
-## Coordinate groups
+## Original MonoScript PathIDs
 
-| Map | Prefix | Cells | X range | Z range | Unique coordinates |
-|---|---|---:|---:|---:|---:|
-| PVP_AlphaIsland | LS | 10 | -2…3 | -4…1 | 10 |
-| PVP_AlphaIsland | PS | 4 | -1…0 | -2…0 | 4 |
-| PVP_AlphaIsland | SS | 12 | -1…3 | -2…2 | 12 |
-| PVP_NeoParadise | LS | 735 | -17…17 | -17…16 | 735 |
-| PVP_NeoParadise | PS | 155 | -7…8 | -7…8 | 155 |
-| PVP_NeoParadise | SS | 298 | -23…25 | -35…20 | 298 |
-| PVP_Paradise | LS | 750 | -7…28 | -16…17 | 750 |
-| PVP_Paradise | PS | 179 | -4…13 | -7…8 | 179 |
-| PVP_Paradise | SS | 332 | -9…45 | -21…23 | 332 |
+`globalgamemanagers.assets`: format 17, Unity 2018.4.11f1, Android platform 13, TypeTree disabled, 5,486 MonoScripts and 5,486 unique PathIDs.
 
-All 2,480 coordinate cells have unique `(map, prefix, x, z)` tuples in this Build Settings inventory.
+| Type | Assembly | PathID | TypeDefIndex |
+|---|---|---:|---:|
+| `SceneCollection` | `Assembly-CSharp.dll` | 1477 | 13674 |
+| `SceneCollectionExt` | `Assembly-CSharp.dll` | 964 | 13675 |
+| `SceneSplitManager` | `Assembly-CSharp.dll` | 330 | 13677 |
+| `SceneSplitterSettings` | `Assembly-CSharp.dll` | 1603 | 13678 |
+| `WorldStreamer.Streamer` | `Assembly-CSharp.dll` | 3002 | 13690 |
 
-## Original MonoScript catalogue
+`sharedassets0.assets` resolves external index 1 / PathID 1664 to `UIAtlas` in `Assembly-CSharp-firstpass.dll`, independently validating external PPtr resolution.
 
-The APK Data `globalgamemanagers.assets` file was parsed independently (format 17, Unity 2018.4.11f1, Android platform 13, TypeTree disabled). It contains 5,486 MonoScript objects and 5,486 unique PathIDs.
+## Recovery boundary
 
-| Type | Assembly | MonoScript PathID |
-|---|---|---:|
-| `SceneCollection` | `Assembly-CSharp.dll` | 1477 |
-| `SceneCollectionExt` | `Assembly-CSharp.dll` | 964 |
-| `SceneSplitManager` | `Assembly-CSharp.dll` | 330 |
-| `SceneSplitterSettings` | `Assembly-CSharp.dll` | 1603 |
-| `WorldStreamer.Streamer` | `Assembly-CSharp.dll` | 3002 |
+This restores original Build Settings paths, map-cell coordinates, and exact MonoScript identities. It does not recover serialized `SceneCollection` values, `SceneCollectionExt.buildIndex[]`, or `SceneSplit` object payloads. Those remain in the original OBB `assets/bin/Data` serialized files/AssetBundles. The APK Data archive provides the MonoScript catalogue, not the full map-scene payloads.
 
-`sharedassets0.assets` cross-file validation resolves external index `1` / PathID `1664` to `UIAtlas` in `Assembly-CSharp-firstpass.dll`, validating the external-file + PathID resolution method.
+Do not replace fallback GUIDs or regenerate scene components until the OBB PPtrs and serialized fields are recovered.
 
-## What this does and does not recover
+## Repository data
 
-- This index restores the original Build Settings path for every flattened scene and identifies each map cell by map, prefix, and coordinates.
-- It does **not** recover the serialized values of `SceneCollection` fields (`prefixName`, `prefixScene`, `path`, `names`, split flags/sizes/limits) or `SceneCollectionExt.buildIndex[]`.
-- The actual `MonoBehaviour` PPtrs and component payloads for those objects are in the original OBB `assets/bin/Data` serialized files / AssetBundles. The APK Data archive contains the MonoScript catalogue but not the map's full scene/OBB payloads.
-- Do not replace the fallback script GUID or rebuild the scene components yet. The next required input is the original OBB or its extracted `assets/bin/Data` directory.
-
-## Files
-
-- `data/original_build_scene_index.csv` — one row per original Build Settings scene, including the flattened path mapping.
-- The CSV can be validated with `python tools/ffnova_scene_index_validator.py data/original_build_scene_index.csv`.
+- `data/original_build_scene_index.csv` — all 2,521 Build Settings entries.
+- `data/original_build_scene_index_summary.json` — counts, ranges, and MonoScript references.
+- `tools/ffnova_scene_index_validator.py` — validates contiguous indices, path mapping, coordinate names, and duplicate tuples.

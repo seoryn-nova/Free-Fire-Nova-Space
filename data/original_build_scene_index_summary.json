@@ -1,0 +1,209 @@
+{
+  "source_file": "Unity_Project_Check.txt",
+  "source_library_file_id": "file_000000005f1081f49f7faa7d70d447a8",
+  "source_total_lines": 5119,
+  "build_scene_count": 2521,
+  "enabled_scene_count": 2521,
+  "disabled_scene_count": 0,
+  "streaming_cell_count": 2480,
+  "non_cell_scene_count": 41,
+  "map_counts": {
+    "PVP_Paradise": 1263,
+    "PVP_NeoParadise": 1191,
+    "PVP_AlphaIsland": 26
+  },
+  "prefix_counts": {
+    "PS": 338,
+    "LS": 1499,
+    "SS": 643
+  },
+  "coordinate_duplicate_count": 0,
+  "groups": [
+    {
+      "map_name": "PVP_AlphaIsland",
+      "prefix": "LS",
+      "cell_count": 10,
+      "x_min": -2,
+      "x_max": 3,
+      "z_min": -4,
+      "z_max": 1,
+      "bounding_box_area": 36
+    },
+    {
+      "map_name": "PVP_AlphaIsland",
+      "prefix": "PS",
+      "cell_count": 4,
+      "x_min": -1,
+      "x_max": 0,
+      "z_min": -2,
+      "z_max": 0,
+      "bounding_box_area": 6
+    },
+    {
+      "map_name": "PVP_AlphaIsland",
+      "prefix": "SS",
+      "cell_count": 12,
+      "x_min": -1,
+      "x_max": 3,
+      "z_min": -2,
+      "z_max": 2,
+      "bounding_box_area": 25
+    },
+    {
+      "map_name": "PVP_NeoParadise",
+      "prefix": "LS",
+      "cell_count": 737,
+      "x_min": -17,
+      "x_max": 17,
+      "z_min": -17,
+      "z_max": 16,
+      "bounding_box_area": 1190
+    },
+    {
+      "map_name": "PVP_NeoParadise",
+      "prefix": "PS",
+      "cell_count": 155,
+      "x_min": -7,
+      "x_max": 8,
+      "z_min": -7,
+      "z_max": 8,
+      "bounding_box_area": 256
+    },
+    {
+      "map_name": "PVP_NeoParadise",
+      "prefix": "SS",
+      "cell_count": 299,
+      "x_min": -23,
+      "x_max": 25,
+      "z_min": -35,
+      "z_max": 20,
+      "bounding_box_area": 2744
+    },
+    {
+      "map_name": "PVP_Paradise",
+      "prefix": "LS",
+      "cell_count": 752,
+      "x_min": -7,
+      "x_max": 28,
+      "z_min": -16,
+      "z_max": 17,
+      "bounding_box_area": 1224
+    },
+    {
+      "map_name": "PVP_Paradise",
+      "prefix": "PS",
+      "cell_count": 179,
+      "x_min": -4,
+      "x_max": 13,
+      "z_min": -7,
+      "z_max": 8,
+      "bounding_box_area": 288
+    },
+    {
+      "map_name": "PVP_Paradise",
+      "prefix": "SS",
+      "cell_count": 332,
+      "x_min": -9,
+      "x_max": 45,
+      "z_min": -21,
+      "z_max": 23,
+      "bounding_box_area": 2475
+    }
+  ],
+  "flattening_rule": "Build Settings entry index N maps to FF NOVA SPACE/Assets/Scenes/levelN.unity; index 0 maps to FF NOVA SPACE/Assets/Scenes/Launcher.unity.",
+  "mono_script_catalog": {
+    "source": "FF1622_APK_Data_ready.zip :: FF1622_APK_Data/globalgamemanagers.assets",
+    "unity_version": "2018.4.11f1",
+    "serialized_file_format": 17,
+    "target_platform": 13,
+    "type_tree_enabled": false,
+    "mono_script_count": 5486,
+    "unique_path_id_count": 5486,
+    "sha256": "2177d1a49c99e4f35c0726ab9e0b2f243c1a6695f91f12e2c6c36158fa93fe11",
+    "types": [
+      {
+        "type": "SceneCollection",
+        "namespace": "",
+        "assembly": "Assembly-CSharp.dll",
+        "path_id": 1477,
+        "type_def_index": 13674
+      },
+      {
+        "type": "SceneCollectionExt",
+        "namespace": "",
+        "assembly": "Assembly-CSharp.dll",
+        "path_id": 964,
+        "type_def_index": 13675
+      },
+      {
+        "type": "SceneSplitManager",
+        "namespace": "",
+        "assembly": "Assembly-CSharp.dll",
+        "path_id": 330,
+        "type_def_index": 13677
+      },
+      {
+        "type": "SceneSplitterSettings",
+        "namespace": "",
+        "assembly": "Assembly-CSharp.dll",
+        "path_id": 1603,
+        "type_def_index": 13678
+      },
+      {
+        "type": "WorldStreamer.Streamer",
+        "namespace": "WorldStreamer",
+        "assembly": "Assembly-CSharp.dll",
+        "path_id": 3002,
+        "type_def_index": 13690
+      }
+    ],
+    "cross_file_validation": {
+      "source_file": "sharedassets0.assets",
+      "source_sha256": "57c99b8a1b7ad3971bbd1435f556069d58181dc235a9c7702e66eb9a0f70507f",
+      "script_type_count": 1,
+      "local_file_index": 1,
+      "target_file": "globalgamemanagers.assets",
+      "target_path_id": 1664,
+      "resolved_type": "UIAtlas",
+      "resolved_assembly": "Assembly-CSharp-firstpass.dll"
+    }
+  },
+  "sample_validations": [
+    {
+      "build_index": 5,
+      "original_scene_path": "Assets/Scenes/Game/PVP_Paradise.unity",
+      "flattened": "FF NOVA SPACE/Assets/Scenes/level5.unity",
+      "observed_root": "Streamer_LS/PS/SS/AS"
+    },
+    {
+      "build_index": 7,
+      "original_scene_path": "Assets/Scenes/Game/PVP_NeoParadise.unity",
+      "flattened": "FF NOVA SPACE/Assets/Scenes/level7.unity",
+      "observed_root": "Streamer_LS/PS/SS/AS"
+    },
+    {
+      "build_index": 100,
+      "original_scene_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/PS/PS_x13_z-2.unity",
+      "flattened": "FF NOVA SPACE/Assets/Scenes/level100.unity",
+      "observed_root": "PS_x13_z-2"
+    },
+    {
+      "build_index": 1000,
+      "original_scene_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_Paradise/SS/SS_x13_z22.unity",
+      "flattened": "FF NOVA SPACE/Assets/Scenes/level1000.unity",
+      "observed_root": "SS_x13_z22"
+    },
+    {
+      "build_index": 1458,
+      "original_scene_path": "Assets/Scenes/Game/BattleSplitScenes/PVP_NeoParadise/LS/LS_x0_z0.unity",
+      "flattened": "FF NOVA SPACE/Assets/Scenes/level1458.unity",
+      "observed_root": "LS_x0_z0"
+    },
+    {
+      "build_index": 2520,
+      "original_scene_path": "Assets/Scenes/Test/ClothTestGame.unity",
+      "flattened": "FF NOVA SPACE/Assets/Scenes/level2520.unity",
+      "observed_root": "no streaming-cell root"
+    }
+  ]
+}

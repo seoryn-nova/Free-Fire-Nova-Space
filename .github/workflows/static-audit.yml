@@ -8,6 +8,7 @@ on:
     paths:
       - "tools/**"
       - "tests/**"
+      - "data/**"
       - "FF NOVA SPACE/Assets/**"
       - "FF NOVA SPACE/Packages/**"
       - "FF NOVA SPACE/ProjectSettings/**"
@@ -16,6 +17,7 @@ on:
     paths:
       - "tools/**"
       - "tests/**"
+      - "data/**"
       - "FF NOVA SPACE/Assets/**"
       - "FF NOVA SPACE/Packages/**"
       - "FF NOVA SPACE/ProjectSettings/**"
@@ -64,6 +66,9 @@ jobs:
           python tools/ffnova_scene_inventory.py "FF NOVA SPACE" \
             --out "$RUNNER_TEMP/FFNOVA_SCENE_INVENTORY.md" \
             --json "$RUNNER_TEMP/FFNOVA_SCENE_INVENTORY.json"
+
+      - name: Validate original Build Settings scene index
+        run: python tools/ffnova_scene_index_validator.py data/original_build_scene_index.csv
 
       - name: Generate prefab reference audit
         run: |
