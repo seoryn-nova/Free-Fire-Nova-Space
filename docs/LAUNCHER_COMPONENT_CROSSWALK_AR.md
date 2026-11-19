@@ -78,6 +78,31 @@
 2. \`SDKManager.InitSDK\` و\`GarenaMSDKMgr.InitSDK\`: لتحديد حدود تكامل المنصة، من دون افتراض وجود بيانات اعتماد صالحة.
 3. \`RemoteConsoleBase\`: يحتوي تعريف النوع على UDP socket/thread وعمليات مثل \`CmdSetStatic\` و\`CmdCallStatic\`. نتعامل معه كمكوّن حساس أمنيًا؛ لا يُفعّل ولا يُكشف على الشبكة قبل تدقيق المصادقة والمنفذ وقائمة الأوامر.
 
+
+### تحقق أولي من بدايات الدوال داخل ARM binary
+
+تم فتح النسخة المطابقة من \`libil2cpp.so\` بواسطة LLVM disassembler على الهدف \`armv7-linux-android\`. عند جميع العناوين الـ13 التالية، كانت أول تعليمة قابلة للفك في وضع ARM هي تعليمة حفظ سجلات/مقدمة دالة من النمط \`push {..., lr}\`:
+
+| النوع/العضو | العنوان | أول تعليمة ARM |
+|---|---:|---|
+| \`GameStartup.Awake\` | \`0x010E74F0\` | \`e92d4c70\` |
+| \`GameStartup.Start\` | \`0x010E79BC\` | \`e92d48f0\` |
+| \`GameStartup.StartGame\` | \`0x010E85FC\` | \`e92d48f0\` |
+| \`GameStartup.StartLauncher\` | \`0x010E8E08\` | \`e92d48f0\` |
+| \`SDKManager.Awake\` | \`0x0104D5BC\` | \`e92d4c10\` |
+| \`SDKManager.InitSDK\` | \`0x0104D7A8\` | \`e92d4ff0\` |
+| \`RemoteConsoleBase.Awake\` | \`0x01EEBAA8\` | \`e92d4830\` |
+| \`RemoteConsoleBase.InitUDPClient\` | \`0x01EEBE54\` | \`e92d4bf0\` |
+| \`GarenaMSDKMgr.InitSDK\` | \`0x01C8B288\` | \`e92d4bf0\` |
+| \`AppsFlyerObject.Awake\` | \`0x00AA2E08\` | \`e92d4c10\` |
+| \`FrontEndClickEffect.Start\` | \`0x011B0E8C\` | \`e92d4830\` |
+| \`UIRoot.Awake\` | \`0x025038D0\` | \`e92d4830\` |
+| \`UISprite.GetAtlasSprite\` | \`0x0250E2C0\` | \`e92d48f0\` |
+
+**دلالة التحقق:** العناوين المختارة تشير إلى كود قابل للتنفيذ عند بدايات معقولة لدوال ARM. هذا يقلل احتمال أن تكون بدايات هذه النطاقات مجرد أرقام عشوائية أو إزاحات غير صالحة.
+
+**حدود التحقق:** لم يثبت هذا الاختبار وحده أن كامل جسم الدالة يطابق pseudocode في ملف \`libil2cpp.so.c\`، ولا أنه يثبت نهاية كل نطاق. يجب فحص الفروع والاستدعاءات وحدود الدالة ومقارنة عدة تعليمات/مراجع بكل method قبل استخدام pseudocode لإعادة كتابة السلوك.
+
 ## 5. مشكلة الـGUID المشتركة في بقية المشاهد
 
 نتيجة الجرد الكامل:

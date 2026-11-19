@@ -98,3 +98,7 @@ The CI workflow runs dedicated inventory regression tests before generating the 
 A new report, \`docs/LAUNCHER_COMPONENT_CROSSWALK_AR.md\`, maps all 13 MonoBehaviour instances in \`Launcher.unity\` to their matching C# stub GUIDs and the corresponding \`types.cs\` TypeDefIndex. It records true inheritance chains for NGUI types and identifies the AssetRipper inheritance flattening in the stubs.
 
 The crosswalk marks native method ranges as candidates from \`types.cs\`, not verified disassembly. It also records that the unresolved components across the other scenes share one repeated script GUID, without assigning that GUID a guessed managed type.
+
+
+## Launcher ARM entrypoint validation
+A first disassembly pass was run against the matching 32-bit ARM \`libil2cpp.so\` for 13 method-start addresses listed in \`types.cs\`. Each selected address decoded to a plausible ARM function prologue. This validates that the selected starts land on executable ARM code, but does not by itself validate full method bodies, end boundaries, or every decompiler pseudocode listing. See \`docs/LAUNCHER_COMPONENT_CROSSWALK_AR.md\` for the address table and limits.
