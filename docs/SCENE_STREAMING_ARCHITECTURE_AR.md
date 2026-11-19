@@ -206,3 +206,59 @@
 ## 10. نتيجة فحص GUID للـPrefab بعد توسيع النطاق
 
 في CI run #28 فُحصت 11,396 مادة نصية/مهيكلة تحت Assets، ووجد الفاحص 63 Prefab assets و8 من قوالب SC_*. لم يُعثر على أي ظهور لـGUIDات هذه الـPrefabs في الحقول النصية: 0 m_SourcePrefab، و0 legacy prefab fields، و0 other GUID fields. هذا يعني غياب المراجع المباشرة في التصدير النصي المتاح، ولا يعني أن الأصول غير مستخدمة وقت التشغيل؛ يمكن أن تكون الروابط قد فُكّت أثناء التصدير أو أن التحميل يجري بمعرّفات موارد/AssetBundles.
+
+
+## 11. استعادة جدول MonoScript الأصلي من APK Data
+
+تمت قراءة ملف globalgamemanagers.assets الأصلي من حزمة FF1622_APK_Data_ready.zip، وليس من ملفات C# الوهمية الناتجة عن التصدير.
+
+| الخاصية | النتيجة |
+|---|---:|
+| Unity version | 2018.4.11f1 |
+| SerializedFile format | 17 |
+| Target platform | Android (13) |
+| TypeTree | معطّل |
+| MonoScript objects | 5,486 |
+| PathID فريد | 5,486 |
+
+### PathID للأنواع المتعلقة بتقسيم المشاهد
+
+| النوع | Namespace | Assembly | MonoScript PathID | TypeDefIndex في types.cs |
+|---|---|---|---:|---:|
+| SceneCollection | (global) | Assembly-CSharp.dll | 1477 | 13674 |
+| SceneCollectionExt | (global) | Assembly-CSharp.dll | 964 | 13675 |
+| SceneSplitManager | (global) | Assembly-CSharp.dll | 330 | 13677 |
+| SceneSplitterSettings | (global) | Assembly-CSharp.dll | 1603 | 13678 |
+| WorldStreamer.Streamer | WorldStreamer | Assembly-CSharp.dll | 3002 | 13690 |
+
+هذه PathIDs تخص كائنات MonoScript الأصلية في globalgamemanagers.assets. وهي ليست PathIDs لمكوّنات المشهد أو للـGameObjects نفسها.
+
+### تحقق مرجعي مستقل بين ملفين
+
+في sharedassets0.assets يوجد MonoBehaviour واحد. جدول scriptTypes يربطه بالملف الخارجي رقم 1 وبـPathID 1664. الملف الخارجي الأول اسمه globalgamemanagers.assets، وPathID 1664 يحل إلى UIAtlas ضمن Assembly-CSharp-firstpass.dll.
+
+هذا يثبت أن طريقة حل local_file_index + local_path_id + ترتيب externals تعمل على بيانات اللعبة الأصلية.
+
+### توزيع MonoScript حسب التجميعة
+
+| Assembly | Count |
+|---|---:|
+| Assembly-CSharp.dll | 5,037 |
+| Assembly-CSharp-firstpass.dll | 226 |
+| UnityEngine.UI.dll | 82 |
+| Unity.TextMeshPro.dll | 56 |
+| UnityEngine.Networking.dll | 28 |
+| UnityEngine.Timeline.dll | 26 |
+| بقية التجميعات | 31 |
+
+### حدود ما استُعيد حتى الآن
+
+- استعدنا تعريفات MonoScript وأسماء الأنواع وPathIDs الأصلية من APK Data.
+- لم نستعد بعد قيم حقول SceneCollection أو مصفوفة SceneSplit؛ هذه القيم توجد في كائنات MonoBehaviour داخل ملفات المشاهد/الموارد الأصلية التابعة للـOBB.
+- sharedassets0.assets الموجود في APK ملف تمهيدي صغير، وليس ملف خلايا الخريطة.
+- سجل AssetRipper السابق يثبت أن مجلد OBB المحلي احتوى sharedassets كثيرة وملفات موارد ذات أسماء Hash، لكنه لا يحتوي البيانات الثنائية نفسها.
+- لذلك لا يجوز بعد استبدال GUID الاحتياطي في ملفات Unity. الحل الصحيح هو استيراد OBB Data مع APK Data حتى تُحل PPtrs إلى MonoScript الأصلية.
+
+### خطوة الاستعادة المطلوبة
+
+يجب وضع مجلد FF1622_APK_Data بجانب مجلد assets/bin/Data المستخرج من OBB، ثم استيراد المجلد الأب الذي يحتوي الاثنين إلى AssetRipper. بعد اكتمال الاستيراد، نبحث عن مكونات MonoBehaviour التي تشير إلى PathIDs 1477 و964 و330 و1603 و3002، ونقرأ قيم حقولها المتسلسلة.
