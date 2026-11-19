@@ -108,7 +108,7 @@ jobs:
                   dependency_name = Path(raw_path).name
                   if (
                     re.fullmatch(r"[0-9a-f]{32}", dependency_name)
-                    or re.fullmatch(r"sharedassets[0-9]+\\.assets", dependency_name)
+                    or re.fullmatch(r"sharedassets[0-9]+\.assets", dependency_name)
                     or re.fullmatch(r"level[0-9]+", dependency_name)
                 ):
                       seen.add(dependency_name)
