@@ -102,3 +102,7 @@ The crosswalk marks native method ranges as candidates from \`types.cs\`, not ve
 
 ## Launcher ARM entrypoint validation
 A first disassembly pass was run against the matching 32-bit ARM \`libil2cpp.so\` for 13 method-start addresses listed in \`types.cs\`. Each selected address decoded to a plausible ARM function prologue. This validates that the selected starts land on executable ARM code, but does not by itself validate full method bodies, end boundaries, or every decompiler pseudocode listing. See \`docs/LAUNCHER_COMPONENT_CROSSWALK_AR.md\` for the address table and limits.
+
+
+## Remote console network path
+Disassembly confirms that the \`RemoteConsoleBase\` constructor writes \`0x2B02\` (decimal port 11010) to the \`m_LocalPort\` field, and \`GameStartup.StartGame\` calls \`InitRemoteConsoleServer\`; the wrapper proceeds into \`InitUDPClient\`. The exact local bind address and authentication/authorization behavior remain unverified. Treat this as a security-sensitive debug interface; do not expose UDP 11010 or enable it in a new build until its protocol and access controls are audited. Details are recorded in \`docs/LAUNCHER_COMPONENT_CROSSWALK_AR.md\`.
