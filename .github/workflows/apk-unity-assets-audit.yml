@@ -78,7 +78,7 @@ jobs:
           for source_name in ("level36", "sharedassets36.assets"):
               parsed = parse_serialized_file(data_dir / source_name)
               for external in parsed["externals"]:
-                  raw_path = external.get("path_name", "").replace("\\\\", "/")
+                  raw_path = external.get("path_name", "").replace("\\", "/")
                   dependency_name = Path(raw_path).name
                   if re.fullmatch(r"[0-9a-f]{32}", dependency_name):
                       seen.add(dependency_name)
