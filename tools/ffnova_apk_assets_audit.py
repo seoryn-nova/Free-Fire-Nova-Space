@@ -11,11 +11,18 @@ import struct
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from ffnova_monoscript_catalog import (
-    parse_serialized_file,
-    resolve_script_type_references,
-    write_catalog_outputs,
-)
+try:
+    from .ffnova_monoscript_catalog import (
+        parse_serialized_file,
+        resolve_script_type_references,
+        write_catalog_outputs,
+    )
+except ImportError:  # Support direct execution as a script from the tools directory.
+    from ffnova_monoscript_catalog import (
+        parse_serialized_file,
+        resolve_script_type_references,
+        write_catalog_outputs,
+    )
 
 
 def sha256_file(path: Path) -> str:
