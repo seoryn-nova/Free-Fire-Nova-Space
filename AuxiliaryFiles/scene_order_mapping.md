@@ -39,14 +39,14 @@ py tools\\restore_scene_build_guids.py
 py tools\\restore_scene_build_guids.py --apply
 \`\`\`
 
-The first command validates the whole 2,521-row mapping and reports the proposed changes without writing. The second command:
+The first command validates the whole 2,521-row mapping and reports the proposed changes without writing. The repository CI also runs `--metadata-only` against all checked-in scene `.meta` sidecars, so the complete GUID mapping is checked without downloading the large scene payloads. The second command:
 
 1. Replaces each original Build Settings path with its corresponding exported path (for example, \`Assets/Scenes/level1.unity\`).
 2. Reads the actual GUID from that scene's adjacent \`.meta\` file.
 3. Replaces the zero GUID with that real GUID.
 4. Creates \`EditorBuildSettings.asset.bak\` before writing the repaired file atomically.
 
-The tool refuses missing scenes or sidecars, duplicate GUIDs, non-contiguous build indexes, path/order mismatches, disabled scenes, and unexpected non-zero GUID mismatches. It is idempotent: after a successful repair, a second dry run should report that no changes are required. Do not use \`--force\` unless a non-zero GUID mismatch has been reviewed.
+The normal local mode refuses missing scenes or sidecars, duplicate GUIDs, non-contiguous build indexes, path/order mismatches, disabled scenes, and unexpected non-zero GUID mismatches. `--metadata-only` skips only the scene-payload existence check; it still requires every `.meta` sidecar and validates every GUID. It is idempotent: after a successful repair, a second dry run should report that no changes are required. Do not use \`--force\` unless a non-zero GUID mismatch has been reviewed.
 
 The tool does **not** reconstruct game logic or prove that all scene dependencies are present. It only reconnects the build list to the exported scene files.
 

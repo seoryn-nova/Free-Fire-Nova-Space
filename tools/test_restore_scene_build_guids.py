@@ -85,6 +85,14 @@ class RestoreSceneBuildGuidsTests(unittest.TestCase):
         self.assertEqual(second.zero_guid_count, 0)
         self.assertEqual(second.path_mismatch_count, 0)
 
+    def test_metadata_only_does_not_require_scene_payload(self):
+        (self.scenes / "level1.unity").unlink()
+        plan = build_repair_plan(
+            self.root, self.mapping, self.settings, metadata_only=True
+        )
+        self.assertEqual(plan.scene_count, 2)
+        self.assertEqual(plan.zero_guid_count, 1)
+
     def test_rejects_nonzero_guid_mismatch_without_force(self):
         content = self.settings.read_text(encoding="utf-8")
         content = content.replace("guid: " + "0" * 32, "guid: " + "3" * 32)

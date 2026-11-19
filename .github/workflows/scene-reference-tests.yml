@@ -26,6 +26,9 @@ jobs:
           sparse-checkout: |
             tools/restore_scene_build_guids.py
             tools/test_restore_scene_build_guids.py
+            AuxiliaryFiles/scene_order_mapping.csv
+            FF NOVA SPACE/Assets/Scenes/*.unity.meta
+            FF NOVA SPACE/ProjectSettings/EditorBuildSettings.asset
           sparse-checkout-cone-mode: false
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -33,5 +36,7 @@ jobs:
           python-version: "3.11"
       - name: Compile repair utility
         run: python -m py_compile tools/restore_scene_build_guids.py
+      - name: Validate repository scene metadata mapping
+        run: python tools/restore_scene_build_guids.py --metadata-only
       - name: Run repair utility tests
         run: python -m unittest discover -s tools -p "test_restore_scene_build_guids.py" -v

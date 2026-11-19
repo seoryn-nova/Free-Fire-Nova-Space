@@ -122,8 +122,8 @@ def unity_project_path(exported_repo_path: str) -> str:
     return exported_repo_path[len(PROJECT_PREFIX):]
 
 
-def read_scene_guid(scene_path: Path) -> str:
-    if not scene_path.is_file():
+def read_scene_guid(scene_path: Path, require_scene: bool = True) -> str:
+    if require_scene and not scene_path.is_file():
         raise FileNotFoundError("Exported scene file is missing: {}".format(scene_path))
     meta_path = scene_path.with_name(scene_path.name + ".meta")
     if not meta_path.is_file():
@@ -146,6 +146,7 @@ def build_repair_plan(
     mapping_path: Optional[Path] = None,
     build_settings_path: Optional[Path] = None,
     force: bool = False,
+    metadata_only: bool = False,
 ) -> RepairPlan:
     repo_root = repo_root.resolve()
     mapping_path = mapping_path or (repo_root / "AuxiliaryFiles" / "scene_order_mapping.csv")
@@ -192,7 +193,7 @@ def build_repair_plan(
             )
 
         scene_path = safe_repo_path(repo_root, exported_repo_path)
-        actual_guid = read_scene_guid(scene_path)
+        actual_guid = read_scene_guid(scene_path, require_scene=not metadata_only)
         prior_path = seen_guids.get(actual_guid)
         if prior_path is not None:
             raise ValueError(
@@ -278,6 +279,10 @@ def parse_args() -> argparse.Namespace:
         "--force", action="store_true",
         help="Allow replacement of unexpected non-zero GUIDs after reviewing the mismatch."
     )
+    parser.add_argument(
+        "--metadata-only", action="store_true",
+        help="Validate GUID sidecars without requiring scene payload files (for sparse CI checkouts)."
+    )
     return parser.parse_args()
 
 
@@ -289,7 +294,7 @@ def main() -> int:
     )
 
     try:
-        plan = build_repair_plan(repo_root, force=args.force)
+        plan = build_repair_plan(repo_root, force=args.force, metadata_only=args.metadata_only)
         print("Unity scene build-settings preflight")
         print("------------------------------------")
         print("Scenes validated: {:,}".format(plan.scene_count))
