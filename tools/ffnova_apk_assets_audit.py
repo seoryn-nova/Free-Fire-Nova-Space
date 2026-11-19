@@ -137,6 +137,7 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
         details["object_count"] = parsed["object_count"]
         details["object_type_counts"] = parsed["object_type_counts"]
         details["script_type_reference_count"] = len(resolved_refs)
+        details["externals"] = parsed["externals"]
         details["resolved_script_type_reference_count"] = sum(
             row["resolved"] for row in resolved_refs
         )
