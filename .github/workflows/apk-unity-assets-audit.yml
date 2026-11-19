@@ -13,6 +13,7 @@ on:
       - "bin/Data/sharedassets5.assets"
       - "bin/Data/sharedassets7.assets"
       - "bin/Data/sharedassets36.assets"
+      - "bin/Data/**"
       - "data/original_build_scene_index.csv"
       - "tools/ffnova_monoscript_catalog.py"
       - "tools/ffnova_apk_assets_audit.py"
@@ -26,6 +27,7 @@ on:
       - "bin/Data/sharedassets5.assets"
       - "bin/Data/sharedassets7.assets"
       - "bin/Data/sharedassets36.assets"
+      - "bin/Data/**"
       - "data/original_build_scene_index.csv"
       - "tools/ffnova_monoscript_catalog.py"
       - "tools/ffnova_apk_assets_audit.py"
@@ -64,6 +66,31 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Expand sparse checkout to AlphaIsland external dependencies
+        run: |
+          python - <<'PY' > "$RUNNER_TEMP/ffnova-alpha-dependency-paths.txt"
+          from pathlib import Path
+          import re
+          from tools.ffnova_monoscript_catalog import parse_serialized_file
+
+          data_dir = Path("bin/Data")
+          seen = set()
+          for source_name in ("level36", "sharedassets36.assets"):
+              parsed = parse_serialized_file(data_dir / source_name)
+              for external in parsed["externals"]:
+                  raw_path = external.get("path_name", "").replace("\\\\", "/")
+                  dependency_name = Path(raw_path).name
+                  if re.fullmatch(r"[0-9a-f]{32}", dependency_name):
+                      seen.add(dependency_name)
+
+          for dependency_name in sorted(seen):
+              print(f"bin/Data/{dependency_name}")
+          PY
+          if [[ -s "$RUNNER_TEMP/ffnova-alpha-dependency-paths.txt" ]]; then
+            cat "$RUNNER_TEMP/ffnova-alpha-dependency-paths.txt" >> .git/info/sparse-checkout
+            git read-tree -mu HEAD
+          fi
+          echo "Included $(wc -l < "$RUNNER_TEMP/ffnova-alpha-dependency-paths.txt") direct hashed dependencies."
       - name: Reassemble split assets and extract MonoScript catalog
         run: |
           python tools/ffnova_apk_assets_audit.py \
