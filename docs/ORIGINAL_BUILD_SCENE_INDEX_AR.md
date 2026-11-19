@@ -79,3 +79,7 @@ Do not replace fallback GUIDs or regenerate scene components until the OBB PPtrs
 - `data/original_build_scene_index.csv` — all 2,521 Build Settings entries.
 - `data/original_build_scene_index_summary.json` — counts, ranges, and MonoScript references.
 - `tools/ffnova_scene_index_validator.py` — validates contiguous indices, path mapping, coordinate names, and duplicate tuples.
+
+
+## Serialization detail
+`SceneSplit` (TypeDefIndex 13676) is a serializable class, not a MonoBehaviour. It is stored inside `WorldStreamer.Streamer.splits[]`; it therefore has no independent MonoScript PathID. The MonoScript identities in the JSON cover the owner MonoBehaviours, including `WorldStreamer.Streamer`, `SceneCollection`, `SceneCollectionExt`, and `SceneSplitManager`.

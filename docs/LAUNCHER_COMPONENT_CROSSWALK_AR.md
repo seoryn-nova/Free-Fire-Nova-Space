@@ -178,3 +178,6 @@ See `docs/SCENE_STREAMING_ARCHITECTURE_AR.md` for a structured hypothesis table 
 ## Original MonoScript PathID mapping
 Direct parsing of the APK's globalgamemanagers.assets recovered 5,486 MonoScript objects. Exact script definitions for this subsystem are: SceneCollection=PathID 1477, SceneCollectionExt=964, SceneSplitManager=330, SceneSplitterSettings=1603, and WorldStreamer.Streamer=3002 (all in Assembly-CSharp.dll).
 A cross-file check in sharedassets0.assets resolved its scriptTypes entry (external index 1, PathID 1664) to UIAtlas in Assembly-CSharp-firstpass.dll. This validates the external-file/PathID resolution method. The map-cell and SceneCollection object instances themselves still require OBB serialized assets; see docs/SCENE_STREAMING_ARCHITECTURE_AR.md.
+
+## SceneSplit serialization note
+`SceneSplit` is a `[Serializable]` data class (TypeDefIndex 13676), not a MonoBehaviour, and has no MonoScript PathID. It is serialized inline in `WorldStreamer.Streamer.splits : SceneSplit[]`. MonoScript PathIDs apply to the owning MonoBehaviours such as `WorldStreamer.Streamer` (3002), `SceneCollection` (1477), and `SceneCollectionExt` (964). See `docs/SCENE_STREAMING_ARCHITECTURE_AR.md`.

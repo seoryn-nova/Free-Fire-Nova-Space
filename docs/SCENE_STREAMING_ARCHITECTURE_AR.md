@@ -262,3 +262,31 @@
 ### خطوة الاستعادة المطلوبة
 
 يجب وضع مجلد FF1622_APK_Data بجانب مجلد assets/bin/Data المستخرج من OBB، ثم استيراد المجلد الأب الذي يحتوي الاثنين إلى AssetRipper. بعد اكتمال الاستيراد، نبحث عن مكونات MonoBehaviour التي تشير إلى PathIDs 1477 و964 و330 و1603 و3002، ونقرأ قيم حقولها المتسلسلة.
+
+## 11. تمييز MonoScript عن SceneSplit
+
+هناك فرق بنيوي مهم عند قراءة الـSerializedFile:
+
+- `SceneCollection` و`SceneCollectionExt` و`SceneSplitManager` و`SceneSplitterSettings` و`WorldStreamer.Streamer` هي أنواع `MonoBehaviour`. لذلك لها MonoScript PPtrs يمكن ربطها بـPathID من كتالوج `globalgamemanagers.assets`.
+- `SceneSplit` (TypeDefIndex 13676) هو `[Serializable]` class عادي، وليس `MonoBehaviour`. لذلك لا يوجد له MonoScript PathID مستقل. يُسلسل كعنصر داخل مصفوفة `WorldStreamer.Streamer.splits : SceneSplit[]`.
+
+حقول `SceneSplit` كما في `types.cs`:
+
+| Field | Offset |
+|---|---:|
+| `posX`, `posY`, `posZ` | `0x08`, `0x0C`, `0x10` |
+| `sceneName` | `0x14` |
+| `sceneGo` | `0x18` |
+| `loaded` | `0x1C` |
+| `posXLimitMove`, `xDeloadLimit` | `0x20`, `0x24` |
+| `posYLimitMove`, `yDeloadLimit` | `0x28`, `0x2C` |
+| `posZLimitMove`, `zDeloadLimit` | `0x30`, `0x34` |
+| `sceneNameID`, `sceneBuildID` | `0x38`, `0x3C` |
+
+وعليه، عند قراءة OBB/serialized scene نحتاج إلى:
+
+1. حلّ `m_Script` للـStreamer MonoBehaviour إلى PathID `3002`.
+2. قراءة الـfield `splits` كـarray من كائنات `SceneSplit` المتسلسلة، لا كـPPtr إلى MonoScript.
+3. قراءة `sceneCollection` كـPPtr منفصل إلى MonoBehaviour من نوع `SceneCollection`، ثم حلّ مصفوفة `buildIndex[]` عبر `SceneCollectionExt`.
+
+هذا التمييز يمنع خطأ شائعًا: البحث عن MonoScript باسم `SceneSplit` رغم أن هذا النوع لا يملك MonoScript object أصلًا.
