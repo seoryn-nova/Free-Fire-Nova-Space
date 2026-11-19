@@ -164,7 +164,7 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
             dependency_name = Path(raw_path).name
             if (
                 re.fullmatch(r"[0-9a-f]{32}", dependency_name)
-                or re.fullmatch(r"sharedassets[0-9]+\\.assets", dependency_name)
+                or re.fullmatch(r"sharedassets[0-9]+\.assets", dependency_name)
                 or re.fullmatch(r"level[0-9]+", dependency_name)
             ) and dependency_name not in summaries:
                 dependency_sources.setdefault(dependency_name, set()).add(source_name)
