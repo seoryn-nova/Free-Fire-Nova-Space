@@ -149,16 +149,16 @@
 ## 6. حدود الاستنتاج
 
 - لا يمكن حاليًا تعيين GUID الاحتياطي المتكرر إلى نوع managed محدد؛ فهو مستخدم أيضًا على جذور خلايا المشاهد.
-- لا تحتوي هذه المكونات في ناتج AssetRipper على الحقول المتسلسلة اللازمة لاستخراج إعدادات `SceneCollection` أو `SceneSplit`.
-- لا نعرف بعد أي مشهد يحتوي إعدادات التجميع الأصلية أو بيانات أسماء الخلايا/Build IDs.
+- ملفات YAML الناتجة عن AssetRipper فقدت مراجع السكريبت الأصلية بسبب GUID الاحتياطي، لكن ملفات OBB SerializedFile الأصلية احتفظت بمراجع PPtr وحقول هذه المكونات. استُعيدت إعدادات SceneCollection وSceneCollectionExt وWorldStreamer.Streamer لمشهدي التجميع level5 وlevel7 مباشرة من bin/Data.
+- ما زال إعداد PVP_AlphaIsland غير محسوم: level36 لا يحتوي نوع WorldStreamer.Streamer أو SceneCollection أو SceneCollectionExt، وsharedassets36.assets لا يحتوي هذه الأنواع؛ يلزم تتبع الاعتماديات الإضافية/ملفات الموارد.
 - التحقق من بدايات الدوال لا يثبت كامل أجسامها أو كل helper calls.
 
 ## 7. المسار التالي
 
 1. فحص جميع ملفات YAML التي تحمل جذور `Streamer_*` واستخراج GUID وحالة المكوّن وموضعه.
-2. البحث عن `SceneCollection` و`SceneSplit` في prefab/AssetBundle/serialized data الأصلية؛ لا يمكن استعادتها من GUID وحده.
-3. مطابقة أسماء الخلايا `LS/PS/SS` مع `sceneName` و`sceneBuildID` حين تظهر بياناتها المتسلسلة.
-4. متابعة تحديد helper functions في `SceneNameToPos` قبل إعادة كتابة parser أو تعديل إعدادات المشاهد.
+2. اكتمل استرداد SceneCollection وSceneCollectionExt من ملفات OBB لمشهدي Paradise وNeoParadise. الخطوة المتبقية هي تحديد مصدر إعدادات AlphaIsland.
+3. تمت مطابقة names[] مع buildIndex[] في الخريطتين، ثم مطابقة جميع المسارات الـ2,454 مع data/original_build_scene_index.csv دون اختلاف.
+4. تحليل المكونات الأخرى في level36 ومراجع الملفات الخارجية والـAssetBundles المرتبطة به لتحديد مسار تحميل AlphaIsland.
 
 ## 8. قوالب SC_LS / SC_PS / SC_SS / SC_AS
 
@@ -191,17 +191,17 @@
 
 | الأصل/الكائن في Unity | البنية المرصودة | النوع المرشح في types.cs | سبب الترشيح | الثقة |
 |---|---|---|---|---|
-| Streamer_LS / PS / SS / AS | GameObject مستقل؛ MonoBehaviour واحد؛ في level5/level7 في نفس الموضع المحلي | WorldStreamer.Streamer (13690) | النوع يملك sceneCollection وSceneSplit[] splits وloadingRange/deloadingRange وplayer وloadedScenes، وهي مسؤوليات كائن Streamer | قوية بنيويًا، غير مثبتة بالـGUID |
-| SC_LS / SC_PS / SC_SS / SC_AS | كل Prefab: GameObject واحد + Transform واحد + MonoBehaviour اثنان | SceneCollection (13674) + SceneCollectionExt (13675) | النوعان هما MonoBehaviour؛ الأول يحمل prefixScene/names وتقسيم X/Y/Z والحدود، والثاني يحمل buildIndex[]؛ وهذا يطابق وجود مكوّنين في قالب SC | قوية بنيويًا، ترتيب المكوّنين غير معلوم |
+| Streamer_LS / PS / SS / AS | كائنات Streamer في level5 وlevel7 مع PPtr فعلي إلى SceneCollection | WorldStreamer.Streamer (13690؛ MonoScript PathID 3002) | تم حل m_Script من SerializedFile الأصلي وقراءة sceneCollection PPtr إلى ملفات sharedassets المناسبة | مؤكدة في level5 وlevel7 |
+| SceneCollection / SceneCollectionExt | مكوّنان فعليان في sharedassets5.assets وsharedassets7.assets مرتبطان بنفس GameObject | SceneCollection (13674؛ PathID 1477) + SceneCollectionExt (13675؛ PathID 964) | حلّ MonoScript PPtrs ثم مطابقة m_GameObject وقراءة names[] وbuildIndex[] من الحمولة الثنائية | مؤكدة في الخريطتين |
 | LS_xN_zN / SS_xN_zN / PS_xN_zN | جذر مشهد بإحداثيات اسمية؛ غالبًا MonoBehaviour واحد أو أكثر | SceneSplitManager (13677) | النوع يحمل sceneName وcolor وposition وsize؛ ومنطقيًا يناسب مكوّن تعريف/عرض خلية مشهد | متوسطة؛ تعتمد على الاسم والحقول |
 | scene_streamer / Scene | جذور/كائنات تنظيمية في بعض مشاهد التجميع | SceneSplitterSettings (13678) أو مكوّن إعداد مشهد آخر | النوع يحمل scenesPath وprefabPath وrecordPath؛ لا يوجد حتى الآن دليل كافٍ لربطه بهذه الكائنات | ضعيفة/غير محسومة |
 
 ### حدود هذه الخريطة
 
-- كل روابط MonoBehaviour المذكورة أعلاه تستخدم GUID المفقود نفسه 0000000deadbeef15deadf00d0000000؛ لذلك لم نثبت هوية أي MonoScript من المرجع نفسه.
-- SceneCollection وSceneCollectionExt مرشحان لأن كلاهما MonoBehaviour ويوجد مكوّنان داخل SC prefab؛ لا يمكن معرفة أي component fileID يمثل أي نوع.
+- تظل مراجع MonoBehaviour في YAML المصدّر من AssetRipper مستخدمة لـGUID الاحتياطي 0000000deadbeef15deadf00d0000000، لكن ذلك لا يمنع حلّ الأنواع من SerializedFile الأصلي عبر APK MonoScript catalogue.
+- لا يزال ترتيب المكوّنين في SC prefabs النصية غير مثبت بالـGUID المفقود؛ أما مكوّنات الخريطتين الأصلية في sharedassets5/7.assets فقد عُرفت هويتها من m_Script PPtrs الأصلية.
 - SceneSplitManager مرشح منطقي لجذر الخلية، لكنه لا يثبت أن كل جذر coordinate في النسخة المستخرجة يحتوي هذا النوع.
-- لا نستبدل GUIDs ولا نولّد ملفات C# بديلة قبل العثور على MonoScript الأصلية أو ملف/AssetBundle يحتفظ بمراجع الأنواع.
+- لا تُستبدل GUIDs في YAML ولا تُولّد سكريبتات بديلة تلقائيًا؛ لم نثبت بعد ربط كل مكوّن من المشاهد المصدّرة، وخاصة قوالب SC والطبقات الأخرى.
 
 ## 10. نتيجة فحص GUID للـPrefab بعد توسيع النطاق
 
@@ -254,14 +254,14 @@
 ### حدود ما استُعيد حتى الآن
 
 - استعدنا تعريفات MonoScript وأسماء الأنواع وPathIDs الأصلية من APK Data.
-- لم نستعد بعد قيم حقول SceneCollection أو مصفوفة SceneSplit؛ هذه القيم توجد في كائنات MonoBehaviour داخل ملفات المشاهد/الموارد الأصلية التابعة للـOBB.
-- sharedassets0.assets الموجود في APK ملف تمهيدي صغير، وليس ملف خلايا الخريطة.
-- سجل AssetRipper السابق يثبت أن مجلد OBB المحلي احتوى sharedassets كثيرة وملفات موارد ذات أسماء Hash، لكنه لا يحتوي البيانات الثنائية نفسها.
-- لذلك لا يجوز بعد استبدال GUID الاحتياطي في ملفات Unity. الحل الصحيح هو استيراد OBB Data مع APK Data حتى تُحل PPtrs إلى MonoScript الأصلية.
+- استُعيدت قيم حقول SceneCollection وSceneCollectionExt وWorldStreamer.Streamer لمشهدي PVP_Paradise وPVP_NeoParadise من level5/7 وsharedassets5/7.assets. مصفوفة Streamer.splits[] كانت فارغة في كائنات الجذر الثمانية التي فُحصت.
+- sharedassets0.assets في APK ملف تمهيدي صغير، بينما بيانات تكوين الخريطتين وُجدت في sharedassets5.assets وsharedassets7.assets ضمن OBB.
+- ملفات OBB الثنائية موجودة في المستودع تحت bin/Data؛ نجح CI في قراءة level5, level7, sharedassets5.assets, وsharedassets7.assets، كما فحص level36 وsharedassets36.assets لتحديد حدود حالة AlphaIsland.
+- أتاح الجمع بين APK MonoScript catalogue وOBB SerializedFiles حلّ PPtrs الأصلية لخريطتي Paradise وNeoParadise. ما زال تعميم الربط على كل prefab/mode والبحث عن إعداد AlphaIsland عملًا منفصلًا.
 
-### خطوة الاستعادة المطلوبة
+### نتيجة استعادة حقول OBB
 
-يجب وضع مجلد FF1622_APK_Data بجانب مجلد assets/bin/Data المستخرج من OBB، ثم استيراد المجلد الأب الذي يحتوي الاثنين إلى AssetRipper. بعد اكتمال الاستيراد، نبحث عن مكونات MonoBehaviour التي تشير إلى PathIDs 1477 و964 و330 و1603 و3002، ونقرأ قيم حقولها المتسلسلة.
+لم نعد بحاجة إلى افتراض أن AssetRipper وحده سيعيد ربط هذه المكونات. يقرأ محلّل tools/ffnova_apk_assets_audit.py الحمولة الثنائية الأصلية، ويحلّ Script PPtrs باستخدام كتالوج APK، ثم يحلّ sceneCollection PPtr باستخدام جدول externals في كل ملف. اجتاز هذا المسار CI وأنتج فهرس المشاهد أدناه. بقيت AlphaIsland خارج الربط حتى الآن.
 
 ## 11. تمييز MonoScript عن SceneSplit
 
@@ -290,3 +290,62 @@
 3. قراءة `sceneCollection` كـPPtr منفصل إلى MonoBehaviour من نوع `SceneCollection`، ثم حلّ مصفوفة `buildIndex[]` عبر `SceneCollectionExt`.
 
 هذا التمييز يمنع خطأ شائعًا: البحث عن MonoScript باسم `SceneSplit` رغم أن هذا النوع لا يملك MonoScript object أصلًا.
+
+
+## 12. استعادة إعدادات Scene Streaming من OBB SerializedFiles
+
+في CI run 44630524010، جرى تحليل ملفات level5 وlevel7 وsharedassets5.assets وsharedassets7.assets بعد حلّ Script PPtrs إلى MonoScript catalogue من APK. كما فُحص level36 وsharedassets36.assets لتحديد ما إذا كان AlphaIsland يستخدم البنية نفسها.
+
+### روابط المكوّنات الأصلية
+
+| مصدر المشهد | Streamer PathID | SceneCollection PathID | ملف المجموعة |
+|---|---:|---:|---|
+| level5 — PVP_Paradise | 5302 | 639 (PS) | sharedassets5.assets |
+| level5 — PVP_Paradise | 5313 | 638 (LS) | sharedassets5.assets |
+| level5 — PVP_Paradise | 5314 | 641 (AS) | sharedassets5.assets |
+| level5 — PVP_Paradise | 5366 | 640 (SS) | sharedassets5.assets |
+| level7 — PVP_NeoParadise | 3863 | 597 (AS) | sharedassets7.assets |
+| level7 — PVP_NeoParadise | 3887 | 595 (LS) | sharedassets7.assets |
+| level7 — PVP_NeoParadise | 3917 | 594 (SS) | sharedassets7.assets |
+| level7 — PVP_NeoParadise | 3925 | 596 (PS) | sharedassets7.assets |
+
+في كل حالة، تم حلّ WorldStreamer.Streamer.sceneCollection عبر file_id ثم جدول externals، ثم مطابقة PathID إلى كائن SceneCollection الأصلي. كما جرى إقران SceneCollectionExt بمكوّن SceneCollection عبر تطابق m_GameObject.
+
+### إعدادات الخريطتين المستعادة
+
+| الخريطة | الطبقة | names[] | buildIndex[] | المجال | حجم الخلية X/Z |
+|---|---|---:|---:|---:|---:|
+| PVP_Paradise | PS | 179 | 179 | 40–218 | 100 / 100 |
+| PVP_Paradise | LS | 752 | 752 | 219–970 | 50 / 50 |
+| PVP_Paradise | SS | 332 | 332 | 971–1302 | 30 / 30 |
+| PVP_Paradise | AS | 0 | 0 | — | 30 / 30 |
+| PVP_NeoParadise | PS | 155 | 155 | 1303–1457 | 100 / 100 |
+| PVP_NeoParadise | LS | 737 | 737 | 1458–2194 | 50 / 50 |
+| PVP_NeoParadise | SS | 299 | 299 | 2195–2493 | 30 / 30 |
+| PVP_NeoParadise | AS | 0 | 0 | — | 30 / 30 |
+
+في الطبقات ذات الخلايا، xSplitIs=true وzSplitIs=true وySplitIs=false. كل قوائم names[] تطابق أطوال buildIndex[]، وجميع مؤشرات البناء فريدة ومتتابعة داخل كل خريطة. طابقت أسماء المشاهد ومساراتها الأصلية صفوف Build Settings الـ2,454 دون اختلاف واحد.
+
+### قيم WorldStreamer
+
+- جميع كائنات Streamer الثمانية التي فُحصت streamerActive=true؛ مكوّن AS في Paradise وNeoParadise معطّل (m_Enabled=false) ومجموعتاهما فارغتان.
+- splits[] فارغة في الثمانية؛ لذلك بيانات الخلايا التي استعدناها موجودة في SceneCollection.names[] وSceneCollectionExt.buildIndex[]، ولا ينبغي الخلط بينها وبين مصفوفة Streamer.splits[].
+- إعدادات Streamer القياسية في LS/SS/AS: مدى تحميل وتفريغ (2,0,2)، positionCheckTime=0.1، destroyTileDelay=3، maxParallelSceneLoading=3، وsceneLoadWaitFrames=3.
+- PS في المشهدين معاينة (isPreviewLayer=true) بمدى (8,0,8)، وmaxParallelSceneLoading=10، وsceneLoadWaitFrames=1.
+- loadingMaxY يساوي 260 في LS، و150 في SS/AS، وصفر في PS المعاينة.
+
+### حدّ الاستعادة: PVP_AlphaIsland
+
+ملف Build Settings يثبت وجود 26 خلية لـPVP_AlphaIsland (PS=4، LS=10، SS=12؛ Build Index 2494–2519). لكن الفحص المباشر لـlevel36 (مشهد الجذر PVP_AlphaIsland) وجد 469 MonoBehaviour، ولم يظهر بينها WorldStreamer.Streamer أو SceneCollection أو SceneCollectionExt. كما يحتوي sharedassets36.assets على ثلاثة MonoBehaviour من نوع EnvWeatherPreset فقط، ولا يحتوي أنواع تكوين البث المذكورة.
+
+لذلك لا نعدّ إعداد AlphaIsland مستعادًا بعد. الاحتمالات المتبقية تشمل اعتمادًا على ملف sharedassets آخر/AssetBundle ذي اسم Hash أو مسار إعداد مختلف؛ يلزم تتبع PPtrs والاعتماديات بدل افتراض أن sharedassets36.assets يحوي الإعداد.
+
+### تقارير CI الناتجة
+
+يحتوي Artifact ffnova-apk-unity-asset-audit على:
+- FFNOVA_SCENE_STREAMING_CONFIG.json — الحقول الأصلية وملخص كل مجموعة وروابط Streamer.
+- FFNOVA_SCENE_STREAMING_SCENE_INDEX.csv — 2,454 صفًا تربط الاسم بمسار Build Settings وBuild Index.
+- FFNOVA_SCENE_STREAMING_STREAMERS.csv — إعدادات كائنات Streamer.
+- ملفات حمولة المكوّنات الثنائية وكتالوج MonoScript وبيانات تدقيق PPtrs.
+
+لم تتغير أصول OBB أو APK أثناء هذا التحليل؛ كل الملفات المعاد تكوينها والتقارير وُضعت في مجلد إخراج CI مؤقت.
