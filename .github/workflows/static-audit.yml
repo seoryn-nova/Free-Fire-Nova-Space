@@ -45,6 +45,7 @@ jobs:
             /FF NOVA SPACE/ProjectSettings/
             /tools/
             /tests/
+            /data/
           sparse-checkout-cone-mode: false
 
       - name: Set up Python
