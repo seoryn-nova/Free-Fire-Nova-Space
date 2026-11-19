@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ffnova-static-audit-\${{ github.ref }}
+  group: ffnova-static-audit-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -70,9 +70,9 @@ jobs:
         with:
           name: ffnova-static-audit
           path: |
-            \${{ runner.temp }}/FFNOVA_STATIC_AUDIT.md
-            \${{ runner.temp }}/FFNOVA_STATIC_AUDIT.json
-            \${{ runner.temp }}/FFNOVA_SCENE_INVENTORY.md
-            \${{ runner.temp }}/FFNOVA_SCENE_INVENTORY.json
+            ${{ runner.temp }}/FFNOVA_STATIC_AUDIT.md
+            ${{ runner.temp }}/FFNOVA_STATIC_AUDIT.json
+            ${{ runner.temp }}/FFNOVA_SCENE_INVENTORY.md
+            ${{ runner.temp }}/FFNOVA_SCENE_INVENTORY.json
           if-no-files-found: error
           retention-days: 14
