@@ -160,3 +160,7 @@
 The scene inventory now parses Unity Transform (class ID 4) and RectTransform (class ID 224) documents. It records per-scene root GameObjects, transform counts, maximum hierarchy depth, GameObjects without a transform, and broken parent references.
 
 The parser follows transform-parent IDs from serialized scene text; it does not infer scene semantics from numeric filenames. Root names and object names are evidence for manual classification, not proof that a scene is a playable level or a runtime loading unit.
+
+
+## Scene streaming architecture report
+تم توثيق نتائج تصنيف جذور المشاهد الإحداثية ومطابقتها مع الأنواع المستعادة في docs/SCENE_STREAMING_ARCHITECTURE_AR.md. تتضمن الملاحظة حدود ما نعرفه عن أسماء LS/PS/SS، ولا تفترض توسعتها أو ترتيب تحميلها.

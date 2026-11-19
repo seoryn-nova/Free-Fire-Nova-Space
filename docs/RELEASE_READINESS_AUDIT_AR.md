@@ -106,3 +106,7 @@ A first disassembly pass was run against the matching 32-bit ARM \`libil2cpp.so\
 
 ## Remote console network path
 Disassembly confirms that the \`RemoteConsoleBase\` constructor writes \`0x2B02\` (decimal port 11010) to the \`m_LocalPort\` field, and \`GameStartup.StartGame\` calls \`InitRemoteConsoleServer\`; the wrapper proceeds into \`InitUDPClient\`. The exact local bind address and authentication/authorization behavior remain unverified. Treat this as a security-sensitive debug interface; do not expose UDP 11010 or enable it in a new build until its protocol and access controls are audited. Details are recorded in \`docs/LAUNCHER_COMPONENT_CROSSWALK_AR.md\`.
+
+
+## Scene streaming architecture evidence
+The hierarchy inventory found coordinate-named root objects in 2,480 scenes: 1,499 LS_xN_zN, 643 SS_xN_zN, and 338 PS_xN_zN. The matching types.cs dump contains WorldStreamer.Streamer, SceneCollection, SceneSplit, StreamerFacade, and ResourceManager streaming-scene methods. This combined evidence strongly supports a spatial scene-streaming design; it does not define the expansions of LS/PS/SS or the exact runtime load order. See docs/SCENE_STREAMING_ARCHITECTURE_AR.md.
