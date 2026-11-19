@@ -9,14 +9,24 @@ on:
       - "com.dts.freefireth/assets/bin/Data/**"
       - "bin/Data/level5"
       - "bin/Data/level7"
+      - "bin/Data/level36"
       - "bin/Data/sharedassets5.assets"
       - "bin/Data/sharedassets7.assets"
+      - "bin/Data/sharedassets36.assets"
+      - "data/original_build_scene_index.csv"
       - "tools/ffnova_monoscript_catalog.py"
       - "tools/ffnova_apk_assets_audit.py"
       - ".github/workflows/apk-unity-assets-audit.yml"
   pull_request:
     paths:
       - "com.dts.freefireth/assets/bin/Data/**"
+      - "bin/Data/level5"
+      - "bin/Data/level7"
+      - "bin/Data/level36"
+      - "bin/Data/sharedassets5.assets"
+      - "bin/Data/sharedassets7.assets"
+      - "bin/Data/sharedassets36.assets"
+      - "data/original_build_scene_index.csv"
       - "tools/ffnova_monoscript_catalog.py"
       - "tools/ffnova_apk_assets_audit.py"
       - ".github/workflows/apk-unity-assets-audit.yml"
@@ -41,8 +51,11 @@ jobs:
             com.dts.freefireth/assets/bin/Data/
             bin/Data/level5
             bin/Data/level7
+            bin/Data/level36
             bin/Data/sharedassets5.assets
             bin/Data/sharedassets7.assets
+            bin/Data/sharedassets36.assets
+            data/original_build_scene_index.csv
             tools/
           sparse-checkout-cone-mode: false
 
@@ -56,7 +69,8 @@ jobs:
           python tools/ffnova_apk_assets_audit.py \
             com.dts.freefireth/assets/bin/Data \
             --out-dir "$RUNNER_TEMP/ffnova-apk-assets" \
-            --obb-data-dir bin/Data
+            --obb-data-dir bin/Data \
+            --scene-index-csv data/original_build_scene_index.csv
 
       - name: Upload reconstructed-file hashes and MonoScript reports
         uses: actions/upload-artifact@v4
