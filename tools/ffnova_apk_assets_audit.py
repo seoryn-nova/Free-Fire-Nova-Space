@@ -124,7 +124,7 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
                 payload_end = payload_start + obj["byte_size"]
                 payload = source_bytes[payload_start:payload_end]
                 safe_class = f"{namespace}_{class_name}" if namespace else class_name
-                payload_name = f"{path.stem}__{safe_class}__{obj['path_id']}.bin"
+                payload_name = f"FFNOVA_RAW_{path.stem}__{safe_class}__{obj['path_id']}.bin"
                 (out_dir / payload_name).write_bytes(payload)
                 component_rows[-1]["raw_payload_file"] = payload_name
                 component_rows[-1]["raw_payload_sha256"] = hashlib.sha256(payload).hexdigest()
