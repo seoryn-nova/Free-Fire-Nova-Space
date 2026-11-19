@@ -347,6 +347,188 @@ def _read_vec3(data: bytes, offset: int):
     return struct.unpack_from("<3f", data, offset), offset + 12
 
 
+def _parse_scene_split_manager(payload: bytes):
+    """Decode the original serialized SceneSplitManager MonoBehaviour payload."""
+    game_object, _ = _read_pptr(payload, 0)
+    if len(payload) < 32:
+        raise ValueError("SceneSplitManager payload is shorter than its MonoBehaviour header")
+    enabled = bool(payload[12])
+    script_pointer, _ = _read_pptr(payload, 16)
+    offset = 28
+    component_name, offset = _read_unity_string(payload, offset)
+    scene_name, offset = _read_unity_string(payload, offset)
+    if offset + 40 > len(payload):
+        raise ValueError("SceneSplitManager payload is missing color/position/size fields")
+    color = struct.unpack_from("<4f", payload, offset)
+    offset += 16
+    position = struct.unpack_from("<3f", payload, offset)
+    offset += 12
+    size = struct.unpack_from("<3f", payload, offset)
+    offset += 12
+    if offset != len(payload):
+        raise ValueError(
+            f"SceneSplitManager payload length mismatch: parsed {offset}, actual {len(payload)}"
+        )
+    if not scene_name:
+        raise ValueError("SceneSplitManager sceneName is empty")
+    return {
+        "game_object": game_object,
+        "component_enabled": enabled,
+        "script_pointer": script_pointer,
+        "component_name": component_name,
+        "scene_name": scene_name,
+        "color_rgba": list(color),
+        "position": list(position),
+        "size": list(size),
+        "serialized_bytes_consumed": offset,
+    }
+
+
+def analyze_alpha_island_scene_splits(out_dir: Path, scene_index_csv: Path):
+    """Decode AlphaIsland's original SceneSplitManager components and cross-check Build Settings."""
+    out_dir = Path(out_dir)
+    scene_index_csv = Path(scene_index_csv)
+    manifest_path = out_dir / "FFNOVA_STREAMING_COMPONENT_PAYLOAD_MANIFEST.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected_rows = {}
+    with scene_index_csv.open("r", newline="", encoding="utf-8-sig") as stream:
+        for row in csv.DictReader(stream):
+            if row.get("map_name") == "PVP_AlphaIsland" and row.get("scene_kind") == "streaming_cell":
+                expected_rows[int(row["build_index"])] = row
+
+    parsed_rows = []
+    for item in manifest.get("payload_objects", []):
+        if item.get("class_name") != "SceneSplitManager" or item.get("namespace"):
+            continue
+        match = re.fullmatch(r"level(\d+)", Path(item["file_name"]).stem)
+        if not match:
+            continue
+        build_index = int(match.group(1))
+        payload_path = out_dir / item["raw_payload_file"]
+        decoded = _parse_scene_split_manager(payload_path.read_bytes())
+        settings = expected_rows.get(build_index)
+        name_match = bool(settings and decoded["scene_name"] == settings["scene_name"])
+        coordinates_match = False
+        size_match = False
+        grid = re.fullmatch(
+            r"(?P<prefix>PS|LS|SS)_x(?P<x>-?\d+)_z(?P<z>-?\d+)",
+            decoded["scene_name"],
+        )
+        if grid and settings:
+            prefix = grid.group("prefix")
+            x = int(grid.group("x"))
+            z = int(grid.group("z"))
+            horizontal_size = {"PS": 100.0, "LS": 50.0, "SS": 30.0}[prefix]
+            actual_position = decoded["position"]
+            coordinates_match = (
+                abs(actual_position[0] - x * horizontal_size) < 0.001
+                and abs(actual_position[2] - z * horizontal_size) < 0.001
+                and abs(actual_position[1]) < 0.001
+            )
+            actual_size = decoded["size"]
+            size_match = all(
+                abs(actual - expected) < 0.001
+                for actual, expected in zip(
+                    actual_size, (horizontal_size, 100.0, horizontal_size)
+                )
+            )
+            if settings:
+                coordinates_match = coordinates_match and (
+                    prefix == settings["prefix"]
+                    and x == int(settings["x"])
+                    and z == int(settings["z"])
+                )
+        parsed_rows.append({
+            "map_name": settings.get("map_name") if settings else None,
+            "build_index": build_index,
+            "file_name": item["file_name"],
+            "object_path_id": item["object_path_id"],
+            "game_object_path_id": decoded["game_object"]["path_id"],
+            "scene_name": decoded["scene_name"],
+            "layer": grid.group("prefix") if grid else None,
+            "grid_x": int(grid.group("x")) if grid else None,
+            "grid_z": int(grid.group("z")) if grid else None,
+            "position_x": decoded["position"][0],
+            "position_y": decoded["position"][1],
+            "position_z": decoded["position"][2],
+            "size_x": decoded["size"][0],
+            "size_y": decoded["size"][1],
+            "size_z": decoded["size"][2],
+            "color_r": decoded["color_rgba"][0],
+            "color_g": decoded["color_rgba"][1],
+            "color_b": decoded["color_rgba"][2],
+            "color_a": decoded["color_rgba"][3],
+            "component_enabled": decoded["component_enabled"],
+            "build_settings_name_match": name_match,
+            "grid_position_match": coordinates_match,
+            "layer_size_match": size_match,
+            "raw_payload_sha256": item.get("raw_payload_sha256"),
+            "serialized_bytes_consumed": decoded["serialized_bytes_consumed"],
+        })
+
+    parsed_rows.sort(key=lambda row: row["build_index"])
+    layer_counts = {
+        layer: sum(row["layer"] == layer for row in parsed_rows)
+        for layer in ("PS", "LS", "SS")
+    }
+    parsed_indices = [row["build_index"] for row in parsed_rows]
+    expected_indices = sorted(expected_rows)
+    unique_names = len({row["scene_name"] for row in parsed_rows}) == len(parsed_rows)
+    unique_indices = len(set(parsed_indices)) == len(parsed_indices)
+    summary = {
+        "source": "original SceneSplitManager MonoBehaviour payloads from AlphaIsland cell SerializedFiles",
+        "scene_split_manager_count": len(parsed_rows),
+        "expected_build_settings_cell_count": len(expected_rows),
+        "layer_counts": layer_counts,
+        "coordinate_bounds": {
+            axis: {
+                "min": min((row[f"position_{axis}"] for row in parsed_rows), default=None),
+                "max": max((row[f"position_{axis}"] for row in parsed_rows), default=None),
+            }
+            for axis in ("x", "y", "z")
+        },
+        "validation": {
+            "all_expected_cells_have_component": set(parsed_indices) == set(expected_indices),
+            "all_scene_names_match_build_settings": all(row["build_settings_name_match"] for row in parsed_rows),
+            "all_grid_positions_match_scene_names": all(row["grid_position_match"] for row in parsed_rows),
+            "all_layer_sizes_match_expected": all(row["layer_size_match"] for row in parsed_rows),
+            "unique_scene_names": unique_names,
+            "unique_build_indices": unique_indices,
+            "all_components_enabled": all(row["component_enabled"] for row in parsed_rows),
+            "all_payloads_consumed_exactly": all(
+                row["serialized_bytes_consumed"] == next(
+                    item["object_byte_size"] for item in manifest["payload_objects"]
+                    if item.get("raw_payload_file") and item["object_path_id"] == row["object_path_id"]
+                    and item["file_name"] == row["file_name"]
+                )
+                for row in parsed_rows
+            ),
+        },
+        "cells": parsed_rows,
+    }
+    json_path = out_dir / "FFNOVA_ALPHAISLAND_SCENE_SPLITS.json"
+    json_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    csv_path = out_dir / "FFNOVA_ALPHAISLAND_SCENE_SPLITS.csv"
+    fields = list(parsed_rows[0]) if parsed_rows else [
+        "map_name", "build_index", "file_name", "scene_name", "layer",
+        "grid_x", "grid_z", "position_x", "position_y", "position_z",
+        "size_x", "size_y", "size_z", "color_r", "color_g", "color_b",
+        "color_a", "component_enabled", "build_settings_name_match",
+        "grid_position_match", "layer_size_match", "raw_payload_sha256",
+    ]
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(parsed_rows)
+    failed_checks = [name for name, passed in summary["validation"].items() if not passed]
+    if failed_checks:
+        raise ValueError("AlphaIsland SceneSplitManager integrity checks failed: " + ", ".join(failed_checks))
+    summary["json_report"] = json_path.name
+    summary["csv_report"] = csv_path.name
+    json_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    return summary
+
+
 def _read_scene_split(data: bytes, offset: int):
     pos_x, pos_y, pos_z = struct.unpack_from("<3i", data, offset)
     offset += 12
@@ -850,6 +1032,11 @@ def main() -> int:
             out_dir, args.scene_index_csv.resolve() if args.scene_index_csv else None
         )
         summary["scene_streaming_config"] = streaming_summary
+        alpha_summary = analyze_alpha_island_scene_splits(
+            out_dir,
+            args.scene_index_csv.resolve() if args.scene_index_csv else Path(),
+        )
+        summary["alpha_island_scene_splits"] = alpha_summary
 
     summary["validation"] = {
         "unity_version_matches": global_catalog["unity_version"] == args.expected_unity_version,
@@ -879,6 +1066,10 @@ def main() -> int:
         print("OBB MonoBehaviour objects:", obb["monobehaviour_object_count"])
         print("Resolved OBB scripts:", obb["resolved_monobehaviour_script_count"])
         print("Unresolved OBB scripts:", obb["unresolved_monobehaviour_script_count"])
+        if "alpha_island_scene_splits" in summary:
+            alpha = summary["alpha_island_scene_splits"]
+            print("AlphaIsland SceneSplitManager cells:", alpha["scene_split_manager_count"])
+            print("AlphaIsland layer counts:", alpha["layer_counts"])
     print("CSV:", csv_path)
     print("JSON:", json_path)
     return 0
