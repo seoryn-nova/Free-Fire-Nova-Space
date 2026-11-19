@@ -50,6 +50,14 @@ The repository contains `FF NOVA SPACE/Library/`. This is generated editor cache
 ### 5. No server project is integrated into this repository
 The inspected repository root has no dedicated server source tree, solution, or project file. A backend archive previously discussed in the conversation is separate and must be reviewed, imported under a clearly separate server directory, and built independently from the Unity 2018 client.
 
+## Static audit automation
+The audit branch now includes:
+- `tools/ffnova_audit.py`: read-only, standard-library audit for scene paths/GUIDs, AssetRipper dummy scripts, package manifest validity, Android application ID, and tracked Unity cache files.
+- `tests/test_ffnova_audit.py`: regression tests for missing scenes, zero GUIDs, metadata GUID mismatches, malformed package manifests, and the no-write guarantee.
+- `.github/workflows/static-audit.yml`: runs the Python tests and generates Markdown/JSON audit artifacts. It uses sparse checkout for `Assets/`, `Packages/`, `ProjectSettings/`, and the audit code; the generated `Library/` folder is not checked out into the CI workspace.
+
+This workflow is a static repository check only. It does not compile the Unity project, build the Android client, or validate runtime behavior.
+
 ## Immediate remediation order
 1. Preserve `main`; work only on a dedicated feature/audit branch.
 2. Produce a scene inventory that maps each `levelN.unity` to object names, root objects, referenced script GUIDs, and dependencies.
