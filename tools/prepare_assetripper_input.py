@@ -45,13 +45,14 @@ def is_inside(path: Path, parent: Path) -> bool:
 
 
 def scan_source(label: str, root: Path) -> SourceTree:
-    root = root.expanduser().resolve()
+    root = root.expanduser()
+    if root.is_symlink():
+        raise RuntimeError(f"Refusing to scan a symlink source directory: {root}")
+    root = root.resolve()
     if not root.exists():
         raise FileNotFoundError(f"{label} source directory does not exist: {root}")
     if not root.is_dir():
         raise NotADirectoryError(f"{label} source is not a directory: {root}")
-    if root.is_symlink():
-        raise RuntimeError(f"Refusing to scan a symlink source directory: {root}")
 
     files: list[FileEntry] = []
     directories: set[Path] = set()
@@ -91,6 +92,12 @@ def validate_combined_trees(trees: list[SourceTree]) -> tuple[int, int]:
     for tree in trees:
         for directory in tree.directories:
             key = directory.as_posix().casefold()
+            if key in directory_paths and directory_paths[key].as_posix() != directory.as_posix():
+                raise RuntimeError(
+                    "Directory path collision detected (case differs; unsafe on Windows):\n"
+                    f"  {directory_paths[key].as_posix()}\n"
+                    f"  {directory.as_posix()}"
+                )
             directory_paths.setdefault(key, directory)
 
         for entry in tree.files:
@@ -182,9 +189,9 @@ def main() -> int:
         destination = output_dir / "Data"
 
         for tree in trees:
-            if is_inside(destination, tree.root):
+            if is_inside(destination, tree.root) or is_inside(tree.root, destination):
                 raise RuntimeError(
-                    f"Output Data directory would be inside the {tree.label} source: {destination}"
+                    f"Output Data directory overlaps the {tree.label} source: {destination}"
                 )
 
         if destination.exists():
