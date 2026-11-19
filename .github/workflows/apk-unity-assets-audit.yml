@@ -1,0 +1,60 @@
+name: FFNOVA APK Unity Asset Audit
+
+on:
+  push:
+    branches:
+      - main
+      - "work/**"
+    paths:
+      - "com.dts.freefireth/assets/bin/Data/**"
+      - "tools/ffnova_monoscript_catalog.py"
+      - "tools/ffnova_apk_assets_audit.py"
+      - ".github/workflows/apk-unity-assets-audit.yml"
+  pull_request:
+    paths:
+      - "com.dts.freefireth/assets/bin/Data/**"
+      - "tools/ffnova_monoscript_catalog.py"
+      - "tools/ffnova_apk_assets_audit.py"
+      - ".github/workflows/apk-unity-assets-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffnova-apk-assets-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parse-apk-unity-assets:
+    name: Reassemble and parse Unity SerializedFiles
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout APK Data and read-only parser
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            com.dts.freefireth/assets/bin/Data/
+            tools/
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Reassemble split assets and extract MonoScript catalog
+        run: |
+          python tools/ffnova_apk_assets_audit.py \
+            com.dts.freefireth/assets/bin/Data \
+            --out-dir "$RUNNER_TEMP/ffnova-apk-assets"
+
+      - name: Upload reconstructed-file hashes and MonoScript reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-apk-unity-asset-audit
+          path: |
+            ${{ runner.temp }}/ffnova-apk-assets/FFNOVA_APK_MONOSCRIPT_CATALOG.csv
+            ${{ runner.temp }}/ffnova-apk-assets/FFNOVA_APK_ASSET_AUDIT.json
+          if-no-files-found: error
+          retention-days: 14
