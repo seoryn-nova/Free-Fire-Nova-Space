@@ -6,7 +6,8 @@ import argparse
 import csv
 import hashlib
 import json
-from collections import Counter
+import struct
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from ffnova_monoscript_catalog import (
@@ -179,6 +180,448 @@ def inspect_obb_scene_assets(obb_dir: Path, global_catalog: dict, out_dir: Path)
     return result, csv_path
 
 
+
+def _i32(data: bytes, offset: int) -> int:
+    return struct.unpack_from("<i", data, offset)[0]
+
+
+def _f32(data: bytes, offset: int) -> float:
+    return struct.unpack_from("<f", data, offset)[0]
+
+
+def _read_bool32(data: bytes, offset: int):
+    return bool(_i32(data, offset)), offset + 4
+
+
+def _read_pptr(data: bytes, offset: int):
+    return {
+        "file_id": _i32(data, offset),
+        "path_id": struct.unpack_from("<q", data, offset + 4)[0],
+    }, offset + 12
+
+
+def _read_unity_string(data: bytes, offset: int):
+    length = _i32(data, offset)
+    offset += 4
+    if length < 0 or offset + length > len(data):
+        raise ValueError(f"invalid Unity string length {length} at {offset - 4}")
+    value = data[offset:offset + length].decode("utf-8", errors="replace")
+    offset = (offset + length + 3) & ~3
+    return value, offset
+
+
+def _read_vec3(data: bytes, offset: int):
+    return struct.unpack_from("<3f", data, offset), offset + 12
+
+
+def _read_scene_split(data: bytes, offset: int):
+    pos_x, pos_y, pos_z = struct.unpack_from("<3i", data, offset)
+    offset += 12
+    scene_name, offset = _read_unity_string(data, offset)
+    scene_go, offset = _read_pptr(data, offset)
+    loaded, offset = _read_bool32(data, offset)
+    pos_x_limit = _f32(data, offset)
+    x_deload = _i32(data, offset + 4)
+    pos_y_limit = _f32(data, offset + 8)
+    y_deload = _i32(data, offset + 12)
+    pos_z_limit = _f32(data, offset + 16)
+    z_deload = _i32(data, offset + 20)
+    scene_name_id = _i32(data, offset + 24)
+    scene_build_id = _i32(data, offset + 28)
+    offset += 32
+    return {
+        "pos_x": pos_x, "pos_y": pos_y, "pos_z": pos_z,
+        "scene_name": scene_name, "scene_game_object": scene_go,
+        "loaded": loaded, "pos_x_limit_move": pos_x_limit,
+        "x_deload_limit": x_deload, "pos_y_limit_move": pos_y_limit,
+        "y_deload_limit": y_deload, "pos_z_limit_move": pos_z_limit,
+        "z_deload_limit": z_deload, "scene_name_id": scene_name_id,
+        "scene_build_id": scene_build_id,
+    }, offset
+
+
+def _parse_scene_collection(payload: bytes):
+    game_object, _ = _read_pptr(payload, 0)
+    offset = 32  # MonoBehaviour header + empty m_Name
+    prefix_name, offset = _read_unity_string(payload, offset)
+    prefix_scene, offset = _read_unity_string(payload, offset)
+    collection_path, offset = _read_unity_string(payload, offset)
+    name_count = _i32(payload, offset)
+    offset += 4
+    if not 0 <= name_count <= 100_000:
+        raise ValueError(f"invalid SceneCollection.names count {name_count}")
+    names = []
+    for _ in range(name_count):
+        value, offset = _read_unity_string(payload, offset)
+        names.append(value)
+    split_x, offset = _read_bool32(payload, offset)
+    split_y, offset = _read_bool32(payload, offset)
+    split_z, offset = _read_bool32(payload, offset)
+    bounds = struct.unpack_from("<9i", payload, offset)
+    offset += 36
+    collapsed, offset = _read_bool32(payload, offset)
+    layer_number = _i32(payload, offset)
+    offset += 4
+    color = struct.unpack_from("<4f", payload, offset)
+    offset += 16
+    if offset != len(payload):
+        raise ValueError(
+            f"SceneCollection payload length mismatch: parsed {offset}, actual {len(payload)}"
+        )
+    return {
+        "game_object": game_object,
+        "prefix_name": prefix_name,
+        "prefix_scene": prefix_scene,
+        "path": collection_path,
+        "names": names,
+        "split_x": split_x, "split_y": split_y, "split_z": split_z,
+        "x_size": bounds[0], "y_size": bounds[1], "z_size": bounds[2],
+        "x_limits": [bounds[3], bounds[4]],
+        "y_limits": [bounds[5], bounds[6]],
+        "z_limits": [bounds[7], bounds[8]],
+        "collapsed": collapsed,
+        "layer_number": layer_number,
+        "color": list(color),
+        "serialized_bytes_consumed": offset,
+    }
+
+
+def _parse_scene_collection_ext(payload: bytes):
+    game_object, _ = _read_pptr(payload, 0)
+    count = _i32(payload, 32)
+    if not 0 <= count <= 100_000 or 36 + count * 4 != len(payload):
+        raise ValueError(f"invalid SceneCollectionExt.buildIndex count {count}")
+    values = list(struct.unpack_from(f"<{count}i", payload, 36)) if count else []
+    return {"game_object": game_object, "build_indices": values}
+
+
+def _parse_streamer(payload: bytes):
+    game_object, _ = _read_pptr(payload, 0)
+    enabled = bool(_i32(payload, 12))
+    script_pointer, _ = _read_pptr(payload, 16)
+    offset = 32
+    active, offset = _read_bool32(payload, offset)
+    scene_collection, offset = _read_pptr(payload, offset)
+    split_count = _i32(payload, offset)
+    offset += 4
+    if not 0 <= split_count <= 100_000:
+        raise ValueError(f"invalid Streamer.splits count {split_count}")
+    splits = []
+    for _ in range(split_count):
+        split, offset = _read_scene_split(payload, offset)
+        splits.append(split)
+    loading_range, offset = _read_vec3(payload, offset)
+    use_min, offset = _read_bool32(payload, offset)
+    loading_range_min, offset = _read_vec3(payload, offset)
+    deloading_range, offset = _read_vec3(payload, offset)
+    loading_max_y = _f32(payload, offset)
+    position_check_time = _f32(payload, offset + 4)
+    destroy_tile_delay = _f32(payload, offset + 8)
+    max_parallel_scene_loading = _i32(payload, offset + 12)
+    scene_load_wait_frames = _i32(payload, offset + 16)
+    offset += 20
+    is_preview_layer, offset = _read_bool32(payload, offset)
+    looping, offset = _read_bool32(payload, offset)
+    player, offset = _read_pptr(payload, offset)
+    spawned_player, offset = _read_bool32(payload, offset)
+    player_tag, offset = _read_unity_string(payload, offset)
+    show_loading_screen, offset = _read_bool32(payload, offset)
+    initialized, offset = _read_bool32(payload, offset)
+    tiles_to_load = _i32(payload, offset)
+    tiles_loaded = _i32(payload, offset + 4)
+    offset += 8
+    current_move, offset = _read_vec3(payload, offset)
+    current_range, offset = _read_vec3(payload, offset)
+    return {
+        "game_object": game_object,
+        "component_enabled": enabled,
+        "script_pointer": script_pointer,
+        "streamer_active": active,
+        "scene_collection_pointer": scene_collection,
+        "splits_count": split_count,
+        "splits": splits,
+        "loading_range": list(loading_range),
+        "use_loading_range_min": use_min,
+        "loading_range_min": list(loading_range_min),
+        "deloading_range": list(deloading_range),
+        "loading_max_y": loading_max_y,
+        "position_check_time": position_check_time,
+        "destroy_tile_delay": destroy_tile_delay,
+        "max_parallel_scene_loading": max_parallel_scene_loading,
+        "scene_load_wait_frames": scene_load_wait_frames,
+        "is_preview_layer": is_preview_layer,
+        "looping": looping,
+        "player_pointer": player,
+        "spawned_player": spawned_player,
+        "player_tag": player_tag,
+        "show_loading_screen": show_loading_screen,
+        "initialized": initialized,
+        "tiles_to_load": tiles_to_load,
+        "tiles_loaded": tiles_loaded,
+        "current_move": list(current_move),
+        "current_range": list(current_range),
+        "unparsed_trailing_bytes": len(payload) - offset,
+    }
+
+
+def analyze_scene_streaming_payloads(out_dir: Path, scene_index_csv: Path | None = None):
+    manifest_path = out_dir / "FFNOVA_STREAMING_COMPONENT_PAYLOAD_MANIFEST.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    parsed_components = []
+    component_lookup = {}
+    collection_ext_by_game_object = {}
+    external_tables = {
+        name: details.get("externals", [])
+        for name, details in manifest["selected_files"].items()
+    }
+
+    for row in manifest["payload_objects"]:
+        payload_path = out_dir / row["raw_payload_file"]
+        payload = payload_path.read_bytes()
+        class_name = row.get("class_name")
+        namespace = row.get("namespace")
+        item = dict(row)
+        if class_name == "Streamer" and namespace == "WorldStreamer":
+            item["decoded"] = _parse_streamer(payload)
+        elif class_name == "SceneCollection" and not namespace:
+            item["decoded"] = _parse_scene_collection(payload)
+        elif class_name == "SceneCollectionExt" and not namespace:
+            item["decoded"] = _parse_scene_collection_ext(payload)
+        else:
+            continue
+        parsed_components.append(item)
+        component_lookup[(row["file_name"], row["object_path_id"])] = item
+        if class_name == "SceneCollectionExt":
+            go = item["decoded"]["game_object"]
+            collection_ext_by_game_object[(row["file_name"], go["file_id"], go["path_id"])] = item
+
+    collections = []
+    collection_lookup = {}
+    for item in parsed_components:
+        if item.get("class_name") != "SceneCollection":
+            continue
+        decoded = item["decoded"]
+        game_object = decoded["game_object"]
+        ext = collection_ext_by_game_object.get((
+            item["file_name"], game_object["file_id"], game_object["path_id"]
+        ))
+        if ext is None:
+            raise ValueError(
+                f"SceneCollection {item['file_name']}:{item['object_path_id']} "
+                "has no SceneCollectionExt on the same GameObject"
+            )
+        build_indices = ext["decoded"]["build_indices"]
+        names = decoded["names"]
+        if len(names) != len(build_indices):
+            raise ValueError(
+                f"{item['file_name']}:{item['object_path_id']} names/buildIndex "
+                f"length mismatch ({len(names)} != {len(build_indices)})"
+            )
+        path_parts = decoded["path"].rstrip("/").split("/")
+        if len(path_parts) < 2:
+            raise ValueError(f"cannot infer map/layer from {decoded['path']}")
+        map_name, layer_prefix = path_parts[-2], path_parts[-1]
+        if decoded["prefix_scene"] != layer_prefix:
+            raise ValueError(
+                f"prefixScene {decoded['prefix_scene']} does not match path layer {layer_prefix}"
+            )
+        summary = {
+            "map_name": map_name,
+            "prefix": layer_prefix,
+            "collection_file": item["file_name"],
+            "collection_path_id": item["object_path_id"],
+            "collection_ext_path_id": ext["object_path_id"],
+            "game_object_path_id": game_object["path_id"],
+            "collection_path": decoded["path"],
+            "prefix_name": decoded["prefix_name"],
+            "prefix_scene": decoded["prefix_scene"],
+            "scene_count": len(names),
+            "build_index_count": len(build_indices),
+            "build_index_min": min(build_indices) if build_indices else None,
+            "build_index_max": max(build_indices) if build_indices else None,
+            "split_axes": {
+                "x": decoded["split_x"], "y": decoded["split_y"], "z": decoded["split_z"]
+            },
+            "grid_size": {
+                "x": decoded["x_size"], "y": decoded["y_size"], "z": decoded["z_size"]
+            },
+            "coordinate_limits": {
+                "x": decoded["x_limits"], "y": decoded["y_limits"], "z": decoded["z_limits"]
+            },
+            "layer_number": decoded["layer_number"],
+        }
+        collections.append(summary)
+        collection_lookup[(item["file_name"], item["object_path_id"])] = {
+            "summary": summary, "decoded": decoded, "build_indices": build_indices
+        }
+
+    scene_rows = []
+    scene_index_rows = {}
+    if scene_index_csv and scene_index_csv.is_file():
+        with scene_index_csv.open("r", newline="", encoding="utf-8-sig") as stream:
+            scene_index_rows = {
+                int(row["build_index"]): row for row in csv.DictReader(stream)
+            }
+
+    for key, value in collection_lookup.items():
+        file_name, collection_path_id = key
+        decoded = value["decoded"]
+        build_indices = value["build_indices"]
+        full_names = [
+            f"{decoded['path']}{name}" for name in decoded["names"]
+        ]
+        for position, (name, build_index, original_path) in enumerate(
+            zip(decoded["names"], build_indices, full_names)
+        ):
+            reference = scene_index_rows.get(build_index)
+            path_match = (
+                reference is None or reference.get("original_scene_path") == original_path
+            )
+            scene_rows.append({
+                "map_name": value["summary"]["map_name"],
+                "prefix": decoded["prefix_scene"],
+                "collection_file": file_name,
+                "collection_path_id": collection_path_id,
+                "scene_position": position,
+                "scene_name": name,
+                "original_scene_path": original_path,
+                "build_index": build_index,
+                "flattened_scene_path": (
+                    reference.get("flattened_scene_path") if reference else None
+                ),
+                "build_settings_path_match": path_match,
+            })
+
+    streamers = []
+    for item in parsed_components:
+        if item.get("class_name") != "Streamer":
+            continue
+        decoded = item["decoded"]
+        source_name = item["file_name"]
+        file_id = decoded["scene_collection_pointer"]["file_id"]
+        external_table = external_tables.get(source_name, [])
+        external = next((entry for entry in external_table if entry["index"] == file_id), None)
+        target_file = Path(external["path_name"]).name if external else None
+        target = collection_lookup.get((
+            target_file, decoded["scene_collection_pointer"]["path_id"]
+        )) if target_file else None
+        streamers.append({
+            "source_file": source_name,
+            "streamer_path_id": item["object_path_id"],
+            "game_object_path_id": decoded["game_object"]["path_id"],
+            "streamer_active": decoded["streamer_active"],
+            "component_enabled": decoded["component_enabled"],
+            "scene_collection_pointer": decoded["scene_collection_pointer"],
+            "scene_collection_file": target_file,
+            "resolved_collection": target["summary"] if target else None,
+            "splits_count": decoded["splits_count"],
+            "loading_range": decoded["loading_range"],
+            "use_loading_range_min": decoded["use_loading_range_min"],
+            "loading_range_min": decoded["loading_range_min"],
+            "deloading_range": decoded["deloading_range"],
+            "loading_max_y": decoded["loading_max_y"],
+            "position_check_time": decoded["position_check_time"],
+            "destroy_tile_delay": decoded["destroy_tile_delay"],
+            "max_parallel_scene_loading": decoded["max_parallel_scene_loading"],
+            "scene_load_wait_frames": decoded["scene_load_wait_frames"],
+            "is_preview_layer": decoded["is_preview_layer"],
+            "looping": decoded["looping"],
+            "spawned_player": decoded["spawned_player"],
+            "player_tag": decoded["player_tag"],
+            "show_loading_screen": decoded["show_loading_screen"],
+            "initialized": decoded["initialized"],
+            "tiles_to_load": decoded["tiles_to_load"],
+            "tiles_loaded": decoded["tiles_loaded"],
+        })
+
+    by_map = defaultdict(list)
+    for collection in collections:
+        by_map[collection["map_name"]].append(collection)
+    map_summaries = {}
+    for map_name, items in sorted(by_map.items()):
+        indices = sorted(
+            index
+            for row in scene_rows if row["map_name"] == map_name
+            for index in [row["build_index"]]
+        )
+        map_summaries[map_name] = {
+            "layers": {
+                item["prefix"]: {
+                    "scene_count": item["scene_count"],
+                    "build_index_min": item["build_index_min"],
+                    "build_index_max": item["build_index_max"],
+                }
+                for item in sorted(items, key=lambda row: row["prefix"])
+            },
+            "scene_count": sum(item["scene_count"] for item in items),
+            "build_indices_unique": len(indices) == len(set(indices)),
+            "build_indices_contiguous": (
+                not indices or indices == list(range(min(indices), max(indices) + 1))
+            ),
+        }
+
+    duplicate_build_indices = len({row["build_index"] for row in scene_rows}) != len(scene_rows)
+    path_mismatches = [
+        row for row in scene_rows if not row["build_settings_path_match"]
+    ]
+    unresolved_streamers = [row for row in streamers if row["resolved_collection"] is None]
+    summary = {
+        "source": "original serialized SceneCollection/SceneCollectionExt/WorldStreamer.Streamer payloads",
+        "scene_collection_count": len(collections),
+        "streamer_component_count": len(streamers),
+        "resolved_streamer_collection_links": len(streamers) - len(unresolved_streamers),
+        "unresolved_streamer_collection_links": len(unresolved_streamers),
+        "scene_name_count": len(scene_rows),
+        "build_index_unique": not duplicate_build_indices,
+        "build_settings_path_mismatch_count": len(path_mismatches),
+        "build_settings_path_match_count": len(scene_rows) - len(path_mismatches),
+        "maps": map_summaries,
+        "collections": sorted(collections, key=lambda row: (row["map_name"], row["prefix"])),
+        "streamers": sorted(streamers, key=lambda row: (row["source_file"], row["streamer_path_id"])),
+        "validation": {
+            "every_collection_has_ext_pair": len(collections) == sum(
+                item.get("class_name") == "SceneCollection" for item in parsed_components
+            ),
+            "all_names_match_build_index_length": all(
+                item["scene_count"] == item["build_index_count"] for item in collections
+            ),
+            "all_streamer_pointers_resolved": not unresolved_streamers,
+            "no_duplicate_build_indices": not duplicate_build_indices,
+            "build_settings_path_matches": not path_mismatches,
+        },
+    }
+    json_path = out_dir / "FFNOVA_SCENE_STREAMING_CONFIG.json"
+    json_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    csv_path = out_dir / "FFNOVA_SCENE_STREAMING_SCENE_INDEX.csv"
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as stream:
+        fields = [
+            "map_name", "prefix", "collection_file", "collection_path_id",
+            "scene_position", "scene_name", "original_scene_path", "build_index",
+            "flattened_scene_path", "build_settings_path_match",
+        ]
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(sorted(scene_rows, key=lambda row: row["build_index"]))
+    streamer_csv = out_dir / "FFNOVA_SCENE_STREAMING_STREAMERS.csv"
+    with streamer_csv.open("w", newline="", encoding="utf-8-sig") as stream:
+        fields = [
+            "source_file", "streamer_path_id", "game_object_path_id", "streamer_active",
+            "component_enabled", "scene_collection_pointer", "scene_collection_file",
+            "resolved_collection", "splits_count", "loading_range", "loading_range_min",
+            "deloading_range", "loading_max_y", "position_check_time",
+            "destroy_tile_delay", "max_parallel_scene_loading", "scene_load_wait_frames",
+            "is_preview_layer", "looping", "spawned_player", "player_tag",
+            "show_loading_screen", "initialized", "tiles_to_load", "tiles_loaded",
+        ]
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(streamers)
+    summary["scene_index_csv"] = csv_path.name
+    summary["streamer_csv"] = streamer_csv.name
+    json_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    return summary
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Reassemble and audit the APK's split Unity asset files without modifying source inputs."
@@ -188,6 +631,7 @@ def main() -> int:
     parser.add_argument("--expected-unity-version", default="2018.4.11f1")
     parser.add_argument("--expected-platform", type=int, default=13, help="Unity Android platform enum (13)")
     parser.add_argument("--obb-data-dir", type=Path, help="Optional extracted OBB bin/Data directory for targeted scene asset inspection")
+    parser.add_argument("--scene-index-csv", type=Path, help="Original EditorBuildSettings scene index CSV for path cross-checking")
     args = parser.parse_args()
 
     data_dir = args.data_dir.resolve()
@@ -262,6 +706,10 @@ def main() -> int:
     if args.obb_data_dir:
         obb_summary, _ = inspect_obb_scene_assets(args.obb_data_dir.resolve(), global_catalog, out_dir)
         summary["obb_scene_asset_inspection"] = obb_summary
+        streaming_summary = analyze_scene_streaming_payloads(
+            out_dir, args.scene_index_csv.resolve() if args.scene_index_csv else None
+        )
+        summary["scene_streaming_config"] = streaming_summary
 
     summary["validation"] = {
         "unity_version_matches": global_catalog["unity_version"] == args.expected_unity_version,
