@@ -164,3 +164,7 @@ The parser follows transform-parent IDs from serialized scene text; it does not 
 
 ## Scene streaming architecture report
 تم توثيق نتائج تصنيف جذور المشاهد الإحداثية ومطابقتها مع الأنواع المستعادة في docs/SCENE_STREAMING_ARCHITECTURE_AR.md. تتضمن الملاحظة حدود ما نعرفه عن أسماء LS/PS/SS، ولا تفترض توسعتها أو ترتيب تحميلها.
+
+
+## Scene streaming disassembly follow-up
+تم تتبع `SceneNameToPos` و`CheckPositionTiles` و`SceneUnloading` و`ResourceManager.StartLoadingSceneAsync` داخل ARM binary؛ تفاصيل التحقق موجودة في `docs/SCENE_STREAMING_ARCHITECTURE_AR.md`. تم التمييز بين ما تثبته التعليمات وما لا يزال يتطلب تعيين helper functions.

@@ -110,3 +110,7 @@ Disassembly confirms that the \`RemoteConsoleBase\` constructor writes \`0x2B02\
 
 ## Scene streaming architecture evidence
 The hierarchy inventory found coordinate-named root objects in 2,480 scenes: 1,499 LS_xN_zN, 643 SS_xN_zN, and 338 PS_xN_zN. The matching types.cs dump contains WorldStreamer.Streamer, SceneCollection, SceneSplit, StreamerFacade, and ResourceManager streaming-scene methods. This combined evidence strongly supports a spatial scene-streaming design; it does not define the expansions of LS/PS/SS or the exact runtime load order. See docs/SCENE_STREAMING_ARCHITECTURE_AR.md.
+
+
+## ARM scene-streaming call-path validation
+LLVM disassembly of the matching ARM binary confirms that `SceneNameToPos` checks x/y/z character markers in name tokens and writes coordinate outputs; `CheckPositionTiles` uses SceneCollection split sizes and calls range/visibility helpers; `SceneUnloading` dispatches a streamer event and calls asset unload; ResourceManager resolves a ResourceID before delegating to its scene-path load method. Detailed evidence and unresolved helper boundaries are documented in `docs/SCENE_STREAMING_ARCHITECTURE_AR.md`.
