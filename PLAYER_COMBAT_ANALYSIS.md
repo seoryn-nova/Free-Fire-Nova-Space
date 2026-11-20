@@ -295,3 +295,52 @@ This confirms that the health and death-count values live in the entity's typed 
 2. Resolve the exact delegate target for PRI variable ID 29, then map all adjacent count variables and callbacks (`OnKillCountChanged`, `OnPlayerAssistCountChanged`, and related handlers).
 3. Trace the health slot writers from gameplay events and the path that packages changed PRI fields for outbound replication.
 4. Continue helper-level analysis of the damage calculator only after the replication direction/authority constraints are documented.
+
+
+## 13. Network receive path for replication updates
+
+A call-graph pass connected the per-entity sync callback to the game's UDP receive machinery. The path below is supported by the ARMv7 call sites and the recovered type declarations.
+
+### Receive-side client
+
+Recovered `GCommon.MatchGameClient` derives from `NetworkClient` and implements `ISessionHanlder`. Its fields include:
+
+- `m_UDPSession` at `+0x10`.
+- `m_RecvMemoryStream` at `+0x18`.
+- `m_BinaryReader` at `+0x1C`.
+- `m_RecvUDPMsgList` at `+0x24`.
+- `m_SessionHandler` at `+0x28`.
+
+`MatchGameClient.HandleRecvPacket()` at `0x19B7308` consumes the receive queue, extracts packet metadata including the 16-bit command field from the packet structure, prepares the receive stream/reader, looks up the matching message handler through the dispatch table, invokes it, and advances/cleans up the queued packet. This establishes that `BinaryReader` callbacks in this client are reached through the UDP packet receive/dispatch path.
+
+### Replication callback and entity lookup
+
+The game-play handler class `COW.GamePlay.}vtmOXQ` holds a `MatchGameClient` reference. Its method:
+
+`TuETvr](BinaryReader reader)` at `0x8CC850–0x8CCAE4`
+
+performs the following operations:
+
+1. Resolves the current `MatchGame` instance and checks the relevant runtime type/interface guards.
+2. Reads a replication entity identifier from the callback/reader state.
+3. Calls `MatchGame.GetRepEntity(uint id)` at `0x102C3D4`.
+4. `GetRepEntity` looks up that identifier in `MatchGame.m_ReplicationEntitis` (field offset `+0x48`), a `Dictionary<uint,ReplicationEntity>`.
+5. When an entity is found and the record passes the handler's checks, it calls `ReplicationEntity.OnSyncReplicationData(BinaryReader)` at `0x1EF0B64`.
+
+That base method forwards the reader to the entity's `PRIDataPool.SyncReplicationData(reader)` and then invokes the initial-PRI callback path if the first-receive flag is pending.
+
+### Global match replication versus per-entity replication
+
+`MatchGame.OnSyncReplicationData(BinaryReader)` at `0x102C474` is a separate path: it forwards the stream into `MatchGame.m_GRIDataPool` (field offset `+0x4C`). This is distinct from the per-entity route above, which first resolves an entity ID through the dictionary and updates that entity's `PRIDataPool`.
+
+### Authority conclusion — still deliberately limited
+
+The evidence proves that health/death slots can be updated from the UDP receive path through the per-entity replication reader. It does **not** prove the server-side write policy, whether a local client-originated `SetData` is transmitted, or whether the server validates/overwrites a client proposal.
+
+One additional clue must not be over-interpreted: `Player` inherits from `AttackableEntity`, which inherits from `COWReplicationEntity`. The base `COWReplicationEntity.IsLocalEntity()` implementation returns `!GameFacade.IsOnlineGame()`. This is an offline/online branch, not a check identifying the authoritative remote server or proving acceptance of client health writes. No server-authority claim is made from this function.
+
+### Follow-up needed to settle authority
+
+1. Find the outbound replication serializer/dirty-slot collector and its caller in the UDP send path.
+2. Establish whether local `SetData<ushort>(0/1)` calls mark fields dirty, trigger immediate sends, or merely update the local pool.
+3. Trace the remote peer/connection role and the server-side validation or authoritative update path. The client library alone may not contain server implementation code; if so, report that limitation rather than infer server behavior.
