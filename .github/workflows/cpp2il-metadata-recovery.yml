@@ -44,6 +44,7 @@ jobs:
             tools/run_il2cppdumper.py
             tools/index_il2cpp_dump.py
             tools/test_index_il2cpp_dump.py
+            tools/GhidraImportIl2CppSymbols.py
             com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
             com.dts.freefireth/assets/bin/Data/globalgamemanagers
             com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
@@ -350,6 +351,7 @@ jobs:
           python tools/index_il2cpp_dump.py \
             --dump-cs "$dump_cs" \
             --output-dir "il2cpp_artifact/symbol-index"
+          cp tools/GhidraImportIl2CppSymbols.py "il2cpp_artifact/symbol-index/"
 
       - name: Collect validation and recovery reports
         if: always()
