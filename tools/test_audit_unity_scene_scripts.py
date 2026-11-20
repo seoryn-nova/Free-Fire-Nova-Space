@@ -36,7 +36,7 @@ class AuditUnitySceneScriptsTests(unittest.TestCase):
             lines.extend([
                 "--- !u!114 &{}".format(index),
                 "MonoBehaviour:",
-                "  m_Script: {fileID: 11500000, guid: {}, type: 3}".format(guid),
+                "  m_Script: {{fileID: 11500000, guid: {}, type: 3}}".format(guid),
             ])
         (self.scenes / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
