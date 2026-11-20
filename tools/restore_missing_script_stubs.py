@@ -104,6 +104,30 @@ def scan_script_references(assets_root: Path) -> Counter:
     return counts
 
 
+def scan_script_reference_locations(assets_root: Path) -> dict[str, dict[str, int]]:
+    """List serialized Unity files that reference each allow-listed script GUID."""
+    locations: dict[str, Counter] = {guid: Counter() for guid in ALLOWLIST}
+    if not assets_root.is_dir():
+        raise FileNotFoundError("Unity Assets directory not found: {}".format(assets_root))
+    for path in assets_root.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in SERIALIZED_EXTENSIONS:
+            continue
+        relative = path.relative_to(assets_root.parent).as_posix()
+        try:
+            with path.open("r", encoding="utf-8", errors="replace") as handle:
+                for line in handle:
+                    for match in SCRIPT_REF_RE.finditer(line):
+                        guid = match.group(1).lower()
+                        if guid in locations:
+                            locations[guid][relative] += 1
+        except OSError as exc:
+            raise OSError("Could not read serialized asset {}: {}".format(path, exc))
+    return {
+        guid: dict(sorted(file_counts.items()))
+        for guid, file_counts in locations.items()
+    }
+
+
 def validate_source_shell(source_project: Path, guid: str) -> tuple[Path, Path, str]:
     relative_script, expected = ALLOWLIST[guid]
     script_path = source_project / relative_script
@@ -146,6 +170,7 @@ def restore_missing_script_stubs(
     source_index = build_script_meta_index(source_assets)
     export_index = build_script_meta_index(export_assets)
     reference_counts = scan_script_references(export_assets)
+    reference_locations = scan_script_reference_locations(export_assets)
 
     plan = []
     for guid, (relative_script, _) in ALLOWLIST.items():
@@ -248,6 +273,7 @@ def restore_missing_script_stubs(
         "script_references_before": {
             guid: reference_counts.get(guid, 0) for guid in ALLOWLIST
         },
+        "script_reference_files_before": reference_locations,
         "script_references_resolved_after": {
             guid: final_counts.get(guid, 0) if guid in final_index else 0
             for guid in ALLOWLIST
