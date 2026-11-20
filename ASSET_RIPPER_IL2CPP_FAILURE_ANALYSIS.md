@@ -120,3 +120,6 @@ A separate workflow has been added and triggered: https://github.com/seoryn-nova
 It repeats the validated input staging, exports to a new directory named `FFNOVA_UNITY_EXPORT`, checks ProjectSettings/Packages/scene output, and runs the scene-script audit. It rejects the export if the known AssetRipper placeholder GUID remains or scenes are unreadable. A downloadable Unity project artifact is uploaded only if these checks pass.
 
 The export uses Script Content Level 2. This restores IL2CPP declarations/serialized types where available, but the method bodies remain stubs; a successful export is not a complete playable game or proof of compile success.
+
+
+The successful full-input import log also lists **2,521 unique level files**, covering every name from `level0` through `level2520` with no missing numeric index. There are six repeated level-name detections in the log (`level4`, `level5`, `level22`, `level34`, `level36`, and `level1692`); these are retained as duplicate detections for later scene/build-settings reconciliation rather than assumed to be unique scene payloads. The export workflow performs the authoritative scene count and GUID audit.
