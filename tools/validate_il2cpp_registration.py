@@ -206,11 +206,14 @@ def sanitize_string_default_value_references(
             raise ValueError("Invalid {} default-value table size: {}.".format(label, table_size))
         if table_offset > len(metadata) or table_offset + table_size > len(metadata):
             raise ValueError("{} default-value table exceeds metadata bounds.".format(label))
+    # Unity metadata 24.1 omits the <=24.0 customAttributeIndex members:
+    # ParameterDefinition and FieldDefinition are therefore 12 bytes each.
+    definition_record_size = 12
     for label, table_offset, table_size in (
         ("parameter definition", parameter_defs_offset, parameter_defs_size),
         ("field definition", field_defs_offset, field_defs_size),
     ):
-        if table_size < 0 or table_size % 16:
+        if table_size < 0 or table_size % definition_record_size:
             raise ValueError("Invalid {} table size: {}.".format(label, table_size))
         if table_offset > len(metadata) or table_offset + table_size > len(metadata):
             raise ValueError("{} table exceeds metadata bounds.".format(label))
@@ -241,20 +244,20 @@ def sanitize_string_default_value_references(
             declared_type_index = None
             string_length = None
             if label == "field":
-                definition_count = field_defs_size // 16
+                definition_count = field_defs_size // definition_record_size
                 definition_offset = field_defs_offset
                 declared_type_member_offset = 4
             else:
-                definition_count = parameter_defs_size // 16
+                definition_count = parameter_defs_size // definition_record_size
                 definition_offset = parameter_defs_offset
-                declared_type_member_offset = 12
+                declared_type_member_offset = 8
             if member_index < 0 or member_index >= definition_count:
                 reason = "member index outside definition table"
             else:
                 declared_type_index = struct.unpack_from(
                     "<i",
                     patched,
-                    definition_offset + member_index * 16 + declared_type_member_offset,
+                    definition_offset + member_index * definition_record_size + declared_type_member_offset,
                 )[0]
                 if declared_type_index < 0 or declared_type_index >= len(type_enum_codes):
                     reason = "declared member type index outside IL2CPP type table"
