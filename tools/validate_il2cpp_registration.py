@@ -704,6 +704,29 @@ def decode_protected_i8_words(data_word: int, bits_word: int) -> Tuple[int, int]
     return decoded_data, decoded_bits
 
 
+def decode_protected_r8_words(data_word: int, bits_word: int) -> Tuple[int, int]:
+    decoded_data = data_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_bits = bits_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_type = (decoded_bits >> 16) & 0xFF
+    decoded_modifiers = (decoded_bits >> 24) & 0x3F
+    if decoded_type != 0x0B:
+        raise ValueError(
+            "Protected Il2CppType did not decode to IL2CPP_TYPE_R8: 0x{:02X}."
+            .format(decoded_type)
+        )
+    if decoded_modifiers != 0:
+        raise ValueError(
+            "Protected Il2CppType R8 decoded with non-zero modifier count: {}."
+            .format(decoded_modifiers)
+        )
+    if decoded_data != 17:
+        raise ValueError(
+            "Protected Il2CppType R8 data word did not decode to 17: {}."
+            .format(decoded_data)
+        )
+    return decoded_data, decoded_bits
+
+
 def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
     if (
         report["generic_method_table_page_xor_invalid_method_indexes"]
@@ -766,6 +789,34 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
                 "decoded_type": "0x{:02X}".format((decoded_bits >> 16) & 0xFF),
             })
 
+    # Fifteen entries classified as ARRAY are also protected numeric types:
+    # XOR decoding both words produces IL2CPP_TYPE_R8 with constant 17.
+    protected_r8_entries = report.get("array_pointer_xor_entries", [])
+    array_stats = report.get("array_data_stats", {})
+    expected_r8_count = array_stats.get("raw_unmapped_xor_mapped", 0)
+    if len(protected_r8_entries) != expected_r8_count:
+        raise ValueError("Protected R8 entry list/count mismatch.")
+    decoded_r8_samples = []
+    for entry in protected_r8_entries:
+        type_offset = int(entry["type_file_offset"], 16)
+        raw_data, raw_bits = struct.unpack_from("<II", patched, type_offset)
+        if ((raw_bits >> 16) & 0xFF) != 0x14:
+            raise ValueError("Protected R8 candidate is not raw type 0x14 as expected.")
+        if raw_data != int(entry["data"], 16) or raw_bits != int(entry["bits"], 16):
+            raise ValueError("Protected R8 candidate changed unexpectedly.")
+        decoded_data, decoded_bits = decode_protected_r8_words(raw_data, raw_bits)
+        struct.pack_into("<II", patched, type_offset, decoded_data, decoded_bits)
+        if len(decoded_r8_samples) < 8:
+            decoded_r8_samples.append({
+                "index": entry["index"],
+                "file_offset": entry["type_file_offset"],
+                "before_data": "0x{:08X}".format(raw_data),
+                "before_bits": "0x{:08X}".format(raw_bits),
+                "after_data": "0x{:08X}".format(decoded_data),
+                "after_bits": "0x{:08X}".format(decoded_bits),
+                "decoded_type": "0x{:02X}".format((decoded_bits >> 16) & 0xFF),
+            })
+
     # Re-scan every metadata type after patching: no invalid enum should remain.
     segments = parse_elf32_segments(bytes(patched))
     types_va = int(report["types_va"], 16)
@@ -785,6 +836,7 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
         raise ValueError("Unpatched IL2CPP type 0x17 remains at indexes: {}".format(residual_invalid))
 
     generic_inst_unmapped_after = []
+    array_unmapped_after = []
     for index, type_pointer in enumerate(type_table):
         type_offset = map_va_to_offset(type_pointer, 8, segments)
         data_word, bits_word = read_u32_array(patched, type_offset, 2)
@@ -801,6 +853,22 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
             .format(generic_inst_unmapped_after)
         )
 
+    for index, type_pointer in enumerate(type_table):
+        type_offset = map_va_to_offset(type_pointer, 8, segments)
+        data_word, bits_word = read_u32_array(patched, type_offset, 2)
+        if ((bits_word >> 16) & 0xFF) == 0x14:
+            try:
+                map_va_to_offset(data_word, 4, segments)
+            except ValueError:
+                array_unmapped_after.append((index, data_word))
+                if len(array_unmapped_after) >= 10:
+                    break
+    if array_unmapped_after:
+        raise ValueError(
+            "Unmapped IL2CPP array pointers remain after protected-type repair: {}"
+            .format(array_unmapped_after)
+        )
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(patched)
     report["il2cpp_type_23_patched_count"] = len(type_entries)
@@ -809,6 +877,9 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     report["il2cpp_type_10_patched_count"] = len(protected_i8_entries)
     report["il2cpp_type_10_decoded_samples"] = decoded_i8_samples
     report["generic_inst_unmapped_pointer_residual_count"] = len(generic_inst_unmapped_after)
+    report["il2cpp_type_11_patched_count"] = len(protected_r8_entries)
+    report["il2cpp_type_11_decoded_samples"] = decoded_r8_samples
+    report["array_unmapped_pointer_residual_count"] = len(array_unmapped_after)
     report["decoded_file_sha256"] = sha256_bytes(bytes(patched))
 
 

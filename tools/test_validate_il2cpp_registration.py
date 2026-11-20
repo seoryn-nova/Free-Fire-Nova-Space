@@ -9,6 +9,7 @@ from validate_il2cpp_registration import (
     decode_alternating_page_xor,
     decode_protected_type_words,
     decode_protected_i8_words,
+    decode_protected_r8_words,
 )
 
 
@@ -63,6 +64,12 @@ class RegistrationValidationTests(unittest.TestCase):
         data, bits = decode_protected_i8_words(0x1F1F1F11, 0x1F151F1F)
         self.assertEqual(data, 14)
         self.assertEqual((bits >> 16) & 0xFF, 0x0A)
+        self.assertEqual((bits >> 24) & 0x3F, 0)
+
+    def test_decodes_protected_r8_constant_17(self):
+        data, bits = decode_protected_r8_words(0x1F1F1F0E, 0x1F141F1F)
+        self.assertEqual(data, 17)
+        self.assertEqual((bits >> 16) & 0xFF, 0x0B)
         self.assertEqual((bits >> 24) & 0x3F, 0)
 
     def test_rejects_wrong_protected_type_decode(self):
