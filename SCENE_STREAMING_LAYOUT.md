@@ -189,3 +189,8 @@ The original 26 AlphaIsland `SceneSplitManager` payloads have now been written b
 - The two validation batches checked all 26 scene files: script GUID, GameObject ID, scene name, color alpha, position, and size matched the manifest for **26/26** components.
 
 No other components in those scenes and no Build Settings scene order entries were changed. These AlphaIsland split components now resolve to their restored C# type; they do not by themselves implement the SceneStreamer runtime algorithm.
+
+
+## Full-project audit result
+
+The read-only workflow now scanned all 2,521 scenes (not only four samples). It found 26,772 script references, of which 26,733 use the AssetRipper placeholder GUID across 2,502 scenes; 33 resolve to the project's current C# .meta GUIDs and 6 use other GUIDs. No scenes were unreadable and no duplicate C# .meta GUIDs were found. The six other GUIDs require engine/plugin classification; they are not automatically failures. Do not replace placeholder GUIDs in bulk. See SCENE_SCRIPT_AUDIT_BASELINE.md and workflow run 44778345664.
