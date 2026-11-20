@@ -927,6 +927,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 1}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0000000deadbeef15deadf00d0000000, type: 2}
+  m_Script: {fileID: 11500000, guid: 96e5eeaf60060183f7f44342092c0efd, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  sceneName: PS_x0_z-1
+  color: {r: 0.563116729259491, g: 0.5490108132362366, b: 0.7573508024215698, a: 1}
+  position: {x: 0, y: 0, z: -100}
+  size: {x: 100, y: 100, z: 100}
