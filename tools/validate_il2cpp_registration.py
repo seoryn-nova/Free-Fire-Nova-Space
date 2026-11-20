@@ -275,6 +275,25 @@ def validate_registration(binary: bytes) -> dict:
         for index in range(min(8, generic_table_count))
     ]
 
+    page_xor_generic_table = decode_alternating_page_xor(
+        binary, generic_method_table_offset, generic_table_count * 3
+    )
+    page_xor_bad_methods = []
+    page_xor_bad_method_pointers = []
+    page_xor_bad_invokers = []
+    for index in range(generic_table_count):
+        generic_method_index, method_index, invoker_index = page_xor_generic_table[index * 3:index * 3 + 3]
+        if generic_method_index >= method_specs_count:
+            page_xor_bad_methods.append((index, generic_method_index))
+        if method_index >= generic_method_pointers_count:
+            page_xor_bad_method_pointers.append((index, method_index))
+        if invoker_index not in (0xFFFFFFFF, 0xE0E0E0E0) and invoker_index >= invoker_pointers_count:
+            page_xor_bad_invokers.append((index, invoker_index))
+    page_xor_samples = [
+        list(page_xor_generic_table[index * 3:index * 3 + 3])
+        for index in range(min(8, generic_table_count))
+    ]
+
     raw_entry_classes = []
     for index in range(generic_table_count):
         raw_triplet = generic_method_table[index * 3:index * 3 + 3]
@@ -395,6 +414,15 @@ def validate_registration(binary: bytes) -> dict:
         "generic_method_table_samples_u32": generic_table_samples,
         "generic_method_table_xor_mask": "0x{:08X}".format(GENERIC_TABLE_XOR_MASK),
         "generic_method_table_decoded_samples_u32": decoded_generic_samples,
+        "generic_method_table_page_xor_mask": "0x{:08X}".format(GENERIC_TABLE_XOR_MASK),
+        "generic_method_table_page_xor_size": 4096,
+        "generic_method_table_page_xor_decoded_samples_u32": page_xor_samples,
+        "generic_method_table_page_xor_invalid_method_indexes": len(page_xor_bad_methods),
+        "generic_method_table_page_xor_invalid_method_pointer_indexes": len(page_xor_bad_method_pointers),
+        "generic_method_table_page_xor_invalid_invoker_indexes": len(page_xor_bad_invokers),
+        "generic_method_table_page_xor_first_bad_methods": page_xor_bad_methods[:20],
+        "generic_method_table_page_xor_first_bad_method_pointers": page_xor_bad_method_pointers[:20],
+        "generic_method_table_page_xor_first_bad_invokers": page_xor_bad_invokers[:20],
         "generic_table_raw_xor_class_counts": class_counts,
         "generic_table_raw_xor_class_transitions": transitions[:100],
         "generic_table_boundary_samples": boundary_samples,
@@ -447,6 +475,36 @@ def validate_registration(binary: bytes) -> dict:
     }
 
 
+def decode_alternating_page_xor(
+    binary: bytes, offset: int, word_count: int, mask: int = GENERIC_TABLE_XOR_MASK,
+    page_size: int = 4096,
+) -> Tuple[int, ...]:
+    values = list(struct.unpack_from("<{}I".format(word_count), binary, offset))
+    first_page = offset // page_size
+    decoded = []
+    for index, value in enumerate(values):
+        file_offset = offset + index * 4
+        relative_page = (file_offset // page_size) - first_page
+        decoded.append(value ^ mask if relative_page % 2 == 0 else value)
+    return tuple(decoded)
+
+
+def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
+    if (
+        report["generic_method_table_page_xor_invalid_method_indexes"]
+        or report["generic_method_table_page_xor_invalid_method_pointer_indexes"]
+        or report["generic_method_table_page_xor_invalid_invoker_indexes"]
+    ):
+        raise ValueError("Alternating-page XOR decoding did not produce valid generic method indexes.")
+    offset = int(report["generic_method_table_file_offset"], 16)
+    count = report["generic_method_table_count"]
+    decoded = decode_alternating_page_xor(binary, offset, count * 3)
+    patched = bytearray(binary)
+    struct.pack_into("<{}I".format(len(decoded)), patched, offset, *decoded)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_bytes(patched)
+
+
 def write_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
     if report["generic_method_table_decoded_invalid_method_indexes"] or report["generic_method_table_decoded_invalid_method_pointer_indexes"]:
         raise ValueError("XOR-decoded generic table still has out-of-range method indexes.")
@@ -471,6 +529,7 @@ def main() -> int:
     parser.add_argument("--metadata", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--decode-generic-table-to", type=Path)
+    parser.add_argument("--decode-page-xor-to", type=Path)
     args = parser.parse_args()
 
     try:
@@ -489,6 +548,10 @@ def main() -> int:
             write_decoded_generic_table(binary, report, args.decode_generic_table_to)
             report["decoded_binary_output"] = str(args.decode_generic_table_to)
             report["decoded_binary_sha256"] = sha256_bytes(args.decode_generic_table_to.read_bytes())
+        if args.decode_page_xor_to:
+            write_page_decoded_generic_table(binary, report, args.decode_page_xor_to)
+            report["page_xor_decoded_binary_output"] = str(args.decode_page_xor_to)
+            report["page_xor_decoded_binary_sha256"] = sha256_bytes(args.decode_page_xor_to.read_bytes())
         report["metadata_bytes"] = len(metadata)
         report["binary_bytes"] = len(binary)
         output = json.dumps(report, indent=2)
