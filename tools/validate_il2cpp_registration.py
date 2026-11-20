@@ -355,6 +355,34 @@ def classify_type_definition_parent_index(
     }
 
 
+def classify_byval_type_reference(
+    byval_type_index: int,
+    type_data_words: List[int],
+    type_enum_codes: List[Optional[int]],
+    type_definition_index: int,
+) -> dict:
+    """Check whether a TypeDefinition byvalTypeIndex resolves to its own class type."""
+    in_range = 0 <= byval_type_index < len(type_enum_codes)
+    if not in_range:
+        return {
+            "in_range": False,
+            "type_code": None,
+            "data_word": None,
+            "data_matches_type_definition": False,
+            "xor_data_matches_type_definition": False,
+        }
+    data_word = type_data_words[byval_type_index]
+    return {
+        "in_range": True,
+        "type_code": type_enum_codes[byval_type_index],
+        "data_word": data_word,
+        "data_matches_type_definition": data_word == type_definition_index,
+        "xor_data_matches_type_definition": (
+            (data_word ^ GENERIC_TABLE_XOR_MASK) == type_definition_index
+        ),
+    }
+
+
 def audit_type_definition_parent_indices(
     metadata: bytes, binary: bytes, registration_report: dict
 ) -> dict:
@@ -385,9 +413,11 @@ def audit_type_definition_parent_indices(
     type_table_offset = map_va_to_offset(types_va, types_count * 4, segments)
     type_pointers = read_u32_array(binary, type_table_offset, types_count)
     type_enum_codes = []
+    type_data_words = []
     for pointer in type_pointers:
         type_offset = map_va_to_offset(pointer, 8, segments)
-        _data_word, bits_word = read_u32_array(binary, type_offset, 2)
+        data_word, bits_word = read_u32_array(binary, type_offset, 2)
+        type_data_words.append(data_word)
         type_enum_codes.append((bits_word >> 16) & 0xFF)
 
     string_offset, string_size = struct.unpack_from("<Ii", metadata, 24)
@@ -419,11 +449,48 @@ def audit_type_definition_parent_indices(
     parent_count = 0
     samples = []
     type_definition_count = type_definitions_size // type_definition_record_size
+    byval_type_code_counts = {}
+    byval_type_out_of_range_count = 0
+    byval_type_primitive_count = 0
+    byval_type_class_like_count = 0
+    byval_data_matches_type_definition_count = 0
+    byval_xor_data_matches_type_definition_count = 0
+    byval_reference_samples = []
 
     for type_index in range(type_definition_count):
         record_offset = type_definitions_offset + type_index * type_definition_record_size
         name_index, namespace_index = struct.unpack_from("<II", metadata, record_offset)
         byval_type_index, parent_index = struct.unpack_from("<ii", metadata, record_offset + 8)
+        byval_result = classify_byval_type_reference(
+            byval_type_index, type_data_words, type_enum_codes, type_index
+        )
+        if not byval_result["in_range"]:
+            byval_type_out_of_range_count += 1
+        else:
+            byval_code = byval_result["type_code"]
+            byval_key = "0x{:02X}".format(byval_code)
+            byval_type_code_counts[byval_key] = byval_type_code_counts.get(byval_key, 0) + 1
+            if byval_code in primitive_codes:
+                byval_type_primitive_count += 1
+            if byval_code in class_like_codes:
+                byval_type_class_like_count += 1
+            if byval_result["data_matches_type_definition"]:
+                byval_data_matches_type_definition_count += 1
+            if byval_result["xor_data_matches_type_definition"]:
+                byval_xor_data_matches_type_definition_count += 1
+            if (
+                byval_code not in class_like_codes
+                or not byval_result["data_matches_type_definition"]
+            ) and len(byval_reference_samples) < 80:
+                byval_reference_samples.append({
+                    "type_definition_index": type_index,
+                    "type_name": metadata_string(name_index),
+                    "byval_type_index": byval_type_index,
+                    "byval_type_code": "0x{:02X}".format(byval_code),
+                    "byval_data_word": "0x{:08X}".format(byval_result["data_word"]),
+                    "data_matches_type_definition": byval_result["data_matches_type_definition"],
+                    "xor_data_matches_type_definition": byval_result["xor_data_matches_type_definition"],
+                })
         if parent_index < 0:
             continue
         parent_count += 1
@@ -461,6 +528,13 @@ def audit_type_definition_parent_indices(
     return {
         "type_definition_record_size": type_definition_record_size,
         "type_definition_count": type_definition_count,
+        "byval_type_code_counts": byval_type_code_counts,
+        "byval_type_out_of_range_count": byval_type_out_of_range_count,
+        "byval_type_primitive_count": byval_type_primitive_count,
+        "byval_type_class_like_count": byval_type_class_like_count,
+        "byval_data_matches_type_definition_count": byval_data_matches_type_definition_count,
+        "byval_xor_data_matches_type_definition_count": byval_xor_data_matches_type_definition_count,
+        "byval_reference_samples": byval_reference_samples,
         "parent_references_scanned": parent_count,
         "raw_parent_class_like_count": raw_class_like_count,
         "raw_parent_primitive_count": raw_primitive_count,
