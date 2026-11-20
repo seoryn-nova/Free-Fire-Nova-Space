@@ -352,6 +352,16 @@ def validate_registration(binary: bytes) -> dict:
     invalid_type_samples = []
     type_23_entries = []
     special_type_entries = []
+    class_value_data_stats = {
+        "count": 0,
+        "raw_in_range": 0,
+        "raw_out_of_range": 0,
+        "xor_in_range": 0,
+        "raw_out_of_range_xor_in_range": 0,
+        "raw_out_of_range_xor_out_of_range": 0,
+    }
+    class_value_index_xor_entries = []
+    class_value_index_bad_samples = []
     unmapped_type_pointer_count = 0
     for index, type_pointer in enumerate(all_type_pointers):
         try:
@@ -368,6 +378,40 @@ def validate_registration(binary: bytes) -> dict:
         datapoint, bits = read_u32_array(binary, type_offset, 2)
         type_code = (bits >> 16) & 0xFF
         type_enum_counts[type_code] = type_enum_counts.get(type_code, 0) + 1
+        if type_code in (0x11, 0x12):
+            class_value_data_stats["count"] += 1
+            xor_index = datapoint ^ GENERIC_TABLE_XOR_MASK
+            raw_valid = datapoint < TYPE_DEFINITION_COUNT
+            xor_valid = xor_index < TYPE_DEFINITION_COUNT
+            if raw_valid:
+                class_value_data_stats["raw_in_range"] += 1
+            else:
+                class_value_data_stats["raw_out_of_range"] += 1
+            if xor_valid:
+                class_value_data_stats["xor_in_range"] += 1
+            if not raw_valid and xor_valid:
+                class_value_data_stats["raw_out_of_range_xor_in_range"] += 1
+                class_value_index_xor_entries.append({
+                    "index": index,
+                    "type_code": "0x{:02X}".format(type_code),
+                    "type_pointer": "0x{:08X}".format(type_pointer),
+                    "type_file_offset": "0x{:08X}".format(type_offset),
+                    "data": "0x{:08X}".format(datapoint),
+                    "bits": "0x{:08X}".format(bits),
+                    "xor_data": "0x{:08X}".format(xor_index),
+                })
+            elif not raw_valid and not xor_valid:
+                class_value_data_stats["raw_out_of_range_xor_out_of_range"] += 1
+                if len(class_value_index_bad_samples) < 80:
+                    class_value_index_bad_samples.append({
+                        "index": index,
+                        "type_code": "0x{:02X}".format(type_code),
+                        "type_pointer": "0x{:08X}".format(type_pointer),
+                        "type_file_offset": "0x{:08X}".format(type_offset),
+                        "data": "0x{:08X}".format(datapoint),
+                        "bits": "0x{:08X}".format(bits),
+                        "xor_data": "0x{:08X}".format(xor_index),
+                    })
         if type_code in (0x1A, 0x1B):
             special_type_entries.append({
                 "index": index,
@@ -621,6 +665,9 @@ def validate_registration(binary: bytes) -> dict:
         "il2cpp_type_23_count": type_enum_counts.get(23, 0),
         "il2cpp_type_23_entries": type_23_entries,
         "il2cpp_special_type_entries": special_type_entries,
+        "class_value_data_stats": class_value_data_stats,
+        "class_value_index_xor_entries": class_value_index_xor_entries,
+        "class_value_index_bad_samples": class_value_index_bad_samples,
         "il2cpp_special_type_counts": {
             "0x{:02X}".format(code): sum(1 for item in special_type_entries if item["bits"] and ((int(item["bits"], 16) >> 16) & 0xFF) == code)
             for code in (0x1A, 0x1B)
