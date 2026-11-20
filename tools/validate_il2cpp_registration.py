@@ -673,7 +673,6 @@ def audit_protected_type_definition_references(
     decoded_code_counts = {}
     protected_byval_candidate_count = 0
     protected_duplicate_candidate_count = 0
-    protected_candidate_unmatched_anchor_count = 0
     for table_index, (pointer, file_offset, data_word, bits_word) in enumerate(type_records):
         target_definition_index = data_word ^ GENERIC_TABLE_XOR_MASK
         expected_code = semantic_codes.get(target_definition_index)
