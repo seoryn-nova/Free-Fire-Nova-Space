@@ -135,7 +135,32 @@ def is_executable_va(address: int, segments: Iterable[Segment]) -> bool:
     return False
 
 
-def validate_registration(binary: bytes) -> dict:
+def read_generic_parameter_count(metadata: bytes) -> int:
+    """Read the v24.1 global-metadata generic-parameter table length."""
+    if len(metadata) < 112:
+        raise ValueError("Metadata header is truncated before genericParametersSize.")
+    sanity, version = struct.unpack_from("<Ii", metadata, 0)
+    if sanity != 0xFAB11BAF or version != 24:
+        raise ValueError(
+            "Expected Unity metadata v24.x header, found sanity 0x{:08X}, version {}."
+            .format(sanity, version)
+        )
+    # v24.1 Il2CppGlobalMetadataHeader: genericParametersSize is the second
+    # 32-bit field in the pair beginning at byte offset 104.
+    generic_parameters_size = struct.unpack_from("<i", metadata, 108)[0]
+    generic_parameter_struct_size = 16  # Il2CppGenericParameter in v24.1.
+    if generic_parameters_size < 0 or generic_parameters_size % generic_parameter_struct_size:
+        raise ValueError(
+            "Invalid genericParametersSize in metadata header: {}."
+            .format(generic_parameters_size)
+        )
+    count = generic_parameters_size // generic_parameter_struct_size
+    if count <= 0 or count > 0x100000:
+        raise ValueError("Implausible generic-parameter count: {}.".format(count))
+    return count
+
+
+def validate_registration(binary: bytes, generic_parameter_count: Optional[int] = None) -> dict:
     segments = parse_elf32_segments(binary)
 
     code_offset = map_va_to_offset(
@@ -364,6 +389,16 @@ def validate_registration(binary: bytes) -> dict:
     }
     class_value_index_xor_entries = []
     class_value_index_bad_samples = []
+    generic_parameter_data_stats = {
+        "count": 0,
+        "raw_in_range": 0,
+        "raw_out_of_range": 0,
+        "xor_in_range": 0,
+        "raw_out_of_range_xor_in_range": 0,
+        "raw_out_of_range_xor_out_of_range": 0,
+    }
+    generic_parameter_index_xor_entries = []
+    generic_parameter_index_samples = []
     unmapped_type_pointer_count = 0
     for index, type_pointer in enumerate(all_type_pointers):
         try:
@@ -414,6 +449,39 @@ def validate_registration(binary: bytes) -> dict:
                         "bits": "0x{:08X}".format(bits),
                         "xor_data": "0x{:08X}".format(xor_index),
                     })
+        if type_code in (0x13, 0x1E) and generic_parameter_count is not None:
+            generic_parameter_data_stats["count"] += 1
+            xor_index = datapoint ^ GENERIC_TABLE_XOR_MASK
+            raw_valid = datapoint < generic_parameter_count
+            xor_valid = xor_index < generic_parameter_count
+            if raw_valid:
+                generic_parameter_data_stats["raw_in_range"] += 1
+            else:
+                generic_parameter_data_stats["raw_out_of_range"] += 1
+            if xor_valid:
+                generic_parameter_data_stats["xor_in_range"] += 1
+            if not raw_valid and xor_valid:
+                generic_parameter_data_stats["raw_out_of_range_xor_in_range"] += 1
+                generic_parameter_index_xor_entries.append({
+                    "index": index,
+                    "type_code": "0x{:02X}".format(type_code),
+                    "type_pointer": "0x{:08X}".format(type_pointer),
+                    "type_file_offset": "0x{:08X}".format(type_offset),
+                    "data": "0x{:08X}".format(datapoint),
+                    "bits": "0x{:08X}".format(bits),
+                    "xor_data": "0x{:08X}".format(xor_index),
+                })
+            elif not raw_valid and not xor_valid:
+                generic_parameter_data_stats["raw_out_of_range_xor_out_of_range"] += 1
+            if len(generic_parameter_index_samples) < 80:
+                generic_parameter_index_samples.append({
+                    "index": index,
+                    "type_code": "0x{:02X}".format(type_code),
+                    "data": "0x{:08X}".format(datapoint),
+                    "xor_data": "0x{:08X}".format(xor_index),
+                    "raw_in_range": raw_valid,
+                    "xor_in_range": xor_valid,
+                })
         if type_code in (0x1A, 0x1B):
             special_type_entries.append({
                 "index": index,
@@ -661,6 +729,10 @@ def validate_registration(binary: bytes) -> dict:
         "generic_inst_pointer_table": summarize_pointers(generic_inst_pointers),
         "generic_inst_struct_samples": generic_inst_structs,
         "types_count": types_count,
+        "metadata_generic_parameter_count": generic_parameter_count,
+        "generic_parameter_data_stats": generic_parameter_data_stats,
+        "generic_parameter_index_xor_entries": generic_parameter_index_xor_entries,
+        "generic_parameter_index_samples": generic_parameter_index_samples,
         "il2cpp_type_enum_counts": {
             "0x{:02X}".format(key): value for key, value in sorted(type_enum_counts.items())
         },
@@ -1144,7 +1216,8 @@ def main() -> int:
         if metadata_hash != EXPECTED_METADATA_SHA256:
             raise ValueError("global-metadata.dat SHA-256 does not match the analyzed build.")
 
-        report = validate_registration(binary)
+        generic_parameter_count = read_generic_parameter_count(metadata)
+        report = validate_registration(binary, generic_parameter_count)
         report["metadata_sha256"] = metadata_hash
         if args.decode_generic_table_to:
             write_decoded_generic_table(binary, report, args.decode_generic_table_to)

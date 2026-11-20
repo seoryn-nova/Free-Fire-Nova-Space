@@ -12,6 +12,7 @@ from validate_il2cpp_registration import (
     decode_protected_r8_words,
     decode_protected_small_integer_words,
     decode_protected_class_value_index,
+    read_generic_parameter_count,
 )
 
 
@@ -107,6 +108,19 @@ class RegistrationValidationTests(unittest.TestCase):
     def test_rejects_unprotected_class_value_index(self):
         with self.assertRaisesRegex(ValueError, "already in range"):
             decode_protected_class_value_index(27, 0x1F111F1F)
+
+    def test_reads_v24_generic_parameter_count_from_metadata_header(self):
+        metadata = bytearray(112)
+        struct.pack_into("<Ii", metadata, 0, 0xFAB11BAF, 24)
+        struct.pack_into("<Ii", metadata, 104, 0x2000, 16 * 123)
+        self.assertEqual(read_generic_parameter_count(bytes(metadata)), 123)
+
+    def test_rejects_invalid_generic_parameter_header_size(self):
+        metadata = bytearray(112)
+        struct.pack_into("<Ii", metadata, 0, 0xFAB11BAF, 24)
+        struct.pack_into("<Ii", metadata, 104, 0x2000, 17)
+        with self.assertRaisesRegex(ValueError, "Invalid genericParametersSize"):
+            read_generic_parameter_count(bytes(metadata))
 
     def test_rejects_wrong_protected_type_decode(self):
         with self.assertRaisesRegex(ValueError, "did not decode"):
