@@ -63,8 +63,8 @@ jobs:
         with:
           name: free-fire-1.62.2-recovered-unity-project-final
           run-id: 44809966355
-          github-token: \${{ secrets.GITHUB_TOKEN }}
-          repository: \${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
           path: project-download
       - name: Restore only the three verified empty script shells in the temporary export
         run: |
