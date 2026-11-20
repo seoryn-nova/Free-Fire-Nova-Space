@@ -127,7 +127,7 @@ The replication authority investigation now distinguishes local writes from tran
 Movement/weapon analysis has been added in sections 17–18 of `PLAYER_COMBAT_ANALYSIS.md`. The `Player.UpdateKinematics` method is confirmed as a vehicle-aware locomotion state dispatcher (controller values 0–12, separate helper RVAs, chair/catapult/parachute paths); `IsGrounded` is component-backed; `IsMoving` requires controller state 6 plus non-zero movement. `UpdateAiming` checks weapon/autofire state, vehicle-passenger firing restrictions, camera/aim origin, target geometry and friend filtering. `StartFiring` has a guarded local event ID `0x42`; `ReloadWeapon` dispatches event `0x150`; swap routines check local status, cooldown, falling/catapult state and item/weapon resolution.
 
 
-Build readiness assessment added in `BUILD_READINESS.md`. Inspection of the ILSpy artifact confirms it is a DummyDll-derived C# stub project (8,713 C# files; sample Player gameplay methods are empty/default-returning; project targets net40 and has external Unity/DummyDll references). It cannot be used to compile the original game. The next critical step is validating the separate Unity/AssetRipper output for ProjectSettings, Packages, scenes, prefabs, and Android plugins. Admin-panel scope remains deferred and is restricted to a private backend owned by the project.
+Build readiness assessment added in `BUILD_READINESS.md`. The ILSpy artifact is a DummyDll-derived reference/stub project and cannot supply original gameplay method bodies. A later repository-wide tree audit corrected the initial root-only assumption: the actual Unity project is already present under `FF NOVA SPACE/` with ProjectSettings, Packages, Assets, and Library. The current export still contains dummy gameplay scripts and placeholder MonoBehaviour script GUIDs; the next critical step is a fresh AssetRipper re-import using the committed APK/OBB staging utility. Admin-panel scope remains deferred and restricted to a private backend owned by the project.
 
 
 ## Unity project and scene-streaming recovery update (2026-11-20)
@@ -139,3 +139,16 @@ Field/type declarations have been restored on this branch for `SceneCollection`,
 A more important scene blocker was found: four representative exported scenes (`level1`, `level4`, `level22`, `level36`) use the same AssetRipper placeholder `m_Script` GUID for every parsed MonoBehaviour reference, and the original serialized component fields are absent. None of those references points to the restored script GUIDs. Do not mass-replace the GUID: the original component-to-script mapping and field values must be recovered by a fresh AssetRipper re-import of the already committed APK/OBB inputs.
 
 See `SCENE_STREAMING_LAYOUT.md` for the exact fields, script GUIDs, sample reference counts, and re-import procedure. `BUILD_READINESS.md` now reflects the corrected project location and the actual blockers. No Unity editor compilation or Android APK build has been executed in this analysis environment.
+
+
+## Confirmed Unity project tree audit (2026-11-20)
+
+- Unity project root: `FF NOVA SPACE/`; editor version: `2018.4.11f1`.
+- `Packages/manifest.json`, `ProjectSettings/`, `Assets/`, and `Library/` are present.
+- `EditorBuildSettings.asset` contains 2,521 enabled scene entries, build indexes 0–2520, and 2,521 unique non-zero GUIDs. The companion `AuxiliaryFiles/scene_order_mapping.csv` has 2,521 contiguous rows and 2,521 unique exported scene paths/blob SHAs.
+- APK/OBB inputs are present at `bin/Data` and `com.dts.freefireth/assets/bin/Data`; `AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md` and `tools/prepare_assetripper_input.py` define the safe staging procedure.
+- The current Unity project is not ready for a playable Android build: representative gameplay scripts are AssetRipper dummy classes, four representative scenes contain placeholder `m_Script` GUIDs on every parsed MonoBehaviour reference, and original serialized component fields are absent.
+- The Android player settings do not yet specify a usable application identifier, bundle code, min/target SDK, target architecture, or scripting backend. These must be configured for a separate owner-controlled test build after scene/script restoration.
+- No Unity Editor compile or Android APK build has been run in this environment. This status is distinct from the successful IL2CPP recovery/decompilation CI jobs.
+
+See `BUILD_READINESS.md`, `SCENE_STREAMING_LAYOUT.md`, and `AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md`. The correct next operation is to stage the existing APK/OBB Data, re-import into AssetRipper using a separate output directory, and validate restored MonoScript references before merging any re-export into `FF NOVA SPACE/`.
