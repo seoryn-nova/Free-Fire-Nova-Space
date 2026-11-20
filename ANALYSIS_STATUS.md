@@ -213,3 +213,8 @@ The second Unity export workflow (44787168844) successfully exported assets and 
 ## Local Unity build handoff
 
 A Windows-side guide has been added at `UNITY_LOCAL_BUILD_TEST.md`. It targets Unity 2018.4.11f1 and covers the validated project artifact, first import, scene build-order check, Android smoke build, and the exact diagnostics to send back if compilation fails. It explicitly distinguishes project/asset export validation from a completed playable game; Level2 still does not restore original IL2CPP gameplay method bodies.
+
+
+## DummyDll override comparison result
+
+The controlled custom AssetRipper experiment completed in GitHub Actions run 44789350477. It injected both `Assembly-CSharp` and `Assembly-CSharp-firstpass` from the verified Il2CppDumper artifact and ran the full export. The results were unchanged against the standard export baseline: 44 invalid Script IDs, 13 layout mismatches, and 44 MonoBehaviour structure warnings. The unresolved types and layout-failure classes are unchanged. The experiment therefore does not improve recovered component coverage. No original project or APK/OBB source was edited by this experiment. 
