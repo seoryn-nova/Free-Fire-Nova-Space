@@ -384,6 +384,50 @@ def validate_registration(binary: bytes) -> dict:
                     "byref": (bits >> 30) & 1,
                     "pinned": (bits >> 31) & 1,
                 })
+    generic_inst_data_stats = {
+        "count": 0,
+        "mapped_4": 0,
+        "mapped_8": 0,
+        "mapped_16": 0,
+        "xor_mapped_4": 0,
+        "xor_mapped_8": 0,
+        "xor_mapped_16": 0,
+    }
+    generic_inst_data_samples = []
+    for index, type_pointer in enumerate(all_type_pointers):
+        type_offset = map_va_to_offset(type_pointer, 8, segments)
+        datapoint, bits = read_u32_array(binary, type_offset, 2)
+        if ((bits >> 16) & 0xFF) != 0x15:
+            continue
+        generic_inst_data_stats["count"] += 1
+        entry = {
+            "index": index,
+            "type_pointer": "0x{:08X}".format(type_pointer),
+            "data": "0x{:08X}".format(datapoint),
+            "bits": "0x{:08X}".format(bits),
+            "xor_data": "0x{:08X}".format(datapoint ^ GENERIC_TABLE_XOR_MASK),
+        }
+        for size in (4, 8, 16):
+            try:
+                map_va_to_offset(datapoint, size, segments)
+                generic_inst_data_stats["mapped_{}".format(size)] += 1
+            except ValueError:
+                pass
+            try:
+                map_va_to_offset(datapoint ^ GENERIC_TABLE_XOR_MASK, size, segments)
+                generic_inst_data_stats["xor_mapped_{}".format(size)] += 1
+            except ValueError:
+                pass
+        if len(generic_inst_data_samples) < 80:
+            if not any(
+                generic_inst_data_stats["mapped_{}".format(size)] > 0
+                for size in (4, 8, 16)
+            ) or not any(
+                generic_inst_data_stats["xor_mapped_{}".format(size)] > 0
+                for size in (4, 8, 16)
+            ):
+                generic_inst_data_samples.append(entry)
+
     field_offsets_offset = map_va_to_offset(field_offsets_va, field_offsets_count * 4, segments)
     field_offsets_pointers = read_u32_array(binary, field_offsets_offset, min(field_offsets_count, 16))
     metadata_usages_offset = map_va_to_offset(metadata_usages_va, metadata_usages_count * 4, segments)
@@ -493,6 +537,8 @@ def validate_registration(binary: bytes) -> dict:
         "il2cpp_type_23_samples": invalid_type_samples,
         "types_va": "0x{:08X}".format(types_va),
         "type_pointer_table": summarize_pointers(type_pointers),
+        "generic_inst_data_stats": generic_inst_data_stats,
+        "generic_inst_data_unmapped_samples": generic_inst_data_samples,
         "field_offsets_count": field_offsets_count,
         "field_offsets_va": "0x{:08X}".format(field_offsets_va),
         "field_offsets_pointer_table": summarize_pointers(field_offsets_pointers),
