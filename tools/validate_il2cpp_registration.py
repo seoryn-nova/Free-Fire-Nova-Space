@@ -407,7 +407,8 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
     }
     generic_parameter_index_xor_entries = []
     generic_parameter_index_samples = []
-    type_pointer_set = set(all_type_pointers)
+    type_pointer_index = {pointer: index for index, pointer in enumerate(all_type_pointers)}
+    type_pointer_set = set(type_pointer_index)
     szarray_element_pointer_stats = {
         "count": 0,
         "raw_mapped": 0,
@@ -492,9 +493,9 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
                     "data": "0x{:08X}".format(datapoint),
                     "bits": "0x{:08X}".format(bits),
                     "xor_data": "0x{:08X}".format(datapoint ^ GENERIC_TABLE_XOR_MASK),
-                    "element_type_index": all_type_pointers.index(
+                    "element_type_index": type_pointer_index[
                         datapoint ^ GENERIC_TABLE_XOR_MASK
-                    ),
+                    ],
                 })
             elif not raw_mapped and not xor_mapped:
                 szarray_element_pointer_stats["raw_unmapped_xor_unmapped"] += 1
