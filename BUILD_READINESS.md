@@ -241,3 +241,31 @@ The AssetRipper export diagnostics also retain 44 invalid Script ID warnings and
 The repository now has a **scene-identity-restored Unity export**, not a completed playable build. No Unity Editor compilation, Android Gradle build, APK installation, or device smoke test has yet succeeded. Script method bodies from IL2CPP remain dummy/incomplete in the recovered C# output. The next release gate is to resolve the 39 script identities and the serialized-layout/decompilation failures, then run Unity 2018.4.11f1 compilation and an isolated Android smoke build using UNITY_LOCAL_BUILD_TEST.md.
 
 All changes remain on analysis/player-combat-2026-11-20; main was not modified.
+
+
+## 14. Latest verified script-identity restoration
+
+**Verification workflow:** https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44812774462  
+**Machine-readable restore report:** artifact `free-fire-1.62.2-script-shell-restore-report` (ID `14668317276`)  
+**Input project artifact:** `free-fire-1.62.2-recovered-unity-project-final` (ID `14664344886`)
+
+The guarded restore job downloaded the final export into a temporary workspace, copied only the three exact source-matched empty script shells and their corresponding `.meta` files, and completed successfully. It verified these whole-project reference counts:
+
+| Script identity | References | Serialized files |
+|---|---:|---|
+| `DrawCircle` | 35 | 34 scene references across 9 scenes + 1 prefab reference |
+| `COW.SceneHelper` | 4 | 2 scenes |
+| `DrawRectangle` | 1 | 1 scene |
+
+The extra `DrawCircle` reference is in `Assets/Resources/ingame/levelobject/training/Training_Zeppelin.prefab`. This explains why the scene-only audit reports 39 unresolved references (34 + 4 + 1), whereas the broader serialized-asset restore tool counts 40.
+
+The post-copy report confirms all 40 allow-listed references resolve to the copied script identities. The unit-test job and the final-export verification job both passed. The copied C# files are empty AssetRipper shells: **they preserve Unity script identity only and do not restore gameplay behavior**.
+
+### Current remaining blockers
+
+- The final scene audit has **zero** known AssetRipper placeholder GUID references, 0 unreadable scenes, and 0 duplicate script GUID diagnostics.
+- The export log still records 44 invalid Script ID warnings and 13 serialized MonoBehaviour layout mismatches: `COW.Graphics.SceneGraphics` (8), `COW.FrontEndClickEffect` (4), and `COW.InGameClickEffect` (1). These are distinct from the 40 allow-listed shell references and remain unresolved.
+- Original IL2CPP gameplay method bodies are not present as reconstructed C# code.
+- No Unity Editor compile, Android Gradle build, APK installation, or device test has yet been verified.
+
+**Next release gate:** open the final export with Unity `2018.4.11f1`, record the first compile/import errors and `Editor.log`, then repair only failures backed by exact compiler or serialized-layout evidence. Do not reorder the 2,521 scenes or globally rewrite GUIDs.
