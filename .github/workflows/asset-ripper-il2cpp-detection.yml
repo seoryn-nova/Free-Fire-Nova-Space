@@ -25,37 +25,24 @@ jobs:
           sparse-checkout-cone-mode: false
           path: source
 
-      - name: Check out pinned AssetRipper CLI source
-        uses: actions/checkout@v4
-        with:
-          repository: nowl-it/AssetRipperCLI
-          ref: 036098ab525a3f9f693dc101edeb21faad4d32d8
-          path: AssetRipperCLI
-
-      - name: Set up .NET 9
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 9.0.x
-
-      - name: Install native build dependencies
+      - name: Download checksum-pinned AssetRipper CLI release
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang zlib1g-dev
-
-      - name: Build pinned AssetRipper CLI
-        working-directory: AssetRipperCLI
-        run: |
-          dotnet publish Source/AssetRipper.GUI.Free/AssetRipper.GUI.Free.csproj \
-            -c Release -r linux-x64 --self-contained true -p:PublishAot=false -o ./publish
-          echo "Published AssetRipper executable:"
-          find ./publish -maxdepth 1 -type f -printf '%f %m %s bytes\n'
+          mkdir -p AssetRipperCLI/publish
+          curl --fail --location --retry 3 --connect-timeout 30 \
+            https://github.com/nowl-it/AssetRipperCLI/releases/download/v1.0.1/AssetRipper_linux_x64.zip \
+            -o AssetRipperCLI/AssetRipper_linux_x64.zip
+          echo "b48292e40948ce2634e9187d4724fb4f45c01fa6f4fea2a5f4775aa611def17b  AssetRipperCLI/AssetRipper_linux_x64.zip" \
+            | sha256sum --check
+          unzip -q AssetRipperCLI/AssetRipper_linux_x64.zip -d AssetRipperCLI/publish
+          echo "Pinned AssetRipper CLI release files:"
+          find AssetRipperCLI/publish -maxdepth 2 -type f -printf '%p %m %s bytes\n' | head -n 40
 
       - name: Load APK Android root and verify IL2CPP detection
         run: |
           set -o pipefail
-          APP="$(find AssetRipperCLI/publish -maxdepth 1 -type f -executable ! -name '*.so' | head -n 1)"
+          APP="$(find AssetRipperCLI/publish -type f -executable ! -name '*.so' | sort | head -n 1)"
           if [ -z "$APP" ]; then
-            echo "Could not locate the published AssetRipper executable"
+            echo "Could not locate the released AssetRipper executable"
             exit 1
           fi
           echo "Running: $APP"
