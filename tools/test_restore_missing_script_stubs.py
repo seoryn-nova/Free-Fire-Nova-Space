@@ -52,7 +52,7 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         self.helper_guid = "4e1c2e531ee3bd710cb2a15b4ae8bc8d"
         self.rectangle_guid = "72b9f00c674b23367b6f7b59a204afa0"
 
-        (self.export / "Scenes" / "level1.unity").write_text(
+        (self.export_assets / "Scenes" / "level1.unity").write_text(
             "%%YAML 1.1\n"
             "--- !u!114 &100\n"
             "MonoBehaviour:\n"
@@ -63,7 +63,7 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
             % (self.circle_guid, self.helper_guid),
             encoding="utf-8",
         )
-        (self.export / "Scenes" / "level2.prefab").write_text(
+        (self.export_assets / "Scenes" / "level2.prefab").write_text(
             "MonoBehaviour:\n"
             "  m_Script: {fileID: 11500000, guid: %s, type: 3}\n"
             % self.rectangle_guid,
