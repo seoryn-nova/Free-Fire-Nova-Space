@@ -161,7 +161,7 @@ jobs:
                   if "Method threw an exception while analyzing" in section:
                       failed_isil_methods += 1
                       continue
-                  instructions = [line for line in section.splitlines() if line.startswith("\\t") and line.strip()]
+                  instructions = [line for line in section.splitlines() if line.startswith(chr(9)) and line.strip()]
                   if instructions:
                       recovered_isil_methods += 1
                       isil_instructions += len(instructions)
