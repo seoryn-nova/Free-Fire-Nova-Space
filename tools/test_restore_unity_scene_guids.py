@@ -108,7 +108,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         self.assertEqual(plan["remapped_scene_guids"], 2)
         self.assertGreaterEqual(plan["guid_reference_occurrences"], 6)
         self.assertEqual(
-            (self.export / self.original_paths[0]).with_name("Launcher.unity.meta").read_text(encoding="utf-8").split("guid: ")[1][:32],
+            (self.export / self.original_paths[0]).with_name("LauncherEntry.unity.meta").read_text(encoding="utf-8").split("guid: ")[1][:32],
             self.export_guids[0],
         )
 
@@ -171,6 +171,17 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         value = settings.read_text(encoding="utf-8")
         settings.write_text(value.replace(self.source_guids[0], "e" * 32, 1), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "does not match source scene .meta"):
+            self.plan()
+
+
+    def test_rejects_export_build_settings_path_mismatch(self):
+        settings = self.export / "ProjectSettings/EditorBuildSettings.asset"
+        value = settings.read_text(encoding="utf-8")
+        settings.write_text(
+            value.replace(self.original_paths[1], "Assets/Scenes/level1.unity", 1),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "Fresh export build-settings path mismatch"):
             self.plan()
 
     def test_reserialized_scene_bytes_require_explicit_opt_in(self):
