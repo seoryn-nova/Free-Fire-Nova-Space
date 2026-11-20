@@ -81,6 +81,23 @@ def has_class_declaration(text: str, class_name: str) -> bool:
     return bool(pattern.search(text))
 
 
+def validate_fieldless_stub(cs_text: str, class_name: str) -> None:
+    stripped = re.sub(r"/\*.*?\*/|//[^\n]*", "", cs_text, flags=re.S)
+    stripped = re.sub(r"(?m)^\s*using\s+[\w.]+\s*;\s*$", "", stripped)
+    stripped = re.sub(r"(?m)^\s*namespace\s+[\w.]+\s*", "", stripped)
+    class_header = re.compile(
+        r"(?m)^\s*(?:public|internal|private|protected)?\s*class\s+"
+        + re.escape(class_name)
+        + r"\s*:\s*MonoBehaviour\s*"
+    )
+    stripped, replacements = class_header.subn("", stripped, count=1)
+    if replacements != 1 or re.sub(r"[{}\s]", "", stripped):
+        raise ValueError(
+            "Source {} is not a fieldless identity stub; refusing to copy behavior or fields."
+            .format(class_name)
+        )
+
+
 def validate_source(spec: dict, source_cs: Path, source_meta: Path) -> tuple[bytes, bytes]:
     if not source_cs.is_file() or source_cs.is_symlink():
         raise FileNotFoundError("Required source C# file is missing or unsafe: {}".format(source_cs))
@@ -106,6 +123,7 @@ def validate_source(spec: dict, source_cs: Path, source_meta: Path) -> tuple[byt
             "Source {} is not the previously inspected AssetRipper stub; refusing to substitute."
             .format(source_cs)
         )
+    validate_fieldless_stub(cs_text, spec["class_name"])
     return cs_bytes, source_meta.read_bytes()
 
 
@@ -152,7 +170,7 @@ def build_plan(source_project: Path, export_project: Path) -> list[ScriptPlan]:
                 .format(spec["class_name"], target_cs)
             )
 
-        for existing_meta in (export_project / "Assets").rglob("*.cs.meta"):
+        for existing_meta in (export_project / "Assets").rglob("*.meta"):
             if existing_meta.is_symlink() or not existing_meta.is_file():
                 continue
             if meta_guid(existing_meta) == spec["guid"]:
