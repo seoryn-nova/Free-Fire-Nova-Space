@@ -164,7 +164,7 @@ jobs:
               "archive": archive_path.name if files else None,
               "archive_bytes": archive_path.stat().st_size if files else 0,
           }
-          (artifact / "cpp2il-manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          (artifact / "cpp2il-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(manifest, indent=2))
           PY
 
