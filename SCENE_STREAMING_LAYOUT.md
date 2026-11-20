@@ -160,3 +160,18 @@ The existing `EditorBuildSettings.asset` already contains 2,521 enabled scenes w
 - A successful Unity compile or Android APK build.
 
 These items require further AssetRipper recovery and/or native reverse engineering. The restored files are a field/type compatibility layer only.
+
+
+## Automated placeholder check after re-import
+
+The read-only scanner `tools/audit_unity_scene_scripts.py` was added to count script references across the complete scene folder and resolve them against the project's `.cs.meta` GUID index. It separates the known AssetRipper placeholder GUID from other unknown references (which can belong to Unity or external plugins).
+
+Run after exporting a fresh AssetRipper output and copying only validated results into a test project:
+
+```powershell
+py tools\audit_unity_scene_scripts.py
+py -m unittest discover -s tools -p "test_audit_unity_scene_scripts.py" -v
+py tools\audit_unity_scene_scripts.py --fail-on-placeholder
+```
+
+Do not use this audit as a substitute for inspecting the restored MonoBehaviour field payloads or the original SceneCollection/SceneSplit objects. It only verifies the scene-to-script GUID layer.
