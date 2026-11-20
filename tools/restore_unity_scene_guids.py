@@ -258,7 +258,7 @@ def build_plan(
             if not allow_reserialized_scenes:
                 raise ValueError(
                     "Scene content hash mismatch at build index {} ({}):\n  expected: {}\n  actual:   {}"
-                    .format(index, relative, expected_hash, actual_hash)
+                    .format(index, target_relative.as_posix(), expected_hash, actual_hash)
                 )
             if len(hash_mismatches) < 10:
                 hash_mismatches.append({
@@ -283,11 +283,11 @@ def build_plan(
 
         previous = seen_original.get(original_guid)
         if previous is not None:
-            raise ValueError("Duplicate original scene GUID {} at {} and {}.".format(original_guid, previous, relative))
+            raise ValueError("Duplicate original scene GUID {} at {} and {}.".format(original_guid, previous, target_relative.as_posix()))
         seen_original[original_guid] = target_relative.as_posix()
         previous_export = seen_export.get(exported_guid)
         if previous_export is not None:
-            raise ValueError("Duplicate AssetRipper scene GUID {} at {} and {}.".format(exported_guid, previous_export, relative))
+            raise ValueError("Duplicate AssetRipper scene GUID {} at {} and {}.".format(exported_guid, previous_export, target_relative.as_posix()))
         seen_export[exported_guid] = target_relative.as_posix()
 
         records.append(SceneRecord(
