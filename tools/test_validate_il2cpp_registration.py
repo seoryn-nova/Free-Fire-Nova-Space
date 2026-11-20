@@ -7,6 +7,8 @@ from validate_il2cpp_registration import (
     parse_elf32_segments,
     validate_registration,
     decode_alternating_page_xor,
+    decode_alternating_page_xor_phase,
+    summarize_method_spec_records,
     decode_protected_type_words,
     decode_protected_i8_words,
     decode_protected_r8_words,
@@ -35,6 +37,43 @@ class RegistrationValidationTests(unittest.TestCase):
     def test_rejects_unmapped_virtual_address(self):
         with self.assertRaisesRegex(ValueError, "not mapped"):
             map_va_to_offset(0x3000, 4, [Segment(0, 0x1000, 0x100, 0x100, 5)])
+
+    def test_decodes_alternating_page_xor_when_first_page_is_plain(self):
+        offset = 0x1000
+        words = [index % 1000 for index in range(1026)]
+        binary = bytearray(offset + 0x2000)
+        for index, value in enumerate(words):
+            file_offset = offset + index * 4
+            relative_page = (file_offset // 4096) - (offset // 4096)
+            stored = value ^ 0x1F1F1F1F if relative_page % 2 == 1 else value
+            struct.pack_into("<I", binary, file_offset, stored)
+
+        decoded = decode_alternating_page_xor_phase(
+            bytes(binary), offset, len(words), xor_page_parity=1
+        )
+
+        self.assertEqual(decoded, tuple(words))
+
+    def test_rejects_invalid_alternating_page_xor_phase(self):
+        with self.assertRaisesRegex(ValueError, "must be 0 or 1"):
+            decode_alternating_page_xor_phase(bytes(16), 0, 1, xor_page_parity=2)
+
+    def test_summarizes_method_spec_validity_by_record(self):
+        words = (
+            12, 0xFFFFFFFF, 2,
+            99, 1, 1,
+            5, 5, 0xFFFFFFFF,
+        )
+
+        summary = summarize_method_spec_records(
+            words, generic_inst_count=3, method_definition_count=20
+        )
+
+        self.assertEqual(summary["record_count"], 3)
+        self.assertEqual(summary["valid_record_count"], 2)
+        self.assertEqual(summary["invalid_method_definition_count"], 1)
+        self.assertEqual(summary["invalid_class_index_count"], 1)
+        self.assertEqual(summary["invalid_instantiation_index_count"], 0)
 
     def test_parses_elf32_arm_load_segment(self):
         data = bytearray(0x400)
