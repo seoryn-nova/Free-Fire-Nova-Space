@@ -217,8 +217,8 @@ def build_plan(
     records: List[SceneRecord] = []
     seen_original: Dict[str, str] = {}
     seen_export: Dict[str, str] = {}
-    seen_export_settings: Dict[str, str] = {}
     hash_mismatches = []
+    export_setting_guid_mismatches = 0
 
     for index, row in enumerate(rows):
         source_enabled, source_setting_path, source_setting_guid = source_settings[index]
@@ -277,15 +277,12 @@ def build_plan(
                 .format(index, source_relative)
             )
         exported_guid = read_single_guid(target_meta)
-        if export_setting_guid == ZERO_GUID:
-            raise ValueError("Fresh export build-settings contains a zero GUID at index {}.".format(index))
-        previous_setting = seen_export_settings.get(export_setting_guid)
-        if previous_setting is not None:
-            raise ValueError(
-                "Duplicate fresh export build-settings GUID {} at {} and {}."
-                .format(export_setting_guid, previous_setting, target_relative.as_posix())
-            )
-        seen_export_settings[export_setting_guid] = target_relative.as_posix()
+        if export_setting_guid != exported_guid:
+            # The path and build index identify the scene. The build-settings
+            # GUID is normalized per entry after all other asset references
+            # are remapped, so a stale GUID owned by another asset is never
+            # globally rewritten.
+            export_setting_guid_mismatches += 1
 
         previous = seen_original.get(original_guid)
         if previous is not None:
@@ -315,23 +312,16 @@ def build_plan(
     }
     for record in records:
         scene_path = record.relative_path.as_posix()
-        for candidate in {record.old_guid, record.export_build_setting_guid}:
-            if candidate == record.original_guid:
-                continue
-            prior_scene = old_guid_to_scene.get(candidate)
-            if prior_scene is not None and prior_scene != scene_path:
-                raise ValueError(
-                    "A fresh export GUID is assigned to multiple build scenes: {} ({} and {})."
-                    .format(candidate, prior_scene, scene_path)
-                )
-            prior_target = old_to_new.get(candidate)
-            if prior_target is not None and prior_target != record.original_guid:
-                raise ValueError(
-                    "Ambiguous fresh export GUID remap: {} maps to both {} and {}."
-                    .format(candidate, prior_target, record.original_guid)
-                )
-            old_guid_to_scene[candidate] = scene_path
-            old_to_new[candidate] = record.original_guid
+        if record.old_guid == record.original_guid:
+            continue
+        prior_scene = old_guid_to_scene.get(record.old_guid)
+        if prior_scene is not None and prior_scene != scene_path:
+            raise ValueError(
+                "A fresh export scene GUID is assigned to multiple build scenes: {} ({} and {})."
+                .format(record.old_guid, prior_scene, scene_path)
+            )
+        old_guid_to_scene[record.old_guid] = scene_path
+        old_to_new[record.old_guid] = record.original_guid
 
     # An original GUID may already exist in the exported project only when it
     # belongs to the corresponding scene. Otherwise remapping would collide.
@@ -350,13 +340,12 @@ def build_plan(
                     "Original scene GUID collision: {} is already assigned to {} (scene {})."
                     .format(record.original_guid, existing_path, record.relative_path)
                 )
-        for candidate in {record.old_guid, record.export_build_setting_guid}:
-            for existing_path in meta_index.get(candidate, []):
-                if existing_path.resolve() != record.target_meta.resolve():
-                    raise ValueError(
-                        "Fresh export scene/build-settings GUID is also assigned to an unrelated asset: {} ({})."
-                        .format(candidate, existing_path)
-                    )
+        for existing_path in meta_index.get(record.old_guid, []):
+            if existing_path.resolve() != record.target_meta.resolve():
+                raise ValueError(
+                    "Fresh export scene GUID is also assigned to an unrelated asset: {} ({})."
+                    .format(record.old_guid, existing_path)
+                )
 
     # Refuse cross-scene cycles: old scene GUIDs must not also be desired
     # canonical GUIDs for a different scene.
@@ -416,6 +405,8 @@ def build_plan(
         "sidecar_files_to_replace": sidecar_replacements,
         "hash_mismatch_count": len(hash_mismatches),
         "hash_mismatch_examples": hash_mismatches,
+        "export_build_settings_guid_mismatches": export_setting_guid_mismatches,
+        "export_build_settings_path": export_project / "ProjectSettings" / "EditorBuildSettings.asset",
     }
 
 
@@ -441,9 +432,35 @@ def apply_plan(plan: dict) -> dict:
             rewritten_files += 1
             rewritten_occurrences += file_count
 
-    # Restore the original scene importer sidecars after all references have
-    # been rewritten. This ensures the canonical GUID is on the actual asset.
-    for record in plan["records"]:
+    # Normalize only the GUID field in each build-settings entry by its
+    # already-validated build index and scene path. Do not globally remap a
+    # stale build-settings GUID: it may still belong to an unrelated asset.
+    settings_path = plan["export_build_settings_path"]
+    settings_text = settings_path.read_text(encoding="utf-8")
+    settings_entries = list(BUILD_ENTRY_RE.finditer(settings_text))
+    records = plan["records"]
+    if len(settings_entries) != len(records):
+        raise IOError(
+            "Exported EditorBuildSettings changed after preflight: {} entries for {} scenes."
+            .format(len(settings_entries), len(records))
+        )
+    settings_edits = []
+    for index, (entry, record) in enumerate(zip(settings_entries, records)):
+        if entry.group("enabled") != "1" or entry.group("path").strip() != record.relative_path.as_posix():
+            raise IOError(
+                "Exported EditorBuildSettings path/order changed after preflight at index {}."
+                .format(index)
+            )
+        if entry.group("guid").lower() != record.original_guid:
+            settings_edits.append((entry.start("guid"), entry.end("guid"), record.original_guid))
+    for start, end, value in sorted(settings_edits, key=lambda item: item[0], reverse=True):
+        settings_text = settings_text[:start] + value + settings_text[end:]
+    if settings_edits:
+        atomic_write(settings_path, settings_text.encode("utf-8"))
+
+    # Restore original scene importer sidecars after serialized references and
+    # build settings have been normalized.
+    for record in records:
         atomic_write(record.target_meta, record.source_meta.read_bytes())
 
     # Re-scan exported Unity text assets to make sure no old mapped GUID remains.
@@ -501,6 +518,7 @@ def main() -> int:
             "scene_count", "remapped_scene_guids", "already_canonical_scene_guids",
             "text_files_scanned", "files_rewritten", "guid_reference_occurrences",
             "sidecar_files_to_replace", "hash_mismatch_count",
+            "export_build_settings_guid_mismatches",
         ):
             print("{}: {:,}".format(key.replace("_", " ").title(), plan[key]))
         if plan["hash_mismatch_examples"]:
@@ -508,7 +526,8 @@ def main() -> int:
             for item in plan["hash_mismatch_examples"]:
                 print("  index {build_index}: {scene} expected={expected_sha} actual={actual_sha}".format(**item))
         if not args.apply:
-            print("Dry-run only. No files were changed.")
+            print("Export build-settings GUIDs to normalize: {:,}".format(plan["export_build_settings_guid_mismatches"]))
+        print("Dry-run only. No files were changed.")
             return 0
 
         result = apply_plan(plan)
