@@ -7,6 +7,9 @@ from validate_il2cpp_registration import (
     parse_elf32_segments,
     validate_registration,
     decode_alternating_page_xor,
+    decode_absolute_alternating_page_xor,
+    read_metadata_method_definition_count,
+    audit_method_spec_page_xor,
     decode_protected_type_words,
     decode_protected_i8_words,
     decode_protected_r8_words,
@@ -65,6 +68,61 @@ class RegistrationValidationTests(unittest.TestCase):
         decoded = decode_alternating_page_xor(bytes(data), offset, 4)
         self.assertEqual(list(decoded), original)
 
+
+    def test_decodes_absolute_alternating_pages_when_starting_on_odd_page(self):
+        data = bytearray(0x3000)
+        offset = 0x1FF8
+        original = [89, 0xFFFFFFFF, 32, 0xFFFFFFFF]
+        struct.pack_into(
+            "<4I",
+            data,
+            offset,
+            original[0],
+            original[1],
+            original[2] ^ 0x1F1F1F1F,
+            original[3] ^ 0x1F1F1F1F,
+        )
+        decoded = decode_absolute_alternating_page_xor(bytes(data), offset, 4)
+        self.assertEqual(list(decoded), original)
+
+    def test_reads_v241_method_definition_count(self):
+        metadata = bytearray(56 + 52 * 3)
+        struct.pack_into("<Ii", metadata, 0, 0xFAB11BAF, 24)
+        struct.pack_into("<Ii", metadata, 0x30, 56, 52 * 3)
+        self.assertEqual(read_metadata_method_definition_count(bytes(metadata)), 3)
+
+    def test_rejects_invalid_v241_method_definition_table_size(self):
+        metadata = bytearray(56 + 53)
+        struct.pack_into("<Ii", metadata, 0, 0xFAB11BAF, 24)
+        struct.pack_into("<Ii", metadata, 0x30, 56, 53)
+        with self.assertRaisesRegex(ValueError, "not divisible by 52"):
+            read_metadata_method_definition_count(bytes(metadata))
+
+    def test_audits_absolute_page_xor_method_specs(self):
+        data = bytearray(0x3000)
+        offset = 0x1FF8
+        # Three 12-byte MethodSpecs; the first record crosses from an odd
+        # clear page to an even XOR-protected page.
+        values = [
+            0, 0xFFFFFFFF, 0xFFFFFFFF,
+            1, 2, 3,
+            4, 0xFFFFFFFF, 0xFFFFFFFF,
+        ]
+        raw = []
+        for i, value in enumerate(values):
+            file_offset = offset + i * 4
+            raw.append(
+                value ^ 0x1F1F1F1F
+                if (file_offset // 4096) % 2 == 0
+                else value
+            )
+        struct.pack_into("<9I", data, offset, *raw)
+        result = audit_method_spec_page_xor(
+            bytes(data), offset, 3, method_definition_count=10, generic_inst_count=5
+        )
+        self.assertEqual(result["invalid_method_definition_count"], 0)
+        self.assertEqual(result["invalid_class_index_count"], 0)
+        self.assertEqual(result["invalid_method_inst_index_count"], 0)
 
     def test_decodes_protected_type_23_as_i4(self):
         raw_data = 0x1F1F1F1A
