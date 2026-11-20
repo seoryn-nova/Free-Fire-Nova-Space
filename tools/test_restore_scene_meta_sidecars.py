@@ -94,6 +94,10 @@ class RestoreSceneMetaSidecarsTests(unittest.TestCase):
             "fileFormatVersion: 2\nguid: {}\n".format(self.guids[0]),
             encoding="utf-8",
         )
+        settings = self.source / "ProjectSettings" / "EditorBuildSettings.asset"
+        settings_text = settings.read_text(encoding="utf-8")
+        settings_text = settings_text.replace(self.guids[1], self.guids[0], 1)
+        settings.write_text(settings_text, encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Duplicate original scene GUID"):
             create_sidecars(self.export, self.source, self.mapping)
 
