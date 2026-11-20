@@ -151,6 +151,137 @@ def resolve_szarray_index_candidate(data_word: int, type_pointers: list) -> Tupl
     return None, None
 
 
+def read_il2cpp_type_enum_codes(binary: bytes, report: dict) -> List[Optional[int]]:
+    """Read the raw IL2CPP type enum for each MetadataRegistration.types entry."""
+    segments = parse_elf32_segments(binary)
+    types_va = int(report["types_va"], 16)
+    types_count = int(report["types_count"])
+    table_offset = map_va_to_offset(types_va, types_count * 4, segments)
+    type_pointers = read_u32_array(binary, table_offset, types_count)
+    type_codes: List[Optional[int]] = []
+    for pointer in type_pointers:
+        try:
+            type_offset = map_va_to_offset(pointer, 8, segments)
+        except ValueError:
+            type_codes.append(None)
+            continue
+        _data_word, bits_word = read_u32_array(binary, type_offset, 2)
+        type_codes.append((bits_word >> 16) & 0xFF)
+    return type_codes
+
+
+def sanitize_string_default_value_references(
+    metadata: bytes, type_enum_codes: List[Optional[int]]
+) -> Tuple[bytes, dict]:
+    """Disable only malformed string default-value records in a metadata copy.
+
+    IL2CPP v24.x stores parameter defaults at header offsets 56/60, field
+    defaults at 64/68, and their shared payload at 72/76. Each default record
+    is 12 bytes: member index, type index, and signed data index. Il2CppDumper
+    v6.7.46 reads string defaults as a signed length followed by UTF-8 bytes.
+    A negative length (or an invalid string payload reference) throws before
+    DummyDll generation. Setting only that record's dataIndex to -1 preserves
+    the member definition, field type, metadata tables, and all other defaults.
+    """
+    if len(metadata) < 80:
+        raise ValueError("Metadata is too short to contain the v24.x header.")
+    sanity, version = struct.unpack_from("<Ii", metadata, 0)
+    if sanity != 0xFAB11BAF or version != 24:
+        raise ValueError(
+            "Expected the pinned v24.x metadata header, found sanity 0x{:08X}, version {}."
+            .format(sanity, version)
+        )
+
+    parameter_offset, parameter_size = struct.unpack_from("<Ii", metadata, 56)
+    field_offset, field_size = struct.unpack_from("<Ii", metadata, 64)
+    data_offset, data_size = struct.unpack_from("<Ii", metadata, 72)
+    tables = (
+        ("parameter", parameter_offset, parameter_size),
+        ("field", field_offset, field_size),
+    )
+    for label, table_offset, table_size in tables:
+        if table_size < 0 or table_size % 12:
+            raise ValueError("Invalid {} default-value table size: {}.".format(label, table_size))
+        if table_offset > len(metadata) or table_offset + table_size > len(metadata):
+            raise ValueError("{} default-value table exceeds metadata bounds.".format(label))
+    if data_size < 0 or data_offset > len(metadata) or data_offset + data_size > len(metadata):
+        raise ValueError("Default-value data blob exceeds metadata bounds.")
+
+    patched = bytearray(metadata)
+    summary = {
+        "string_type_code": "0x0E",
+        "parameter_records_scanned": parameter_size // 12,
+        "field_records_scanned": field_size // 12,
+        "parameter_defaults_disabled": 0,
+        "field_defaults_disabled": 0,
+        "samples": [],
+    }
+
+    for label, table_offset, table_size in tables:
+        record_count = table_size // 12
+        for record_index in range(record_count):
+            record_offset = table_offset + record_index * 12
+            member_index, type_index, data_index = struct.unpack_from("<iii", patched, record_offset)
+            if data_index == -1:
+                continue
+
+            reason = None
+            type_code = None
+            string_length = None
+            if data_index < 0:
+                reason = "invalid negative data index"
+            elif type_index < 0 or type_index >= len(type_enum_codes):
+                reason = "type index outside IL2CPP type table"
+            else:
+                type_code = type_enum_codes[type_index]
+                if type_code is None:
+                    reason = "type pointer is not mapped"
+                elif type_code == 0x0E:
+                    if data_index + 4 > data_size:
+                        reason = "string length word outside default-value data blob"
+                    else:
+                        string_length = struct.unpack_from(
+                            "<i", patched, data_offset + data_index
+                        )[0]
+                        if string_length < 0:
+                            reason = "negative string length"
+                        else:
+                            available = data_size - data_index - 4
+                            requested = string_length * 4
+                            raw_string = bytes(
+                                patched[
+                                    data_offset + data_index + 4:
+                                    data_offset + data_index + 4 + min(requested, available)
+                                ]
+                            )
+                            decoded_string = raw_string.decode("utf-8", errors="replace")
+                            utf16_units = len(decoded_string.encode("utf-16-le")) // 2
+                            if utf16_units < string_length:
+                                reason = "truncated UTF-8 string payload"
+
+            if reason is None:
+                continue
+
+            struct.pack_into("<i", patched, record_offset + 8, -1)
+            summary[label + "_defaults_disabled"] += 1
+            if len(summary["samples"]) < 40:
+                summary["samples"].append({
+                    "record_kind": label,
+                    "record_index": record_index,
+                    "member_index": member_index,
+                    "type_index": type_index,
+                    "type_code": None if type_code is None else "0x{:02X}".format(type_code),
+                    "data_index": data_index,
+                    "string_length": string_length,
+                    "reason": reason,
+                })
+
+    summary["total_defaults_disabled"] = (
+        summary["parameter_defaults_disabled"] + summary["field_defaults_disabled"]
+    )
+    return bytes(patched), summary
+
+
 def read_generic_parameter_count(metadata: bytes) -> int:
     """Read the v24.1 global-metadata generic-parameter table length."""
     if len(metadata) < 112:
@@ -1514,6 +1645,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--decode-generic-table-to", type=Path)
     parser.add_argument("--decode-page-xor-to", type=Path)
+    parser.add_argument("--sanitize-string-defaults-to", type=Path)
     args = parser.parse_args()
 
     try:
@@ -1537,6 +1669,16 @@ def main() -> int:
             write_page_decoded_generic_table(binary, report, args.decode_page_xor_to)
             report["page_xor_decoded_binary_output"] = str(args.decode_page_xor_to)
             report["page_xor_decoded_binary_sha256"] = sha256_bytes(args.decode_page_xor_to.read_bytes())
+        if args.sanitize_string_defaults_to:
+            type_enum_codes = read_il2cpp_type_enum_codes(binary, report)
+            sanitized_metadata, default_summary = sanitize_string_default_value_references(
+                metadata, type_enum_codes
+            )
+            args.sanitize_string_defaults_to.parent.mkdir(parents=True, exist_ok=True)
+            args.sanitize_string_defaults_to.write_bytes(sanitized_metadata)
+            report["string_default_value_sanitization"] = default_summary
+            report["sanitized_metadata_output"] = str(args.sanitize_string_defaults_to)
+            report["sanitized_metadata_sha256"] = sha256_bytes(sanitized_metadata)
         report["metadata_bytes"] = len(metadata)
         report["binary_bytes"] = len(binary)
         output = json.dumps(report, indent=2)
