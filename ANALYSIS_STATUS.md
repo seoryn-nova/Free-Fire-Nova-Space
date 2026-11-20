@@ -231,3 +231,14 @@ The remaining 39 unresolved script references belong to three GUIDs: DrawCircle 
 The export log retains 44 invalid Script ID warnings, 13 MonoBehaviour layout errors (SceneGraphics 8, FrontEndClickEffect 4, InGameClickEffect 1), and four decompiler error entries for Spine/Unity/MeshGeneratorBuffers.cs and COW/GamePlay/hrVfLa-.cs. The scene GUID restoration does not repair those layout or decompilation errors.
 
 No Unity Editor compile, Android APK build, APK installation, or device smoke test has yet passed. This is a scene-identity-restored Unity export, not a playable APK. The next gate is to resolve the three remaining script GUID identities and serialized layouts, then compile with Unity 2018.4.11f1 and run an isolated Android smoke build using UNITY_LOCAL_BUILD_TEST.md.
+
+
+## Guarded restoration of the three remaining scene script identities (2026-11-20)
+
+A separate, allow-listed restoration utility was added at `tools/restore_missing_script_stubs.py`. It copies only the original DrawCircle, COW.SceneHelper, and DrawRectangle C# shells and their matching source `.meta` files into a separate recovered-export folder. Before copying, it checks the exact source GUID and verifies that each source file is still only an empty AssetRipper shell. It refuses duplicate GUIDs, conflicting destinations, non-empty source implementations, or source/export directory overlap. Dry-run is the default; the workflow explicitly opts into applying the copy to a temporary downloaded export. It does not modify scene YAML or the checked-out source Unity project, and it does not restore gameplay method bodies.
+
+Seven unit tests now pass in GitHub Actions run 44812786703, covering dry-run behavior, exact GUID/path handling, copy/idempotency, refusal to overwrite, metadata mismatch, non-empty source scripts, and source/export isolation. The separate scene-reference audit also passes in run 44812786560.
+
+The earlier scene-only report counted 39 references: DrawCircle 34, COW.SceneHelper 4, DrawRectangle 1. A broader scan of serialized Unity assets found 40 references: DrawCircle 35, COW.SceneHelper 4, DrawRectangle 1. The additional DrawCircle reference is outside the scene-only set; the current workflow report records the exact serialized file path. The final-export restoration/validation is being run against artifact 14664344886 in GitHub Actions run 44812774462. This run must pass its count and post-copy GUID checks before this is considered validated on the final export.
+
+This is a script-binding compatibility repair only. All three copied scripts are intentionally empty AssetRipper shells; original behavior is not recovered. No Unity Editor compile, Android APK build, APK install, device smoke test, or playable game flow has been established by this change.
