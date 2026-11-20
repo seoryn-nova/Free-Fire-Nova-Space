@@ -104,3 +104,6 @@ The second analysis pass also traced conditional damage modifiers in `woZmHkA.Af
 
 
 Further tracing resolved two damage helpers: `0x2917944` is a floating-point max operation, making the damage-reduction factor `max(0, 1-rate)`; the FS-mode weapon-type lookup veneer at `0x138A9F4` resolves to generic dictionary lookup code at `0x328ED0C`, consistent with `Dictionary<uint,float>.TryGetValue`. The caller applies `1 + matchedRate` when a key is found.
+
+
+A deeper pass identified the `PlayerAttributes` scale-map architecture: `Damage=1` and `DamageReduce=3` are distinct maps stored in `Dictionary<int,dlaSAEu>`. Each map stores named factors in `Dictionary<string,float>` and recomputes an aggregate multiplier by multiplying all entries; values are clamped to a minimum of zero. Also corrected the interpretation of `GetDamageReductionRate()`: it aliases the `InVehicleDamageReductionRate` field at offset `+0x60`, and is used on a guarded Player path. See sections 9–10 in `PLAYER_COMBAT_ANALYSIS.md`.
