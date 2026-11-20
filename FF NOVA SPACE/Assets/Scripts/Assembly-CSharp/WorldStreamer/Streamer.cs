@@ -84,6 +84,7 @@ namespace WorldStreamer
         private static Dictionary<int, global::ABSceneMeshRef> kXz_005DJOK;
         private static List<string> LvrB_007FVy;
         private static AssetBundle _005B_005Bm_0082_0082Dv;
+        private GameObject OTcZXKX;
         private static List<int> _005EDNmTCH;
         private static List<int> _005DYKwhq_007B;
         private static bool Yf_005BvIFf;
