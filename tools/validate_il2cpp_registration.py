@@ -567,6 +567,177 @@ def audit_type_definition_parent_indices(
     }
 
 
+def classify_typedef_type_record(
+    type_definition_index: int, data_word: int, bits_word: int
+) -> dict:
+    """Classify a TypeDefinition.byvalTypeIndex record as direct or XOR-protected."""
+    raw_type_code = (bits_word >> 16) & 0xFF
+    decoded_bits_word = bits_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_type_code = (decoded_bits_word >> 16) & 0xFF
+    if data_word == type_definition_index:
+        return {
+            "mode": "direct",
+            "semantic_type_code": raw_type_code,
+            "data_word": data_word,
+            "bits_word": bits_word,
+        }
+    if (data_word ^ GENERIC_TABLE_XOR_MASK) == type_definition_index:
+        return {
+            "mode": "protected",
+            "semantic_type_code": decoded_type_code,
+            "data_word": data_word,
+            "bits_word": bits_word,
+            "decoded_data_word": data_word ^ GENERIC_TABLE_XOR_MASK,
+            "decoded_bits_word": decoded_bits_word,
+        }
+    return {
+        "mode": "unmatched",
+        "semantic_type_code": None,
+        "data_word": data_word,
+        "bits_word": bits_word,
+    }
+
+
+def build_type_definition_semantic_map(
+    type_definition_records: List[Tuple[int, int, int]],
+) -> dict:
+    """Build the proven TypeDefinition-index -> semantic IL2CPP enum map."""
+    semantic_codes = {}
+    byval_type_indexes = {}
+    protected_byval_type_indexes = set()
+    modes = {"direct": 0, "protected": 0, "unmatched": 0}
+    for type_definition_index, byval_type_index, data_word, bits_word in type_definition_records:
+        classified = classify_typedef_type_record(
+            type_definition_index, data_word, bits_word
+        )
+        modes[classified["mode"]] += 1
+        if classified["mode"] == "unmatched":
+            continue
+        semantic_code = classified["semantic_type_code"]
+        if semantic_code is None or semantic_code == 0 or semantic_code > 0x1F:
+            modes["unmatched"] += 1
+            modes[classified["mode"]] -= 1
+            continue
+        semantic_codes[type_definition_index] = semantic_code
+        byval_type_indexes.setdefault(type_definition_index, set()).add(byval_type_index)
+        if classified["mode"] == "protected":
+            protected_byval_type_indexes.add(byval_type_index)
+    return {
+        "semantic_codes": semantic_codes,
+        "byval_type_indexes": byval_type_indexes,
+        "protected_byval_type_indexes": protected_byval_type_indexes,
+        "mode_counts": modes,
+    }
+
+
+def audit_protected_type_definition_references(
+    metadata: bytes, binary: bytes, registration_report: dict
+) -> dict:
+    """Find every native Il2CppType record that points to a verified TypeDefinition under XOR."""
+    type_definitions_offset, type_definitions_size = struct.unpack_from(
+        "<Ii", metadata, 160
+    )
+    record_size = 100
+    if type_definitions_size < 0 or type_definitions_size % record_size:
+        raise ValueError("Invalid v24.1 TypeDefinition table size.")
+    type_definition_count = type_definitions_size // record_size
+
+    types_count = int(registration_report["types_count"])
+    types_va = int(registration_report["types_va"], 16)
+    segments = parse_elf32_segments(binary)
+    type_table_offset = map_va_to_offset(types_va, types_count * 4, segments)
+    type_pointers = read_u32_array(binary, type_table_offset, types_count)
+    type_records = []
+    for pointer in type_pointers:
+        type_offset = map_va_to_offset(pointer, 8, segments)
+        data_word, bits_word = read_u32_array(binary, type_offset, 2)
+        type_records.append((pointer, type_offset, data_word, bits_word))
+
+    type_definition_records = []
+    for index in range(type_definition_count):
+        record_offset = type_definitions_offset + index * record_size
+        byval_type_index = struct.unpack_from("<i", metadata, record_offset + 8)[0]
+        if byval_type_index < 0 or byval_type_index >= types_count:
+            type_definition_records.append((index, byval_type_index, 0xFFFFFFFF, 0))
+            continue
+        _, _, data_word, bits_word = type_records[byval_type_index]
+        type_definition_records.append(
+            (index, byval_type_index, data_word, bits_word)
+        )
+
+    semantic_map = build_type_definition_semantic_map(type_definition_records)
+    semantic_codes = semantic_map["semantic_codes"]
+    protected_byval_indexes = semantic_map["protected_byval_type_indexes"]
+
+    candidates = []
+    decoded_code_counts = {}
+    protected_byval_candidate_count = 0
+    protected_duplicate_candidate_count = 0
+    for table_index, (pointer, file_offset, data_word, bits_word) in enumerate(type_records):
+        target_definition_index = data_word ^ GENERIC_TABLE_XOR_MASK
+        expected_code = semantic_codes.get(target_definition_index)
+        if expected_code is None:
+            continue
+        decoded_bits_word = bits_word ^ GENERIC_TABLE_XOR_MASK
+        decoded_code = (decoded_bits_word >> 16) & 0xFF
+        if decoded_code != expected_code:
+            continue
+        is_byval_record = table_index in protected_byval_indexes
+        if is_byval_record:
+            protected_byval_candidate_count += 1
+        else:
+            protected_duplicate_candidate_count += 1
+        key = "0x{:02X}".format(decoded_code)
+        decoded_code_counts[key] = decoded_code_counts.get(key, 0) + 1
+        matching_byval_indexes = sorted(
+            semantic_map["byval_type_indexes"].get(target_definition_index, set())
+        )
+        candidates.append({
+            "type_table_index": table_index,
+            "type_pointer": "0x{:08X}".format(pointer),
+            "type_file_offset": "0x{:08X}".format(file_offset),
+            "raw_data": "0x{:08X}".format(data_word),
+            "raw_bits": "0x{:08X}".format(bits_word),
+            "decoded_data": "0x{:08X}".format(target_definition_index),
+            "decoded_bits": "0x{:08X}".format(decoded_bits_word),
+            "decoded_type_code": "0x{:02X}".format(decoded_code),
+            "target_type_definition_index": target_definition_index,
+            "matching_byval_type_indexes": matching_byval_indexes,
+            "is_protected_byval_record": is_byval_record,
+        })
+
+    overlap_sets = {}
+    report_groups = {
+        "class_value": registration_report.get("class_value_index_xor_entries", []),
+        "generic_parameter": registration_report.get("generic_parameter_index_xor_entries", []),
+        "generic_inst": registration_report.get("generic_inst_pointer_xor_entries", []),
+        "array": registration_report.get("array_pointer_xor_entries", []),
+        "szarray": registration_report.get("szarray_element_index_candidates", []),
+        "special": registration_report.get("il2cpp_special_type_entries", []),
+        "type_23": registration_report.get("il2cpp_type_23_entries", []),
+    }
+    candidate_offsets = {entry["type_file_offset"] for entry in candidates}
+    for name, entries in report_groups.items():
+        overlap_sets[name] = sum(
+            1 for entry in entries
+            if entry.get("type_file_offset") in candidate_offsets
+        )
+
+    return {
+        "type_definition_count": type_definition_count,
+        "type_table_count": types_count,
+        "type_definition_anchor_modes": semantic_map["mode_counts"],
+        "semantic_type_definition_count": len(semantic_codes),
+        "protected_byval_anchor_count": len(protected_byval_indexes),
+        "protected_type_reference_candidate_count": len(candidates),
+        "protected_byval_candidate_count": protected_byval_candidate_count,
+        "protected_duplicate_candidate_count": protected_duplicate_candidate_count,
+        "decoded_type_code_counts": decoded_code_counts,
+        "overlap_with_existing_decoders": overlap_sets,
+        "candidates": candidates,
+    }
+
+
 def read_generic_parameter_count(metadata: bytes) -> int:
     """Read the v24.1 global-metadata generic-parameter table length."""
     if len(metadata) < 112:
@@ -1946,6 +2117,9 @@ def main() -> int:
         generic_parameter_count = read_generic_parameter_count(metadata)
         report = validate_registration(binary, generic_parameter_count)
         report["type_definition_parent_audit"] = audit_type_definition_parent_indices(
+            metadata, binary, report
+        )
+        report["protected_type_definition_reference_audit"] = audit_protected_type_definition_references(
             metadata, binary, report
         )
         report["metadata_sha256"] = metadata_hash
