@@ -744,6 +744,31 @@ def decode_protected_r8_words(data_word: int, bits_word: int) -> Tuple[int, int]
     return decoded_data, decoded_bits
 
 
+def decode_protected_small_integer_words(
+    data_word: int, bits_word: int, expected_type: int, expected_value: int
+) -> Tuple[int, int]:
+    decoded_data = data_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_bits = bits_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_type = (decoded_bits >> 16) & 0xFF
+    decoded_modifiers = (decoded_bits >> 24) & 0x3F
+    if decoded_type != expected_type:
+        raise ValueError(
+            "Protected Il2CppType decoded to 0x{:02X}, expected 0x{:02X}."
+            .format(decoded_type, expected_type)
+        )
+    if decoded_modifiers != 0:
+        raise ValueError(
+            "Protected Il2CppType 0x{:02X} has non-zero modifier count {}."
+            .format(expected_type, decoded_modifiers)
+        )
+    if decoded_data != expected_value:
+        raise ValueError(
+            "Protected Il2CppType 0x{:02X} data decoded to {}, expected {}."
+            .format(expected_type, decoded_data, expected_value)
+        )
+    return decoded_data, decoded_bits
+
+
 def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
     if (
         report["generic_method_table_page_xor_invalid_method_indexes"]
@@ -834,6 +859,52 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
                 "decoded_type": "0x{:02X}".format((decoded_bits >> 16) & 0xFF),
             })
 
+    # The remaining uncommon raw type codes are protected integer records:
+    # 0x1A -> U1(18), and 0x1B -> I1(19), including valid byref/attribute bits.
+    special_entries = report.get("il2cpp_special_type_entries", [])
+    special_expected = {
+        0x1A: (0x05, 18),
+        0x1B: (0x04, 19),
+    }
+    special_counts = {0x1A: 0, 0x1B: 0}
+    decoded_special_samples = []
+    for entry in special_entries:
+        type_offset = int(entry["type_file_offset"], 16)
+        raw_data, raw_bits = struct.unpack_from("<II", patched, type_offset)
+        raw_type = (raw_bits >> 16) & 0xFF
+        if raw_type not in special_expected:
+            raise ValueError("Unexpected raw type code in protected integer group: 0x{:02X}.".format(raw_type))
+        if raw_data != int(entry["data"], 16) or raw_bits != int(entry["bits"], 16):
+            raise ValueError("Protected integer type record changed unexpectedly.")
+        expected_type, expected_value = special_expected[raw_type]
+        decoded_data, decoded_bits = decode_protected_small_integer_words(
+            raw_data, raw_bits, expected_type, expected_value
+        )
+        struct.pack_into("<II", patched, type_offset, decoded_data, decoded_bits)
+        special_counts[raw_type] += 1
+        if len(decoded_special_samples) < 12:
+            decoded_special_samples.append({
+                "index": entry["index"],
+                "raw_type": "0x{:02X}".format(raw_type),
+                "decoded_type": "0x{:02X}".format(expected_type),
+                "before_data": "0x{:08X}".format(raw_data),
+                "before_bits": "0x{:08X}".format(raw_bits),
+                "after_data": "0x{:08X}".format(decoded_data),
+                "after_bits": "0x{:08X}".format(decoded_bits),
+                "byref": (decoded_bits >> 30) & 1,
+                "attrs": decoded_bits & 0xFFFF,
+            })
+
+    reported_special_counts = {
+        int(key, 16): value
+        for key, value in report.get("il2cpp_special_type_counts", {}).items()
+    }
+    if special_counts != reported_special_counts:
+        raise ValueError(
+            "Protected uncommon type counts mismatch: scanned {}, expected {}."
+            .format(special_counts, reported_special_counts)
+        )
+
     # Re-scan every metadata type after patching: no invalid enum should remain.
     segments = parse_elf32_segments(bytes(patched))
     types_va = int(report["types_va"], 16)
@@ -845,7 +916,7 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
         type_offset = map_va_to_offset(type_pointer, 8, segments)
         _data_word, bits_word = read_u32_array(patched, type_offset, 2)
         type_code = (bits_word >> 16) & 0xFF
-        if type_code == 0x17:
+        if type_code in (0x17, 0x1A, 0x1B):
             residual_invalid.append(index)
             if len(residual_invalid) >= 10:
                 break
@@ -897,6 +968,11 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     report["il2cpp_type_11_patched_count"] = len(protected_r8_entries)
     report["il2cpp_type_11_decoded_samples"] = decoded_r8_samples
     report["array_unmapped_pointer_residual_count"] = len(array_unmapped_after)
+    report["il2cpp_special_types_patched_count"] = len(special_entries)
+    report["il2cpp_special_type_decoded_counts"] = {
+        "0x{:02X}".format(key): value for key, value in special_counts.items()
+    }
+    report["il2cpp_special_type_decoded_samples"] = decoded_special_samples
     report["decoded_file_sha256"] = sha256_bytes(bytes(patched))
 
 

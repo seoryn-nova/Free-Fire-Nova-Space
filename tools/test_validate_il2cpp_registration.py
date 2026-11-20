@@ -10,6 +10,7 @@ from validate_il2cpp_registration import (
     decode_protected_type_words,
     decode_protected_i8_words,
     decode_protected_r8_words,
+    decode_protected_small_integer_words,
 )
 
 
@@ -71,6 +72,20 @@ class RegistrationValidationTests(unittest.TestCase):
         self.assertEqual(data, 17)
         self.assertEqual((bits >> 16) & 0xFF, 0x0B)
         self.assertEqual((bits >> 24) & 0x3F, 0)
+
+    def test_decodes_protected_u1_constant_18(self):
+        data, bits = decode_protected_small_integer_words(
+            0x1F1F1F0D, 0x1F1A1F1F, expected_type=0x05, expected_value=18
+        )
+        self.assertEqual(data, 18)
+        self.assertEqual((bits >> 16) & 0xFF, 0x05)
+
+    def test_decodes_protected_i1_constant_19(self):
+        data, bits = decode_protected_small_integer_words(
+            0x1F1F1F0C, 0x1F1B1F1F, expected_type=0x04, expected_value=19
+        )
+        self.assertEqual(data, 19)
+        self.assertEqual((bits >> 16) & 0xFF, 0x04)
 
     def test_rejects_wrong_protected_type_decode(self):
         with self.assertRaisesRegex(ValueError, "did not decode"):
