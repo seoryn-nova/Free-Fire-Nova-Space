@@ -916,6 +916,33 @@ def decode_protected_class_value_index(data_word: int, bits_word: int) -> Tuple[
     return decoded_index, bits_word
 
 
+def decode_protected_generic_parameter_index(
+    data_word: int, bits_word: int, generic_parameter_count: int
+) -> Tuple[int, int]:
+    """Decode the pinned protected VAR genericParameterIndex word.
+
+    Analysis of the exact FF 1.62.2 binary found 25 VAR records with raw
+    data 0x1F1F1F01. XOR yields index 30 while the original type/flags word
+    remains intact. Other VAR/MVAR records are already valid and are not
+    rewritten.
+    """
+    type_code = (bits_word >> 16) & 0xFF
+    if type_code != 0x13:  # IL2CPP_TYPE_VAR
+        raise ValueError(
+            "Expected protected IL2CPP_TYPE_VAR (0x13), found 0x{:02X}."
+            .format(type_code)
+        )
+    if data_word < generic_parameter_count:
+        raise ValueError("Generic-parameter index is already in range; refusing to rewrite it.")
+    decoded_index = data_word ^ GENERIC_TABLE_XOR_MASK
+    if generic_parameter_count <= 30 or decoded_index != 30 or decoded_index >= generic_parameter_count:
+        raise ValueError(
+            "Protected VAR index decoded to {} (expected 30, table count {})."
+            .format(decoded_index, generic_parameter_count)
+        )
+    return decoded_index, bits_word
+
+
 def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
     if (
         report["generic_method_table_page_xor_invalid_method_indexes"]
@@ -1089,6 +1116,55 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     if class_value_stats.get("raw_out_of_range_xor_out_of_range", 0) != 0:
         raise ValueError("Unclassified protected CLASS/VALUETYPE indices remain.")
 
+    # Repair only the 25 proven protected VAR indices. All other VAR/MVAR
+    # indexes are already within the 741-entry generic-parameter table.
+    generic_parameter_entries = report.get("generic_parameter_index_xor_entries", [])
+    generic_parameter_stats = report.get("generic_parameter_data_stats", {})
+    generic_parameter_count = report.get("metadata_generic_parameter_count")
+    if not isinstance(generic_parameter_count, int) or generic_parameter_count <= 30:
+        raise ValueError("Missing or invalid generic-parameter table count.")
+    expected_generic_parameter_count = generic_parameter_stats.get(
+        "raw_out_of_range_xor_in_range", 0
+    )
+    if len(generic_parameter_entries) != expected_generic_parameter_count:
+        raise ValueError("Protected generic-parameter entry list/count mismatch.")
+    if expected_generic_parameter_count != 25:
+        raise ValueError(
+            "Expected 25 protected VAR indexes for this pinned build, found {}."
+            .format(expected_generic_parameter_count)
+        )
+    if generic_parameter_stats.get("raw_out_of_range_xor_out_of_range", 0) != 0:
+        raise ValueError("Unclassified out-of-range VAR/MVAR indexes remain.")
+
+    generic_parameter_counts = {0x13: 0, 0x1E: 0}
+    decoded_generic_parameter_samples = []
+    for entry in generic_parameter_entries:
+        type_offset = int(entry["type_file_offset"], 16)
+        raw_data, raw_bits = struct.unpack_from("<II", patched, type_offset)
+        if raw_data != int(entry["data"], 16) or raw_bits != int(entry["bits"], 16):
+            raise ValueError("Protected VAR record changed unexpectedly.")
+        decoded_index, preserved_bits = decode_protected_generic_parameter_index(
+            raw_data, raw_bits, generic_parameter_count
+        )
+        if preserved_bits != raw_bits:
+            raise ValueError("VAR type/flags unexpectedly changed during index decoding.")
+        struct.pack_into("<I", patched, type_offset, decoded_index)
+        raw_type = (raw_bits >> 16) & 0xFF
+        generic_parameter_counts[raw_type] += 1
+        if len(decoded_generic_parameter_samples) < 12:
+            decoded_generic_parameter_samples.append({
+                "index": entry["index"],
+                "raw_type": "0x{:02X}".format(raw_type),
+                "before_index": "0x{:08X}".format(raw_data),
+                "after_index": decoded_index,
+            })
+
+    if generic_parameter_counts != {0x13: 25, 0x1E: 0}:
+        raise ValueError(
+            "Protected generic-parameter type counts mismatch: {}."
+            .format(generic_parameter_counts)
+        )
+
     # Re-scan every metadata type after patching: no invalid enum should remain.
     segments = parse_elf32_segments(bytes(patched))
     types_va = int(report["types_va"], 16)
@@ -1119,6 +1195,20 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
         raise ValueError(
             "Protected CLASS/VALUETYPE indexes remain out of range: {}"
             .format(class_value_index_residuals)
+        )
+
+    generic_parameter_index_residuals = []
+    for index, type_pointer in enumerate(type_table):
+        type_offset = map_va_to_offset(type_pointer, 8, segments)
+        data_word, bits_word = read_u32_array(patched, type_offset, 2)
+        if ((bits_word >> 16) & 0xFF) in (0x13, 0x1E) and data_word >= generic_parameter_count:
+            generic_parameter_index_residuals.append((index, data_word))
+            if len(generic_parameter_index_residuals) >= 10:
+                break
+    if generic_parameter_index_residuals:
+        raise ValueError(
+            "VAR/MVAR indexes remain outside the generic-parameter table: {}"
+            .format(generic_parameter_index_residuals)
         )
 
     generic_inst_unmapped_after = []
@@ -1176,6 +1266,11 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
         "0x{:02X}".format(key): value for key, value in class_value_counts.items()
     }
     report["il2cpp_class_value_index_decoded_samples"] = decoded_class_value_samples
+    report["il2cpp_generic_parameter_indexes_patched_count"] = len(generic_parameter_entries)
+    report["il2cpp_generic_parameter_index_decoded_counts"] = {
+        "0x{:02X}".format(key): value for key, value in generic_parameter_counts.items()
+    }
+    report["il2cpp_generic_parameter_index_decoded_samples"] = decoded_generic_parameter_samples
     report["decoded_file_sha256"] = sha256_bytes(bytes(patched))
 
 
