@@ -179,3 +179,10 @@ Do not use the older FFNOVA_ASSETRIPPER_INPUT/Data/ layout for the next import. 
 
 
 The corrected Android staging utility passed a full-data dry-run against the actual repository in GitHub Actions run 44779493588: APK root 766 files / 144,723,913 bytes; OBB Data 33,181 files / 1,795,730,091 bytes; total 33,947 files / 1,940,454,004 bytes (1.81 GiB); zero path collisions. It verified assets/bin/Data, lib/armeabi-v7a, global-metadata.dat, libil2cpp.so, and libunity.so. No source files or directories were created or modified. Hardlink creation and AssetRipper import remain the next operations.
+
+
+## AssetRipper IL2CPP initialization diagnosis (2026-11-20)
+
+The first AssetRipper APK import detected Android, IL2CPP, Unity 2018.4.11f1, and metadata 24.1, but Cpp2IL failed with GetMethodSpec: index 522130956 >= length 91178 and AssetRipper fell back to the Unknown backend. A new report records the exact log evidence and recovery-pair provenance: ASSET_RIPPER_IL2CPP_FAILURE_ANALYSIS.md.
+
+A second workflow now tests the already validated libil2cpp-decoded.so and global-metadata-sanitized.dat from recovery artifact 14635650153 against the full APK+OBB Android root. It validates both SHA-256 hashes, overlays the files only into the separate hardlink staging root, and fails if the Unknown-backend fallback or MethodSpec exception remains. Workflow run: 44785305499. The first attempt failed before extraction because its GitHub token expression was escaped incorrectly; that expression has been corrected in the current run. No Unity export or APK build has been performed yet.
