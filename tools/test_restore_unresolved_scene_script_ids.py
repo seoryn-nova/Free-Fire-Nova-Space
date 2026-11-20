@@ -92,7 +92,7 @@ class RestoreUnresolvedSceneScriptIdsTests(unittest.TestCase):
 
     def test_accepts_only_empty_mono_behaviour_shell(self):
         validate_fieldless_stub(
-            "using UnityEngine; namespace COW { public class SceneHelper : MonoBehaviour { /* Dummy class. */ } }",
+            "using UnityEngine;\nnamespace COW\n{\npublic class SceneHelper : MonoBehaviour { /* Dummy class. */ }\n}\n",
             "SceneHelper",
         )
 
