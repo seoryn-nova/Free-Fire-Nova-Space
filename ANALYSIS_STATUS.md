@@ -175,3 +175,7 @@ A source-level inspection of AssetRipper's AndroidGameStructure showed that Andr
 - AssetRipper reference: https://github.com/AssetRipper/AssetRipper/blob/master/Source/AssetRipper.Import/Platforms/AndroidGameStructure.cs
 
 Do not use the older FFNOVA_ASSETRIPPER_INPUT/Data/ layout for the next import. The new staging path is structurally compatible with AssetRipper's Android detector, but no fresh AssetRipper export or Unity build has yet been executed.
+
+
+
+The corrected Android staging utility passed a full-data dry-run against the actual repository in GitHub Actions run 44779493588: APK root 766 files / 144,723,913 bytes; OBB Data 33,181 files / 1,795,730,091 bytes; total 33,947 files / 1,940,454,004 bytes (1.81 GiB); zero path collisions. It verified assets/bin/Data, lib/armeabi-v7a, global-metadata.dat, libil2cpp.so, and libunity.so. No source files or directories were created or modified. Hardlink creation and AssetRipper import remain the next operations.
