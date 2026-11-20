@@ -55,7 +55,6 @@ jobs:
           python - <<'PY'
           import csv
           import hashlib
-          import io
           import zipfile
           from pathlib import Path
 
@@ -99,7 +98,6 @@ jobs:
 
           with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
               rows = list(csv.DictReader(handle))
-
           eligible = [
               row for row in rows
               if row.get("native_disassembly_available", "").strip().lower() in ("1", "true", "yes", "y")
@@ -117,12 +115,28 @@ jobs:
           print("Unique focused ARMv7 methods: {}".format(len(addresses)))
           PY
 
-      - name: Import the ELF and create the 52 focused function entries
+      - name: Import IL2CPP labels and create the 52 focused functions
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadless"             "$RUNNER_TEMP/ghidra-project" FF1622             -import "$RUNNER_TEMP/libil2cpp-decoded.so"             -noanalysis             -scriptPath "$GITHUB_WORKSPACE/tools"             -postScript GhidraCreateArmv7Functions.py               "$RUNNER_TEMP/armv7-method-index.csv"               "$RUNNER_TEMP/ghidra-import-report.json"             -scriptlog "$RUNNER_TEMP/ghidra-script.log"             -log "$RUNNER_TEMP/ghidra-analysis.log"
+          ghidra="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadless"
+          args=(
+            "$RUNNER_TEMP/ghidra-project"
+            FF1622
+            -import "$RUNNER_TEMP/libil2cpp-decoded.so"
+            -noanalysis
+            -scriptPath "$GITHUB_WORKSPACE/tools"
+            -postScript GhidraImportIl2CppSymbols.py
+              "$RUNNER_TEMP/ghidra_symbols.csv"
+              "$RUNNER_TEMP/ghidra-symbol-report.json"
+            -postScript GhidraCreateArmv7Functions.py
+              "$RUNNER_TEMP/armv7-method-index.csv"
+              "$RUNNER_TEMP/ghidra-import-report.json"
+            -scriptlog "$RUNNER_TEMP/ghidra-script.log"
+            -log "$RUNNER_TEMP/ghidra-analysis.log"
+          )
+          "$ghidra" "${args[@]}"
 
-      - name: Validate the Ghidra import report
+      - name: Validate the Ghidra import reports
         run: |
           python - <<'PY'
           import json
