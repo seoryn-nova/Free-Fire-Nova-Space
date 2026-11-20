@@ -807,6 +807,67 @@ def read_generic_parameter_count(metadata: bytes) -> int:
     return count
 
 
+def decode_alternating_page_xor_phase(
+    binary: bytes,
+    offset: int,
+    word_count: int,
+    xor_page_parity: int,
+    mask: int = GENERIC_TABLE_XOR_MASK,
+    page_size: int = 4096,
+) -> Tuple[int, ...]:
+    """Decode 32-bit words on alternating physical pages for either phase."""
+    if xor_page_parity not in (0, 1):
+        raise ValueError("xor_page_parity must be 0 or 1.")
+    if page_size <= 0 or page_size % 4:
+        raise ValueError("page_size must be a positive multiple of four.")
+    values = read_u32_array(binary, offset, word_count)
+    first_page = offset // page_size
+    decoded = []
+    for index, value in enumerate(values):
+        file_offset = offset + index * 4
+        relative_page = (file_offset // page_size) - first_page
+        decoded.append(value ^ mask if relative_page % 2 == xor_page_parity else value)
+    return tuple(decoded)
+
+
+def summarize_method_spec_records(
+    words: Tuple[int, ...],
+    generic_inst_count: int,
+    method_definition_count: int = 86_752,
+) -> dict:
+    """Count invalid MethodSpec fields and fully valid records for one decode candidate."""
+    if len(words) % 3:
+        raise ValueError("MethodSpec word count must be divisible by three.")
+    invalid_methods = []
+    invalid_classes = []
+    invalid_instantiations = []
+    valid_records = 0
+    record_count = len(words) // 3
+    for index in range(record_count):
+        method_def, class_index, method_index = words[index * 3:index * 3 + 3]
+        method_invalid = method_def >= method_definition_count
+        class_invalid = class_index != 0xFFFFFFFF and class_index >= generic_inst_count
+        instantiation_invalid = method_index != 0xFFFFFFFF and method_index >= generic_inst_count
+        if method_invalid:
+            invalid_methods.append((index, method_def))
+        if class_invalid:
+            invalid_classes.append((index, class_index))
+        if instantiation_invalid:
+            invalid_instantiations.append((index, method_index))
+        if not (method_invalid or class_invalid or instantiation_invalid):
+            valid_records += 1
+    return {
+        "record_count": record_count,
+        "valid_record_count": valid_records,
+        "invalid_method_definition_count": len(invalid_methods),
+        "invalid_class_index_count": len(invalid_classes),
+        "invalid_instantiation_index_count": len(invalid_instantiations),
+        "first_bad_method_definitions": invalid_methods[:12],
+        "first_bad_class_indexes": invalid_classes[:12],
+        "first_bad_instantiation_indexes": invalid_instantiations[:12],
+    }
+
+
 def validate_registration(binary: bytes, generic_parameter_count: Optional[int] = None) -> dict:
     segments = parse_elf32_segments(binary)
 
@@ -925,6 +986,33 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
             invalid_method_spec_classes.append((index, class_index))
         if method_index != 0xFFFFFFFF and method_index >= metadata[2]:
             invalid_method_spec_instantiations.append((index, method_index))
+
+    # Diagnose possible per-page XOR on MethodSpec records without patching them.
+    # The original sample begins with valid raw records while roughly half of the
+    # table is invalid, so both alternating page phases must be compared.
+    method_specs_whole_xor = tuple(
+        value ^ GENERIC_TABLE_XOR_MASK for value in method_specs
+    )
+    method_specs_phase_0 = decode_alternating_page_xor_phase(
+        binary, method_specs_offset, method_specs_count * 3, xor_page_parity=0
+    )
+    method_specs_phase_1 = decode_alternating_page_xor_phase(
+        binary, method_specs_offset, method_specs_count * 3, xor_page_parity=1
+    )
+    method_specs_decode_candidates = {
+        "raw": summarize_method_spec_records(
+            tuple(method_specs), metadata[2]
+        ),
+        "whole_table_xor": summarize_method_spec_records(
+            method_specs_whole_xor, metadata[2]
+        ),
+        "alternating_pages_first_page_xor": summarize_method_spec_records(
+            method_specs_phase_0, metadata[2]
+        ),
+        "alternating_pages_first_page_plain": summarize_method_spec_records(
+            method_specs_phase_1, metadata[2]
+        ),
+    }
 
     generic_table_samples = [
         list(generic_method_table[index * 3:index * 3 + 3])
@@ -1444,6 +1532,7 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
         "method_specs_va": "0x{:08X}".format(method_specs_va),
         "method_specs_file_offset": "0x{:08X}".format(method_specs_offset),
         "method_specs_samples_u32": method_spec_samples,
+        "method_specs_decode_candidates": method_specs_decode_candidates,
         "generic_inst_count": generic_inst_count,
         "generic_inst_va": "0x{:08X}".format(generic_inst_va),
         "generic_inst_pointer_table": summarize_pointers(generic_inst_pointers),
