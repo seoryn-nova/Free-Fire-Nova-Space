@@ -117,7 +117,7 @@ def load_mapping(mapping_path: Path) -> List[dict]:
             raise ValueError("Unexpected AssetRipper scene path: {}".format(exported))
         safe_relative_path(exported[len(PROJECT_PREFIX):])
         if exported in seen_export_paths:
-            raise ValueError("Duplicate mapped AssetRipper scene path: {}".format(exported))
+            raise ValueError("Duplicate mapped source scene path: {}".format(exported))
         seen_export_paths.add(exported)
         name = row["asset_ripper_scene_name"].strip()
         if name and name != PurePosixPath(exported).stem:
@@ -199,10 +199,18 @@ def build_plan(
     source_settings = read_source_build_settings(
         source_project / "ProjectSettings" / "EditorBuildSettings.asset"
     )
+    export_settings = read_source_build_settings(
+        export_project / "ProjectSettings" / "EditorBuildSettings.asset"
+    )
     if len(source_settings) != len(rows):
         raise ValueError(
-            "Original build settings contain {} scenes but mapping has {}."
+            "Source project build settings contain {} scenes but mapping has {}."
             .format(len(source_settings), len(rows))
+        )
+    if len(export_settings) != len(rows):
+        raise ValueError(
+            "Exported build settings contain {} scenes but mapping has {}."
+            .format(len(export_settings), len(rows))
         )
 
     records: List[SceneRecord] = []
@@ -211,26 +219,33 @@ def build_plan(
     hash_mismatches = []
 
     for index, row in enumerate(rows):
-        enabled, original_setting_path, original_setting_guid = source_settings[index]
-        if enabled != "1":
-            raise ValueError("Original build index {} is disabled.".format(index))
+        source_enabled, source_setting_path, source_setting_guid = source_settings[index]
+        export_enabled, export_setting_path, export_setting_guid = export_settings[index]
+        if source_enabled != "1" or export_enabled != "1":
+            raise ValueError("Source or exported build index {} is disabled.".format(index))
+
         original_path = row["original_scene_path"].strip()
         exported_path = row["asset_ripper_scene_path"].strip()
-        relative = safe_relative_path(exported_path[len(PROJECT_PREFIX):])
-        source_project_path = relative.as_posix()
-        if original_setting_path != source_project_path:
+        source_relative = safe_relative_path(exported_path[len(PROJECT_PREFIX):])
+        target_relative = safe_relative_path(original_path)
+
+        # The checked-in project is the earlier sequential levelN export.
+        # The fresh AssetRipper export preserves the original scene paths.
+        if source_setting_path != source_relative.as_posix():
             raise ValueError(
                 "Source project build-settings path mismatch at index {}: {} != {}."
-                .format(index, original_setting_path, source_project_path)
+                .format(index, source_setting_path, source_relative.as_posix())
+            )
+        if export_setting_path != target_relative.as_posix():
+            raise ValueError(
+                "Fresh export build-settings path mismatch at index {}: {} != {}."
+                .format(index, export_setting_path, target_relative.as_posix())
             )
 
-        target_scene = export_project / relative
-        target_meta = target_scene.with_name(target_scene.name + ".meta")
-        # The repository's source project has the AssetRipper-exported
-        # levelN filenames. original_scene_path in the CSV is the historical
-        # pre-export name; it is not a filesystem path in this project.
-        source_scene = source_project / relative
+        source_scene = source_project / source_relative
         source_meta = source_scene.with_name(source_scene.name + ".meta")
+        target_scene = export_project / target_relative
+        target_meta = target_scene.with_name(target_scene.name + ".meta")
 
         if not target_scene.is_file():
             raise FileNotFoundError("Exported scene is missing at build index {}: {}".format(index, target_scene))
@@ -254,25 +269,30 @@ def build_plan(
                 })
 
         original_guid = read_single_guid(source_meta)
-        if original_setting_guid != original_guid:
+        if source_setting_guid != original_guid:
             raise ValueError(
-                "Original EditorBuildSettings GUID does not match source scene .meta at index {} ({})."
-                .format(index, relative)
+                "Source EditorBuildSettings GUID does not match source scene .meta at index {} ({})."
+                .format(index, source_relative)
             )
         exported_guid = read_single_guid(target_meta)
+        if export_setting_guid != exported_guid:
+            raise ValueError(
+                "Fresh export EditorBuildSettings GUID does not match exported scene .meta at index {} ({})."
+                .format(index, target_relative)
+            )
 
         previous = seen_original.get(original_guid)
         if previous is not None:
             raise ValueError("Duplicate original scene GUID {} at {} and {}.".format(original_guid, previous, relative))
-        seen_original[original_guid] = relative.as_posix()
+        seen_original[original_guid] = target_relative.as_posix()
         previous_export = seen_export.get(exported_guid)
         if previous_export is not None:
             raise ValueError("Duplicate AssetRipper scene GUID {} at {} and {}.".format(exported_guid, previous_export, relative))
-        seen_export[exported_guid] = relative.as_posix()
+        seen_export[exported_guid] = target_relative.as_posix()
 
         records.append(SceneRecord(
             index=index,
-            relative_path=relative,
+            relative_path=target_relative,
             source_meta=source_meta,
             target_scene=target_scene,
             target_meta=target_meta,
