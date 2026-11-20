@@ -98,3 +98,6 @@ The ILSpy artifact contains a C# project generated from the Il2CppDumper DummyDl
 ## Player combat and revive analysis
 
 Initial static-analysis findings for the recovered Player combat, health, revive, and total-damage replication paths are documented in [PLAYER_COMBAT_ANALYSIS.md](PLAYER_COMBAT_ANALYSIS.md). The report records observed call sites and address-level behavior, and separates confirmed facts from unresolved helper semantics. No game logic or binary was modified.
+
+
+The second analysis pass also traced conditional damage modifiers in `woZmHkA.AfNenhd`: hit-category lookup, limb damage increase, headshot damage decrease, front-facing damage reduction, Free Symbols Mode weapon-type adjustment, and an additional damage-reduction helper. See section 7–8 in `PLAYER_COMBAT_ANALYSIS.md`; several helper/data semantics remain explicitly unresolved.
