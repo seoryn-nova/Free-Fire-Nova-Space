@@ -155,3 +155,6 @@ See `BUILD_READINESS.md`, `SCENE_STREAMING_LAYOUT.md`, and `AuxiliaryFiles/ASSET
 
 
 A read-only scene-script reference audit was added: `tools/audit_unity_scene_scripts.py`, with unit tests in `tools/test_audit_unity_scene_scripts.py`. After a fresh AssetRipper re-import, it scans all exported scenes, reports project `.cs.meta` matches, placeholder `m_Script` GUID counts, unknown references, and duplicate script GUID diagnostics. It never edits project files. Run the test and audit commands documented in `BUILD_READINESS.md` before accepting re-exported scene files.
+
+
+AlphaIsland restoration milestone: the 26 original `SceneSplitManager` MonoBehaviour records in `level2494.unity`–`level2519.unity` were restored using the validated JSON payload manifest. The script GUID was replaced only for those exact matched component PathIDs; original GameObject PathIDs and payload fields were preserved. Independent validation confirmed all 26/26 names, positions, sizes, colors, and script references. See `SCENE_STREAMING_LAYOUT.md` and `BUILD_READINESS.md`. SceneCollection/WorldStreamer data in `level5` and `level7` remains the next restoration target.
