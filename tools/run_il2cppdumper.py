@@ -25,6 +25,10 @@ def run(app_dir: Path, binary: Path, metadata: Path, output_dir: Path) -> dict:
     metadata = metadata.resolve()
     output_dir = output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
+    if not binary.is_file():
+        raise FileNotFoundError("Decoded IL2CPP binary does not exist: {}".format(binary))
+    if not metadata.is_file():
+        raise FileNotFoundError("Global metadata file does not exist: {}".format(metadata))
 
     dll = app_dir / "Il2CppDumper.dll"
     if not dll.is_file():
