@@ -110,15 +110,23 @@ jobs:
           print("No installable package or signing data is produced.")
           PY
 
-      - name: Run Cpp2IL ARMv7 analysis and recovered DLL generation
+      - name: Run Cpp2IL ISIL method analysis
         continue-on-error: true
         run: |
           set +e
-          timeout --signal=TERM --kill-after=30s 50m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-RECOVERY" --output-as isil --output-as dll_il_recovery --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-recovery.log"
-          status=${PIPESTATUS[0]}
-          echo "$status" > "$RUNNER_TEMP/cpp2il-exit-code.txt"
-          echo "Cpp2IL process exit code: $status"
-          exit "$status"
+          timeout --signal=TERM --kill-after=30s 40m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-ISIL" --output-as isil --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-isil.log"
+          isil_status=${PIPESTATUS[0]}
+          echo "$isil_status" > "$RUNNER_TEMP/cpp2il-isil-exit-code.txt"
+          echo "Cpp2IL ISIL process exit code: $isil_status"
+
+          timeout --signal=TERM --kill-after=30s 40m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-DLL-IL-Recovery" --output-as dll_il_recovery --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-dll-il-recovery.log"
+          dll_status=${PIPESTATUS[0]}
+          echo "$dll_status" > "$RUNNER_TEMP/cpp2il-dll-il-recovery-exit-code.txt"
+          echo "Cpp2IL DLL IL recovery process exit code: $dll_status"
+
+          if [ "$isil_status" -ne 0 ] || [ "$dll_status" -ne 0 ]; then
+            exit 1
+          fi
 
       - name: Package Cpp2IL method-analysis output
         if: always()
@@ -130,11 +138,17 @@ jobs:
           temp = Path(os.environ["RUNNER_TEMP"])
           artifact = Path("il2cpp_artifact")
           artifact.mkdir(exist_ok=True)
-          output = temp / "Cpp2IL-RECOVERY"
-          files = sorted(path for path in output.rglob("*") if path.is_file()) if output.exists() else []
-          text_files = [p for p in files if p.suffix.lower() == ".txt"]
+          isil_root = temp / "Cpp2IL-ISIL"
+          dll_root = temp / "Cpp2IL-DLL-IL-Recovery"
+          isil_files = sorted(path for path in isil_root.rglob("*") if path.is_file()) if isil_root.exists() else []
+          dll_files = sorted(path for path in dll_root.rglob("*") if path.is_file()) if dll_root.exists() else []
+          files = (
+              [(path, Path("ISIL") / path.relative_to(isil_root)) for path in isil_files]
+              + [(path, Path("DLL-IL-Recovery") / path.relative_to(dll_root)) for path in dll_files]
+          )
+          text_files = [p for p in isil_files if p.suffix.lower() == ".txt"]
           assembly_files = [p for p in text_files if "Assembly-CSharp" in p.parts]
-          managed_assemblies = [p for p in files if p.suffix.lower() == ".dll"]
+          managed_assemblies = [p for p in dll_files if p.suffix.lower() == ".dll"]
           assembly_csharp_dlls = [p for p in managed_assemblies if p.name.lower() == "assembly-csharp.dll"]
           assembly_csharp_dll = assembly_csharp_dlls[0] if len(assembly_csharp_dlls) == 1 else None
           assembly_csharp_dll_mz = False
@@ -174,15 +188,20 @@ jobs:
           archive_path = artifact / "Cpp2IL-Recovery-FF1622.zip"
           if files:
               with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-                  for path in files:
-                      archive.write(path, path.relative_to(output))
+                  for path, archive_name in files:
+                      archive.write(path, archive_name.as_posix())
 
-          exit_file = temp / "cpp2il-exit-code.txt"
-          exit_code = int(exit_file.read_text().strip()) if exit_file.exists() else None
+          isil_exit_file = temp / "cpp2il-isil-exit-code.txt"
+          dll_exit_file = temp / "cpp2il-dll-il-recovery-exit-code.txt"
+          isil_exit_code = int(isil_exit_file.read_text().strip()) if isil_exit_file.exists() else None
+          dll_exit_code = int(dll_exit_file.read_text().strip()) if dll_exit_file.exists() else None
+          exit_code = 0 if isil_exit_code == 0 and dll_exit_code == 0 else 1
           manifest = {
               "tool": "Cpp2IL 2022.1.0-pre-release.21",
               "output_format": ["isil", "dll_il_recovery"],
               "exit_code": exit_code,
+              "isil_exit_code": isil_exit_code,
+              "dll_il_recovery_exit_code": dll_exit_code,
               "output_file_count": len(files),
               "assembly_csharp_file_count": len(assembly_files),
               "method_count": methods,
@@ -370,7 +389,7 @@ jobs:
         if: always()
         run: |
           mkdir -p il2cpp_artifact
-          for file in registration-validation.json registration-validation.log il2cppdumper-manifest.json il2cppdumper.log cpp2il-output-formats.txt cpp2il-recovery.log cpp2il-exit-code.txt; do
+          for file in registration-validation.json registration-validation.log il2cppdumper-manifest.json il2cppdumper.log cpp2il-output-formats.txt cpp2il-isil.log cpp2il-dll-il-recovery.log cpp2il-isil-exit-code.txt cpp2il-dll-il-recovery-exit-code.txt; do
             if [ -f "$RUNNER_TEMP/$file" ]; then
               cp "$RUNNER_TEMP/$file" il2cpp_artifact/
             fi
