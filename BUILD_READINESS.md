@@ -197,3 +197,47 @@ AssetRipper's `CoreConfiguration.ProjectRootPath` is defined as `ExportRootPath/
 ## 12. Il2CppDumper DummyDll substitution is not an improvement
 
 A controlled AssetRipper build with the two Il2CppDumper game assemblies injected after Cpp2IL initialization completed its build and full export. It produced exactly the same diagnostic counts as the unmodified Level2 pipeline: 44 invalid Script IDs, 13 MonoBehaviour layout mismatches, and 44 structure warnings; no C# decompilation errors appeared in that run. Keep the standard AssetRipper export as the baseline and do not spend further time on this two-assembly substitution unless new evidence appears.
+
+
+## 13. Fresh AssetRipper export and verified scene identity restoration
+
+**Final restoration workflow:** https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44809966355  
+**Final Unity project artifact:** [free-fire-1.62.2-recovered-unity-project-final](https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44809966355/artifacts/14664344886)  
+**Focused verification report artifact:** [free-fire-1.62.2-final-scene-metadata-reports](https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44809966355/artifacts/14666885230)  
+**Artifact size:** 1,508,087,964 bytes (compressed); approximately 4.7 GB extracted.
+
+The corrected workflow downloaded the full AssetRipper export into an isolated workspace and completed all of the following gates:
+
+- All 2,521 mapped original scene paths and .meta sidecars exist in the fresh export.
+- All 2,521 scene entries are enabled and ordered by the checked-in scene_order_mapping.csv.
+- Source levelN metadata and fresh original-name export scenes were matched by build index, with path and GUID checks on both projects.
+- The restoration tool scanned 81,931 project text files, remapped 2,520 scene GUIDs (one scene was already canonical), and rewrote 7,555 serialized GUID occurrences across 5,041 files.
+- All 2,521 original scene .meta sidecars were restored.
+- Five stale EditorBuildSettings GUID fields were normalized by their already-validated build index and scene path. The workflow updates those fields only; it does not globally rewrite a GUID that could belong to an unrelated asset.
+- The final build-settings validation passed: 2,521 scenes, 2,521 unique GUIDs, every scene file and sidecar present, and every build-settings GUID matching its scene .meta.
+
+The mapping recorded 10 scene-byte hash differences caused by AssetRipper YAML reserialization. The workflow allowed these only after independently validating scene count, build index, original/export path pairing, and both metadata GUID sources. These differences were reported; no scene path or order was inferred from hash similarity.
+
+### Remaining scene-script coverage
+
+The final scene audit reports:
+
+| Measure | Result |
+|---|---:|
+| Scenes scanned | 2,521 |
+| m_Script references | 26,772 |
+| References resolved to a project .cs.meta | 26,733 |
+| Known AssetRipper placeholder GUIDs | **0** |
+| Other unresolved script GUID references | **39** |
+| Unreadable scenes | 0 |
+| Duplicate script GUID diagnostics | 0 |
+
+The 39 unresolved references are limited to three GUIDs: DrawCircle (34), COW.SceneHelper (4), and DrawRectangle (1). These identities exist in the earlier checked-in project, but the corresponding references are not currently indexed by the fresh export's C# .meta set. A focused inspection workflow is checking whether the export contains those scripts under a different path/GUID and capturing their serialized component blocks. Do not mass-replace these references or add empty script stubs until the type identity and serialized fields are confirmed.
+
+The AssetRipper export diagnostics also retain 44 invalid Script ID warnings and 13 MonoBehaviour layout errors: COW.Graphics.SceneGraphics (8), COW.FrontEndClickEffect (4), and COW.InGameClickEffect (1). Four decompiler error entries concern Spine/Unity/MeshGeneratorBuffers.cs and COW/GamePlay/hrVfLa-.cs. The scene GUID repair does not correct these class-layout/decompilation issues.
+
+### Build status — do not overstate
+
+The repository now has a **scene-identity-restored Unity export**, not a completed playable build. No Unity Editor compilation, Android Gradle build, APK installation, or device smoke test has yet succeeded. Script method bodies from IL2CPP remain dummy/incomplete in the recovered C# output. The next release gate is to resolve the 39 script identities and the serialized-layout/decompilation failures, then run Unity 2018.4.11f1 compilation and an isolated Android smoke build using UNITY_LOCAL_BUILD_TEST.md.
+
+All changes remain on analysis/player-combat-2026-11-20; main was not modified.
