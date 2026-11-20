@@ -113,3 +113,6 @@ The health/death replication map is now documented in `PLAYER_COMBAT_ANALYSIS.md
 
 
 A call-graph pass now connects `MatchGameClient.HandleRecvPacket` (UDP receive queue and message dispatch) to `COW.GamePlay.}vtmOXQ.TuETvr](BinaryReader)`, then `MatchGame.GetRepEntity(id)` and `ReplicationEntity.OnSyncReplicationData`, which updates the entity PRI pool. `MatchGame.OnSyncReplicationData` separately forwards global match replication into `m_GRIDataPool`. The report explicitly leaves server authority/acceptance unproven and explains why `COWReplicationEntity.IsLocalEntity() = !GameFacade.IsOnlineGame()` is not an authority check.
+
+
+Revive caller tracing identified the `message.Vp]Ln|a` UDP message as an input to pending-revive scheduling. Its `UnSerialize(BinaryReader)` reads the uint at offset `+0x14`; `COW.GamePlay.`ZtmgF.dtyCvcl(Vp]Ln|a)` passes that value into its manager's state-2 path, which forwards it to `Player.StartPendingRevive(uint)`. The Player method converts GameTime to milliseconds and adds this input to form the stored deadline. The manager's observed state paths include 2→StartPendingRevive, 0→StopPendingRevive(true), and 3→StopPendingRevive(false). Message sender authority remains unproven. See section 14 of `PLAYER_COMBAT_ANALYSIS.md`.
