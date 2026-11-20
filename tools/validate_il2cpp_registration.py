@@ -26,6 +26,8 @@ METHOD_POINTERS_VA = 0x03ECEC40
 METHOD_POINTER_COUNT = 83_651
 TYPE_DEFINITION_COUNT = 14_485
 GENERIC_TABLE_XOR_MASK = 0x1F1F1F1F
+# These two class/value-type indices are verified against the pinned FF 1.62.2 inputs.
+PROTECTED_CLASS_VALUE_INDEXES = {0x11: 27, 0x12: 31}
 ELF_PT_LOAD = 1
 ELF_PF_X = 1
 
@@ -816,6 +818,32 @@ def decode_protected_small_integer_words(
     return decoded_data, decoded_bits
 
 
+def decode_protected_class_value_index(data_word: int, bits_word: int) -> Tuple[int, int]:
+    """Decode the data index of a protected CLASS/VALUETYPE Il2CppType.
+
+    For the pinned FF 1.62.2 inputs, raw type codes remain intact while the
+    klassIndex word is XOR-protected. The decoded indices were independently
+    observed as 27 for CLASS and 31 for VALUETYPE.
+    """
+    type_code = (bits_word >> 16) & 0xFF
+    if type_code not in PROTECTED_CLASS_VALUE_INDEXES:
+        raise ValueError(
+            "Expected a protected CLASS/VALUETYPE record, found type 0x{:02X}."
+            .format(type_code)
+        )
+    if data_word < TYPE_DEFINITION_COUNT:
+        raise ValueError("CLASS/VALUETYPE index is already in range; refusing to rewrite it.")
+    decoded_index = data_word ^ GENERIC_TABLE_XOR_MASK
+    expected_index = PROTECTED_CLASS_VALUE_INDEXES[type_code]
+    if decoded_index != expected_index or decoded_index >= TYPE_DEFINITION_COUNT:
+        raise ValueError(
+            "Protected type 0x{:02X} decoded index {} (expected {})."
+            .format(type_code, decoded_index, expected_index)
+        )
+    # The raw type enum/flags word is not XOR-protected for this record family.
+    return decoded_index, bits_word
+
+
 def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
     if (
         report["generic_method_table_page_xor_invalid_method_indexes"]
@@ -952,6 +980,43 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
             .format(special_counts, reported_special_counts)
         )
 
+    # Repair protected CLASS/VALUETYPE klassIndex words. The enum byte remains
+    # valid (0x11/0x12); only the 32-bit index word is XOR-obfuscated.
+    class_value_entries = report.get("class_value_index_xor_entries", [])
+    class_value_stats = report.get("class_value_data_stats", {})
+    expected_class_value_count = class_value_stats.get("raw_out_of_range_xor_in_range", 0)
+    if len(class_value_entries) != expected_class_value_count:
+        raise ValueError("Protected CLASS/VALUETYPE entry list/count mismatch.")
+    class_value_counts = {0x11: 0, 0x12: 0}
+    decoded_class_value_samples = []
+    for entry in class_value_entries:
+        type_offset = int(entry["type_file_offset"], 16)
+        raw_data, raw_bits = struct.unpack_from("<II", patched, type_offset)
+        raw_type = (raw_bits >> 16) & 0xFF
+        if raw_data != int(entry["data"], 16) or raw_bits != int(entry["bits"], 16):
+            raise ValueError("Protected CLASS/VALUETYPE record changed unexpectedly.")
+        decoded_index, preserved_bits = decode_protected_class_value_index(raw_data, raw_bits)
+        if preserved_bits != raw_bits:
+            raise ValueError("CLASS/VALUETYPE flags unexpectedly changed during index decoding.")
+        struct.pack_into("<I", patched, type_offset, decoded_index)
+        class_value_counts[raw_type] += 1
+        if len(decoded_class_value_samples) < 12:
+            decoded_class_value_samples.append({
+                "index": entry["index"],
+                "raw_type": "0x{:02X}".format(raw_type),
+                "before_index": "0x{:08X}".format(raw_data),
+                "after_index": decoded_index,
+            })
+
+    expected_class_value_counts = {0x11: 26, 0x12: 12}
+    if class_value_counts != expected_class_value_counts:
+        raise ValueError(
+            "Protected CLASS/VALUETYPE counts mismatch: scanned {}, expected {}."
+            .format(class_value_counts, expected_class_value_counts)
+        )
+    if class_value_stats.get("raw_out_of_range_xor_out_of_range", 0) != 0:
+        raise ValueError("Unclassified protected CLASS/VALUETYPE indices remain.")
+
     # Re-scan every metadata type after patching: no invalid enum should remain.
     segments = parse_elf32_segments(bytes(patched))
     types_va = int(report["types_va"], 16)
@@ -968,7 +1033,21 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
             if len(residual_invalid) >= 10:
                 break
     if residual_invalid:
-        raise ValueError("Unpatched IL2CPP type 0x17 remains at indexes: {}".format(residual_invalid))
+        raise ValueError("Unpatched protected IL2CPP types remain at indexes: {}".format(residual_invalid))
+
+    class_value_index_residuals = []
+    for index, type_pointer in enumerate(type_table):
+        type_offset = map_va_to_offset(type_pointer, 8, segments)
+        data_word, bits_word = read_u32_array(patched, type_offset, 2)
+        if ((bits_word >> 16) & 0xFF) in (0x11, 0x12) and data_word >= TYPE_DEFINITION_COUNT:
+            class_value_index_residuals.append((index, data_word))
+            if len(class_value_index_residuals) >= 10:
+                break
+    if class_value_index_residuals:
+        raise ValueError(
+            "Protected CLASS/VALUETYPE indexes remain out of range: {}"
+            .format(class_value_index_residuals)
+        )
 
     generic_inst_unmapped_after = []
     array_unmapped_after = []
@@ -1020,6 +1099,11 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
         "0x{:02X}".format(key): value for key, value in special_counts.items()
     }
     report["il2cpp_special_type_decoded_samples"] = decoded_special_samples
+    report["il2cpp_class_value_indexes_patched_count"] = len(class_value_entries)
+    report["il2cpp_class_value_index_decoded_counts"] = {
+        "0x{:02X}".format(key): value for key, value in class_value_counts.items()
+    }
+    report["il2cpp_class_value_index_decoded_samples"] = decoded_class_value_samples
     report["decoded_file_sha256"] = sha256_bytes(bytes(patched))
 
 
