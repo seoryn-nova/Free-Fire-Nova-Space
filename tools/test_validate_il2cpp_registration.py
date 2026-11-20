@@ -325,7 +325,7 @@ class RegistrationValidationTests(unittest.TestCase):
 
     def test_classifies_parent_index_outside_type_table(self):
         result = classify_type_definition_parent_index(99, [0x12, 0x11])
-        self.assertFalse(result["raw_index_in_range"])
+        self.assertFalse(result["index_in_range"])
         self.assertIsNone(result["raw_type_code"])
 
     def test_reads_v24_generic_parameter_count_from_metadata_header(self):
