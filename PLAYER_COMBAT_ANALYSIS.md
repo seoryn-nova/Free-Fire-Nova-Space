@@ -176,7 +176,7 @@ It applies the returned percentage using `1 - scale/100` to the damage accumulat
 
 The code obtains `PlayerAttributes.GetFSModeWeaponTypeDamageRate()` at `0xC2EF94`, then passes the resulting map and a weapon/type key into a helper at `0x138A9F4`. When that helper reports a matching entry, the returned value is added to one and multiplied into the current damage value.
 
-The call target at `0x138A9F4` currently disassembles as an indirect branch/veneer sequence rather than a normal method body. Its final destination and the exact dictionary lookup remain pending.
+The call at `0x138A9F4` is an ARM branch veneer: its literal and PC-relative branch resolve to native target `0x328ED0C`. The target walks a dictionary-style bucket/entry structure, compares the requested key, returns a boolean, and writes the matched value through the out pointer. At this call site the receiver is the `Dictionary<uint,float>` returned by `GetFSModeWeaponTypeDamageRate()`, the key is read from the active-weapon data record at offset `+0x58`, and the output is a float. This is consistent with `TryGetValue` behavior; when the lookup succeeds, the caller applies `1 + returnedRate` as a multiplier.
 
 ### Additional damage-reduction attribute
 
