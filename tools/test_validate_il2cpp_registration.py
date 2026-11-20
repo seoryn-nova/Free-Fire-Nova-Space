@@ -295,7 +295,7 @@ class RegistrationValidationTests(unittest.TestCase):
 
     def test_classifies_valid_byval_type_reference(self):
         result = classify_byval_type_reference(
-            1, [0, 0, 2], [0x12, 0x12, 0x11], 2
+            1, [0, 2, 0], [0x12, 0x12, 0x11], 2
         )
         self.assertTrue(result["in_range"])
         self.assertEqual(result["type_code"], 0x12)
