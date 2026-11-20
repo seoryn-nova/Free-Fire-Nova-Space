@@ -116,3 +116,6 @@ A call-graph pass now connects `MatchGameClient.HandleRecvPacket` (UDP receive q
 
 
 Revive caller tracing identified the `message.Vp]Ln|a` UDP message as an input to pending-revive scheduling. Its `UnSerialize(BinaryReader)` reads the uint at offset `+0x14`; `COW.GamePlay.`ZtmgF.dtyCvcl(Vp]Ln|a)` passes that value into its manager's state-2 path, which forwards it to `Player.StartPendingRevive(uint)`. The Player method converts GameTime to milliseconds and adds this input to form the stored deadline. The manager's observed state paths include 2→StartPendingRevive, 0→StopPendingRevive(true), and 3→StopPendingRevive(false). Message sender authority remains unproven. See section 14 of `PLAYER_COMBAT_ANALYSIS.md`.
+
+
+A second revive-message path is documented in section 15 of `PLAYER_COMBAT_ANALYSIS.md`: `message.^esuYr` is a `UDPClientMessageBase` containing two uints and a nested `}cCalCR` message. Its handler `COW.GamePlay.`ZtmgF.vgRt|u^` calls the shared revive manager path and then `Player.ReviveInitState(Vector3, Quaternion, uint)`. Exact nested-field mapping to pose arguments is still unproven.
