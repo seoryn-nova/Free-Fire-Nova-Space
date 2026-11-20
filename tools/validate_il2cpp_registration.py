@@ -595,16 +595,6 @@ def decode_alternating_page_xor(
     return tuple(decoded)
 
 
-def decode_protected_pointer(pointer: int, segments: Iterable[Segment]) -> int:
-    try:
-        map_va_to_offset(pointer, 4, segments)
-        return pointer
-    except ValueError:
-        decoded = pointer ^ GENERIC_TABLE_XOR_MASK
-        map_va_to_offset(decoded, 4, segments)
-        return decoded
-
-
 def decode_protected_type_words(data_word: int, bits_word: int) -> Tuple[int, int]:
     decoded_data = data_word ^ GENERIC_TABLE_XOR_MASK
     decoded_bits = bits_word ^ GENERIC_TABLE_XOR_MASK
@@ -623,6 +613,29 @@ def decode_protected_type_words(data_word: int, bits_word: int) -> Tuple[int, in
     if decoded_data != 5:
         raise ValueError(
             "Protected Il2CppType data word did not decode to the verified value 5: {}."
+            .format(decoded_data)
+        )
+    return decoded_data, decoded_bits
+
+
+def decode_protected_i8_words(data_word: int, bits_word: int) -> Tuple[int, int]:
+    decoded_data = data_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_bits = bits_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_type = (decoded_bits >> 16) & 0xFF
+    decoded_modifiers = (decoded_bits >> 24) & 0x3F
+    if decoded_type != 0x0A:
+        raise ValueError(
+            "Protected Il2CppType did not decode to IL2CPP_TYPE_I8: 0x{:02X}."
+            .format(decoded_type)
+        )
+    if decoded_modifiers != 0:
+        raise ValueError(
+            "Protected Il2CppType I8 decoded with non-zero modifier count: {}."
+            .format(decoded_modifiers)
+        )
+    if decoded_data != 14:
+        raise ValueError(
+            "Protected Il2CppType I8 data word did not decode to 14: {}."
             .format(decoded_data)
         )
     return decoded_data, decoded_bits
@@ -662,30 +675,32 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
                 "decoded_type": "0x{:02X}".format((decoded_bits >> 16) & 0xFF),
             })
 
-    # Some generic-class pointers are separately XOR-protected. Only patch
-    # entries whose raw VA is unmapped and whose XOR-decoded VA maps into PT_LOAD.
-    pointer_candidates = report.get("generic_inst_pointer_xor_entries", [])
+    # The 21 unmapped "generic-class pointers" are actually encrypted
+    # Il2CppType records. XOR decoding both words yields I8 constant 14.
+    protected_i8_entries = report.get("generic_inst_pointer_xor_entries", [])
     pointer_stats = report.get("generic_inst_data_stats", {})
-    expected_candidate_count = pointer_stats.get("raw_unmapped_xor_mapped", 0)
-    if len(pointer_candidates) != expected_candidate_count:
-        raise ValueError("Generic-class pointer candidate list/count mismatch.")
-    decoded_generic_pointer_samples = []
-    for entry in pointer_candidates:
+    expected_i8_count = pointer_stats.get("raw_unmapped_xor_mapped", 0)
+    if len(protected_i8_entries) != expected_i8_count:
+        raise ValueError("Protected I8 entry list/count mismatch.")
+    decoded_i8_samples = []
+    for entry in protected_i8_entries:
         type_offset = int(entry["type_file_offset"], 16)
         raw_data, raw_bits = struct.unpack_from("<II", patched, type_offset)
         if ((raw_bits >> 16) & 0xFF) != 0x15:
-            raise ValueError("Generic-class pointer candidate no longer points to IL2CPP_TYPE_GENERICINST.")
-        if raw_data != int(entry["data"], 16):
-            raise ValueError("Generic-class pointer candidate changed unexpectedly.")
-        decoded_pointer = decode_protected_pointer(raw_data, segments)
-        if decoded_pointer == raw_data:
-            raise ValueError("Pointer candidate was not obfuscated despite being marked for repair.")
-        struct.pack_into("<I", patched, type_offset, decoded_pointer)
-        if len(decoded_generic_pointer_samples) < 8:
-            decoded_generic_pointer_samples.append({
+            raise ValueError("Protected I8 candidate is not raw type 0x15 as expected.")
+        if raw_data != int(entry["data"], 16) or raw_bits != int(entry["bits"], 16):
+            raise ValueError("Protected I8 candidate changed unexpectedly.")
+        decoded_data, decoded_bits = decode_protected_i8_words(raw_data, raw_bits)
+        struct.pack_into("<II", patched, type_offset, decoded_data, decoded_bits)
+        if len(decoded_i8_samples) < 8:
+            decoded_i8_samples.append({
                 "index": entry["index"],
-                "before": "0x{:08X}".format(raw_data),
-                "after": "0x{:08X}".format(decoded_pointer),
+                "file_offset": entry["type_file_offset"],
+                "before_data": "0x{:08X}".format(raw_data),
+                "before_bits": "0x{:08X}".format(raw_bits),
+                "after_data": "0x{:08X}".format(decoded_data),
+                "after_bits": "0x{:08X}".format(decoded_bits),
+                "decoded_type": "0x{:02X}".format((decoded_bits >> 16) & 0xFF),
             })
 
     # Re-scan every metadata type after patching: no invalid enum should remain.
@@ -728,8 +743,8 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     report["il2cpp_type_23_patched_count"] = len(type_entries)
     report["il2cpp_type_23_decoded_samples"] = decoded_type_samples
     report["il2cpp_type_23_residual_count"] = len(residual_invalid)
-    report["generic_inst_protected_pointers_patched_count"] = len(pointer_candidates)
-    report["generic_inst_protected_pointer_decoded_samples"] = decoded_generic_pointer_samples
+    report["il2cpp_type_10_patched_count"] = len(protected_i8_entries)
+    report["il2cpp_type_10_decoded_samples"] = decoded_i8_samples
     report["generic_inst_unmapped_pointer_residual_count"] = len(generic_inst_unmapped_after)
     report["decoded_file_sha256"] = sha256_bytes(bytes(patched))
 
