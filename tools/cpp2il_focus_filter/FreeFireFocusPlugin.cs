@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Cpp2IL.Core.Api;
 using Cpp2IL.Core.Attributes;
 using Cpp2IL.Core.Model.Contexts;
@@ -23,50 +22,50 @@ public sealed class FreeFireFocusPlugin : Cpp2IlPlugin
 
 public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
 {
-    private sealed class TypeSelection
+    private sealed class TargetRule
     {
-        public readonly string Name;
-        public readonly string[]? Methods;
+        public string Root { get; }
+        public string[]? MethodNames { get; }
 
-        public TypeSelection(string name, string[]? methods)
+        public TargetRule(string root, string[]? methodNames)
         {
-            Name = name;
-            Methods = methods;
+            Root = root;
+            MethodNames = methodNames;
         }
     }
 
-    private static readonly TypeSelection[] TargetMethods =
+    private static readonly TargetRule[] TargetRules =
     {
-        new TypeSelection("COW.GameStartup", Set(
+        new("COW.GameStartup", Set(
             "Awake", "Start", "CheckAndDownloadOBB", "WaitingForFetchingOBB",
             "StartGame", "StartLauncher", "LaunchGame", "GetConfigServerData"
         )),
-        new TypeSelection("COW.COWGameBase", Set(
+        new("COW.COWGameBase", Set(
             "IsMatchGame", "OnAwake", "OnDestroy", "OnSceneLoaded"
         )),
-        new TypeSelection("COW.MatchGame", Set(
+        new("COW.MatchGame", Set(
             "OnAwake", "InitGRIData", "OnSceneLoaded", "OnUnInit", "OnDestroy",
             "RegisterRepEntity", "UnRegisterRepEntity", "GetRepEntity",
             "OnSyncReplicationData", "OnRequestQuitMatchRes",
             "SendQuitRequest", "RoomSpectatorRequestQuitMatch",
             "RequestQuitMatch", "CreatePlayer", "OnAddPlayer"
         )),
-        new TypeSelection("COW.GamePlay.Player", Set(
+        new("COW.GamePlay.Player", Set(
             "OnOnDestroy", "OnAwake", "TakeDamage",
             "StartPendingRevive", "StopPendingRevive", "ReviveInitState",
             "ReviveClearDamageZone", "get_CurHP", "set_CurHP", "get_MaxHP",
             "get_CurrentDeathCount", "GetDeathCount", "OnPlayerTotalDamageChanged"
         )),
-        new TypeSelection("COW.PCMatchGameClient", Set(
+        new("COW.PCMatchGameClient", Set(
             "OnConnected", "OnDisconnected", "OnPingSent", "Update",
             "Send", "HandleRecvPacket"
         )),
-        new TypeSelection("COW.GameConfig", Set(
+        new("COW.GameConfig", Set(
             "OverrideServerAddr", "SelectServer", "UpdateServerConfigFromHTTPVerGet"
         )),
-        // Keep this small type intact so the selected network entry points
-        // retain their local method/type references during ISIL analysis.
-        new TypeSelection("COW.NetworkImpl", null)
+        // Keep this small type intact so selected network entry points retain
+        // their local method/type references during ISIL analysis.
+        new("COW.NetworkImpl", null)
     };
 
     private static string[] Set(params string[] names) => names;
@@ -78,16 +77,29 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
         ApplicationAnalysisContext context,
         List<Cpp2IlProcessingLayer> layers)
     {
-        var gameAssembly = context.Assemblies.SingleOrDefault(
-            assembly => IsGameAssemblyName(assembly.DefaultName)
-        );
+        if (context.Assemblies.Count == 0)
+            throw new InvalidOperationException("The Cpp2IL model contains no assemblies.");
 
-        if (gameAssembly is null)
+        var gameAssembly = context.Assemblies[0];
+        var foundGameAssembly = false;
+        foreach (var assembly in context.Assemblies)
+        {
+            if (!IsGameAssemblyName(assembly.DefaultName))
+                continue;
+
+            if (foundGameAssembly)
+                throw new InvalidOperationException("Multiple Assembly-CSharp assemblies were present in the Cpp2IL model.");
+
+            gameAssembly = assembly;
+            foundGameAssembly = true;
+        }
+
+        if (!foundGameAssembly)
             throw new InvalidOperationException("Assembly-CSharp.dll was not present in the Cpp2IL model.");
 
         // Keep every assembly and its lookup dictionaries in the model.
-        // Clear only the display lists used by the ISIL output format, preserving
-        // all dependency contexts and MethodsByAddress entries for resolution.
+        // Clear only dependency display lists, preserving assembly indexes and
+        // MethodsByAddress references used to resolve selected method bodies.
         var hiddenAssemblies = 0;
         var removedDependencyTypes = 0;
         foreach (var assembly in context.Assemblies)
@@ -103,7 +115,12 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
         var removedTypes = gameAssembly.Types.RemoveAll(type =>
         {
             var fullName = type.Definition?.FullName ?? "";
-            return !TargetMethods.Any(target => IsRootOrNested(fullName, target.Name));
+            for (var i = 0; i < TargetRules.Length; i++)
+            {
+                if (IsRootOrNested(fullName, TargetRules[i].Root))
+                    return false;
+            }
+            return true;
         });
 
         var keptMethodCount = 0;
@@ -112,22 +129,28 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
         foreach (var type in gameAssembly.Types)
         {
             var fullName = type.Definition?.FullName ?? "";
-            var target = TargetMethods.FirstOrDefault(
-                candidate => IsRootOrNested(fullName, candidate.Name)
-            );
+            TargetRule? matchingRule = null;
+            for (var i = 0; i < TargetRules.Length; i++)
+            {
+                if (IsRootOrNested(fullName, TargetRules[i].Root))
+                {
+                    matchingRule = TargetRules[i];
+                    break;
+                }
+            }
 
-            if (target is null)
+            if (matchingRule is null)
                 continue;
 
-            var allowed = target.Methods;
-            if (allowed is null)
+            var allowedMethods = matchingRule.MethodNames;
+            if (allowedMethods is null)
             {
                 keptMethodCount += type.Methods.Count;
                 continue;
             }
 
             var removed = type.Methods.RemoveAll(
-                method => Array.IndexOf(allowed, method.Definition?.Name ?? "") < 0
+                method => Array.IndexOf(allowedMethods, method.Definition?.Name ?? "") < 0
             );
             removedMethodCount += removed;
             keptMethodCount += type.Methods.Count;
