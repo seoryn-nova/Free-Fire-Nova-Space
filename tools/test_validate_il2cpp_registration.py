@@ -14,6 +14,7 @@ from validate_il2cpp_registration import (
     decode_protected_class_value_index,
     decode_protected_generic_parameter_index,
     read_generic_parameter_count,
+    classify_szarray_element_pointer,
 )
 
 
@@ -133,6 +134,21 @@ class RegistrationValidationTests(unittest.TestCase):
     def test_rejects_already_valid_var_index(self):
         with self.assertRaisesRegex(ValueError, "already in range"):
             decode_protected_generic_parameter_index(30, 0x1F131F1F, 741)
+
+    def test_classifies_valid_szarray_element_pointer(self):
+        pointer_set = {0x03600010, 0x03600020}
+        self.assertEqual(
+            classify_szarray_element_pointer(0x03600010, pointer_set),
+            (True, False),
+        )
+
+    def test_classifies_xor_protected_szarray_element_pointer(self):
+        pointer_set = {0x03600010, 0x03600020}
+        raw = 0x03600010 ^ 0x1F1F1F1F
+        self.assertEqual(
+            classify_szarray_element_pointer(raw, pointer_set),
+            (False, True),
+        )
 
     def test_reads_v24_generic_parameter_count_from_metadata_header(self):
         metadata = bytearray(112)
