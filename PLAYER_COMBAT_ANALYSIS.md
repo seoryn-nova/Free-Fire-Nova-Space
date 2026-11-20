@@ -176,13 +176,11 @@ It applies the returned percentage using `1 - scale/100` to the damage accumulat
 
 The code obtains `PlayerAttributes.GetFSModeWeaponTypeDamageRate()` at `0xC2EF94`, then passes the resulting map and a weapon/type key into a helper at `0x138A9F4`. When that helper reports a matching entry, the returned value is added to one and multiplied into the current damage value.
 
-The helper at `0x138A9F4` is not mapped to a recovered named method in the current symbol index; its exact dictionary lookup and parameter semantics remain pending.
+The call target at `0x138A9F4` currently disassembles as an indirect branch/veneer sequence rather than a normal method body. Its final destination and the exact dictionary lookup remain pending.
 
 ### Additional damage-reduction attribute
 
-A later branch calls `PlayerAttributes.GetDamageReductionRate()` at `0xC2F10C`. The returned rate is converted to `1 - rate`, passed to helper `0x2917944`, and the helper's returned float is multiplied into the current damage value.
-
-The helper's behavior at `0x2917944` remains unresolved, so this is documented as an observed transformation rather than a fully reconstructed formula.
+A later branch calls `PlayerAttributes.GetDamageReductionRate()` at `0xC2F10C`. The returned rate is converted to `1 - rate`, paired with a zero lower bound, and passed to helper `0x2917944`. The helper compares the two floats and returns their maximum. Since the caller passes `0` and `1 - rate`, the applied factor is `max(0, 1 - rate)`, preventing a negative damage multiplier. The returned factor is multiplied into the current damage value.
 
 ## 8. Current damage-formula status
 
