@@ -3,11 +3,16 @@
 
 A sidecar is copied only if:
 1. The mapping CSV contains a continuous build index and exported scene path.
-2. The exported scene exists and its Git blob SHA-1 matches the recorded hash.
+2. The exported scene exists. By default its Git blob SHA-1 must match the
+   recorded hash; --allow-reserialized-scenes permits AssetRipper's YAML
+   reserialization to change raw bytes while keeping the path/index checks.
 3. The original scene .meta contains exactly one non-zero GUID.
 4. The original EditorBuildSettings entry at the same build index points to
    that same scene path and contains the same GUID.
-5. All 2,521 GUIDs are unique.
+5. All 2,521 original scene GUIDs are unique.
+
+The reserialization option does not relax path, scene-name, GUID, build-index,
+or uniqueness validation. It only records raw content hash differences.
 
 The original source project is read-only. Only missing sidecars in the separate
 exported project are created. Existing sidecars are never overwritten.
