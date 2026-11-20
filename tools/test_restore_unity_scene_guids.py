@@ -13,7 +13,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         self.source = root / "source" / "FF NOVA SPACE"
         self.export = root / "export"
         self.mapping = root / "scene_order_mapping.csv"
-        for area in ("Assets/Scenes/Original", "ProjectSettings"):
+        for area in ("Assets/Scenes", "ProjectSettings"):
             (self.source / area).mkdir(parents=True, exist_ok=True)
         for area in ("Assets/Scenes", "Assets/Prefabs", "ProjectSettings"):
             (self.export / area).mkdir(parents=True, exist_ok=True)
@@ -29,7 +29,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         for index, (name, original_guid, export_guid) in enumerate(
             zip(self.names, self.source_guids, self.export_guids)
         ):
-            source_scene = self.source / self.original_paths[index]
+            source_scene = self.source / "Assets" / "Scenes" / name
             target_scene = self.export / "Assets" / "Scenes" / name
             source_scene.write_text("original source scene {}\n".format(index), encoding="utf-8")
             target_scene.write_text(
@@ -57,7 +57,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         for original_path, guid in zip(self.original_paths, self.source_guids):
             settings.extend([
                 "  - enabled: 1",
-                "    path: {}".format(original_path),
+                "    path: Assets/Scenes/{}".format(name),
                 "    guid: {}".format(guid),
             ])
         (self.source / "ProjectSettings/EditorBuildSettings.asset").write_text(
