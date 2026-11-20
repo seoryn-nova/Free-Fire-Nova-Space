@@ -175,3 +175,17 @@ py tools\audit_unity_scene_scripts.py --fail-on-placeholder
 ```
 
 Do not use this audit as a substitute for inspecting the restored MonoBehaviour field payloads or the original SceneCollection/SceneSplit objects. It only verifies the scene-to-script GUID layer.
+
+
+## AlphaIsland SceneSplitManager payloads restored
+
+The original 26 AlphaIsland `SceneSplitManager` payloads have now been written back into the corresponding exported scene YAML files on this branch.
+
+- Scene range: `level2494.unity` through `level2519.unity`.
+- All 26 original MonoBehaviour object PathIDs and GameObject PathIDs were preserved.
+- Each component's placeholder `m_Script` was replaced with the existing `SceneSplitManager.cs.meta` GUID `96e5eeaf60060183f7f44342092c0efd` and local script-reference type `3`.
+- The following source payload fields were restored: `sceneName`, `color`, `position`, and `size`.
+- The extracted alpha value `255` was normalized to Unity `Color.a = 1.0`.
+- The two validation batches checked all 26 scene files: script GUID, GameObject ID, scene name, color alpha, position, and size matched the manifest for **26/26** components.
+
+No other components in those scenes and no Build Settings scene order entries were changed. These AlphaIsland split components now resolve to their restored C# type; they do not by themselves implement the SceneStreamer runtime algorithm.
