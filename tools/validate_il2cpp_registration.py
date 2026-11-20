@@ -25,6 +25,7 @@ METADATA_REGISTRATION_VA = 0x03F76380
 METHOD_POINTERS_VA = 0x03ECEC40
 METHOD_POINTER_COUNT = 83_651
 TYPE_DEFINITION_COUNT = 14_485
+GENERIC_TABLE_XOR_MASK = 0x1F1F1F1F
 ELF_PT_LOAD = 1
 ELF_PF_X = 1
 
@@ -255,6 +256,24 @@ def validate_registration(binary: bytes) -> dict:
         list(generic_method_table[index * 3:index * 3 + 3])
         for index in range(min(8, generic_table_count))
     ]
+    decoded_generic_table = [
+        value ^ GENERIC_TABLE_XOR_MASK for value in generic_method_table
+    ]
+    decoded_generic_bad_methods = []
+    decoded_generic_bad_method_pointers = []
+    decoded_generic_bad_invokers = []
+    for index in range(generic_table_count):
+        generic_method_index, method_index, invoker_index = decoded_generic_table[index * 3:index * 3 + 3]
+        if generic_method_index >= method_specs_count:
+            decoded_generic_bad_methods.append((index, generic_method_index))
+        if method_index >= generic_method_pointers_count:
+            decoded_generic_bad_method_pointers.append((index, method_index))
+        if invoker_index not in (0xFFFFFFFF, 0xE0E0E0E0) and invoker_index >= invoker_pointers_count:
+            decoded_generic_bad_invokers.append((index, invoker_index))
+    decoded_generic_samples = [
+        list(decoded_generic_table[index * 3:index * 3 + 3])
+        for index in range(min(8, generic_table_count))
+    ]
 
     generic_inst_count, generic_inst_va = metadata[2], metadata[3]
     types_count, types_va = metadata[6], metadata[7]
@@ -329,6 +348,14 @@ def validate_registration(binary: bytes) -> dict:
         ],
         "generic_method_table_file_offset": "0x{:08X}".format(generic_method_table_offset),
         "generic_method_table_samples_u32": generic_table_samples,
+        "generic_method_table_xor_mask": "0x{:08X}".format(GENERIC_TABLE_XOR_MASK),
+        "generic_method_table_decoded_samples_u32": decoded_generic_samples,
+        "generic_method_table_decoded_invalid_method_indexes": len(decoded_generic_bad_methods),
+        "generic_method_table_decoded_invalid_method_pointer_indexes": len(decoded_generic_bad_method_pointers),
+        "generic_method_table_decoded_invalid_invoker_indexes": len(decoded_generic_bad_invokers),
+        "generic_method_table_decoded_first_bad_methods": decoded_generic_bad_methods[:20],
+        "generic_method_table_decoded_first_bad_method_pointers": decoded_generic_bad_method_pointers[:20],
+        "generic_method_table_decoded_first_bad_invokers": decoded_generic_bad_invokers[:20],
         "generic_method_table_invalid_method_indexes": len(invalid_generic_method_indexes),
         "generic_method_table_invalid_pointer_indexes": len(invalid_generic_pointer_indexes),
         "generic_method_table_invalid_invoker_indexes": len(invalid_invoker_indexes),
@@ -372,6 +399,22 @@ def validate_registration(binary: bytes) -> dict:
     }
 
 
+def write_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
+    if report["generic_method_table_decoded_invalid_method_indexes"] or report["generic_method_table_decoded_invalid_method_pointer_indexes"]:
+        raise ValueError("XOR-decoded generic table still has out-of-range method indexes.")
+    if report["generic_method_table_decoded_invalid_invoker_indexes"]:
+        raise ValueError("XOR-decoded generic table still has out-of-range invoker indexes.")
+
+    offset = int(report["generic_method_table_file_offset"], 16)
+    count = report["generic_method_table_count"]
+    values = list(struct.unpack_from("<{}I".format(count * 3), binary, offset))
+    decoded = [value ^ GENERIC_TABLE_XOR_MASK for value in values]
+    patched = bytearray(binary)
+    struct.pack_into("<{}I".format(len(decoded)), patched, offset, *decoded)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_bytes(patched)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Validate the recovered Free Fire 1.62.2 IL2CPP registration addresses."
@@ -379,6 +422,7 @@ def main() -> int:
     parser.add_argument("--binary", type=Path, required=True)
     parser.add_argument("--metadata", type=Path, required=True)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--decode-generic-table-to", type=Path)
     args = parser.parse_args()
 
     try:
@@ -393,6 +437,10 @@ def main() -> int:
 
         report = validate_registration(binary)
         report["metadata_sha256"] = metadata_hash
+        if args.decode_generic_table_to:
+            write_decoded_generic_table(binary, report, args.decode_generic_table_to)
+            report["decoded_binary_output"] = str(args.decode_generic_table_to)
+            report["decoded_binary_sha256"] = sha256_bytes(args.decode_generic_table_to.read_bytes())
         report["metadata_bytes"] = len(metadata)
         report["binary_bytes"] = len(binary)
         output = json.dumps(report, indent=2)
