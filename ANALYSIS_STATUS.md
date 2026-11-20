@@ -158,3 +158,6 @@ A read-only scene-script reference audit was added: `tools/audit_unity_scene_scr
 
 
 AlphaIsland restoration milestone: the 26 original `SceneSplitManager` MonoBehaviour records in `level2494.unity`–`level2519.unity` were restored using the validated JSON payload manifest. The script GUID was replaced only for those exact matched component PathIDs; original GameObject PathIDs and payload fields were preserved. Independent validation confirmed all 26/26 names, positions, sizes, colors, and script references. See `SCENE_STREAMING_LAYOUT.md` and `BUILD_READINESS.md`. SceneCollection/WorldStreamer data in `level5` and `level7` remains the next restoration target.
+
+
+The whole-project scene-script audit completed successfully in GitHub Actions run 44778345664. Results: 2,521 scenes scanned; 26,772 total script references; 26,733 placeholder references across 2,502 scenes; 33 references resolving to current project .cs.meta GUIDs; 6 other GUID references; 0 unreadable scenes; 0 duplicate script-meta GUID diagnostics. The workflow's unit tests, full scan, and JSON artifact upload succeeded. Details are in SCENE_SCRIPT_AUDIT_BASELINE.md (artifact 14650602748). This confirms a full AssetRipper re-import is required; scene script GUIDs must not be mass-replaced.
