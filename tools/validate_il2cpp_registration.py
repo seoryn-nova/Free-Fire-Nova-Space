@@ -351,6 +351,7 @@ def validate_registration(binary: bytes) -> dict:
     type_enum_counts = {}
     invalid_type_samples = []
     type_23_entries = []
+    special_type_entries = []
     unmapped_type_pointer_count = 0
     for index, type_pointer in enumerate(all_type_pointers):
         try:
@@ -367,6 +368,17 @@ def validate_registration(binary: bytes) -> dict:
         datapoint, bits = read_u32_array(binary, type_offset, 2)
         type_code = (bits >> 16) & 0xFF
         type_enum_counts[type_code] = type_enum_counts.get(type_code, 0) + 1
+        if type_code in (0x1A, 0x1B):
+            special_type_entries.append({
+                "index": index,
+                "type_pointer": "0x{:08X}".format(type_pointer),
+                "type_file_offset": "0x{:08X}".format(type_offset),
+                "data": "0x{:08X}".format(datapoint),
+                "bits": "0x{:08X}".format(bits),
+                "decoded_data": "0x{:08X}".format(datapoint ^ GENERIC_TABLE_XOR_MASK),
+                "decoded_bits": "0x{:08X}".format(bits ^ GENERIC_TABLE_XOR_MASK),
+                "decoded_type": "0x{:02X}".format(((bits ^ GENERIC_TABLE_XOR_MASK) >> 16) & 0xFF),
+            })
         if type_code == 23:
             entry = {
                 "index": index,
@@ -608,6 +620,11 @@ def validate_registration(binary: bytes) -> dict:
         },
         "il2cpp_type_23_count": type_enum_counts.get(23, 0),
         "il2cpp_type_23_entries": type_23_entries,
+        "il2cpp_special_type_entries": special_type_entries,
+        "il2cpp_special_type_counts": {
+            "0x{:02X}".format(code): sum(1 for item in special_type_entries if item["bits"] and ((int(item["bits"], 16) >> 16) & 0xFF) == code)
+            for code in (0x1A, 0x1B)
+        },
         "il2cpp_type_unmapped_pointer_count": unmapped_type_pointer_count,
         "il2cpp_type_23_samples": invalid_type_samples,
         "types_va": "0x{:08X}".format(types_va),
