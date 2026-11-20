@@ -74,8 +74,6 @@ def load_method_records(csv_path):
         fieldnames = list(reader.fieldnames or [])
         if fieldnames:
             fieldnames[0] = fieldnames[0].lstrip("\\xef\\xbb\\xbf")
-            if fieldnames[0].startswith("\\ufeff"):
-                fieldnames[0] = fieldnames[0][1:]
         missing = [name for name in _REQUIRED_COLUMNS if name not in fieldnames]
         if missing:
             raise ValueError("CSV missing required column(s): {}".format(", ".join(missing)))
