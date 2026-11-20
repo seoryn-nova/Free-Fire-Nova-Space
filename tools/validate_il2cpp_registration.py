@@ -94,6 +94,23 @@ def map_va_to_offset(
             return segment.offset + address - segment.virtual_address
     raise ValueError("ELF VA 0x{:08X} ({} bytes) is not mapped.".format(address, size))
 
+def map_candidates(
+    address: int, size: int, segments: Iterable[Segment], require_file_backed: bool = True
+) -> List[dict]:
+    found = []
+    for segment in segments:
+        span = segment.file_size if require_file_backed else segment.memory_size
+        if address >= segment.virtual_address and address + size <= segment.virtual_address + span:
+            found.append({
+                "offset": segment.offset + address - segment.virtual_address,
+                "segment_offset": segment.offset,
+                "segment_va": segment.virtual_address,
+                "segment_filesz": segment.file_size,
+                "segment_memsz": segment.memory_size,
+                "segment_flags": segment.flags,
+            })
+    return found
+
 
 def read_u32_array(data: bytes, offset: int, count: int) -> Tuple[int, ...]:
     size = count * 4
@@ -259,6 +276,19 @@ def validate_registration(binary: bytes) -> dict:
         "invoker_pointers_count": invoker_pointers_count,
         "generic_method_table_count": generic_table_count,
         "generic_method_table_va": "0x{:08X}".format(generic_table_va),
+        "generic_method_table_mapping_candidates": map_candidates(generic_table_va, generic_table_count * 12, segments),
+        "metadata_registration_mapping_candidates": map_candidates(METADATA_REGISTRATION_VA, 16 * 4, segments),
+        "method_pointer_table_mapping_candidates": map_candidates(METHOD_POINTERS_VA, METHOD_POINTER_COUNT * 4, segments),
+        "load_segments": [
+            {
+                "offset": "0x{:08X}".format(segment.offset),
+                "virtual_address": "0x{:08X}".format(segment.virtual_address),
+                "file_size": segment.file_size,
+                "memory_size": segment.memory_size,
+                "flags": segment.flags,
+            }
+            for segment in segments
+        ],
         "generic_method_table_file_offset": "0x{:08X}".format(generic_method_table_offset),
         "generic_method_table_samples_u32": generic_table_samples,
         "generic_method_table_invalid_method_indexes": len(invalid_generic_method_indexes),
