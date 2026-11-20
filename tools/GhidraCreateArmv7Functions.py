@@ -1,7 +1,12 @@
 #@category Free Fire 1.62.2
 # Create Ghidra function entry points from Cpp2IL's ARMv7 method index.
 # This script changes Ghidra analysis metadata only; it does not patch bytes.
+#
+# GUI use: run without arguments and choose armv7-method-index.csv.
+# Headless use: -postScript GhidraCreateArmv7Functions.py <csv-path> [report-json-path]
 
+import json
+import os
 import sys
 
 try:
@@ -16,45 +21,73 @@ from ghidra.program.model.symbol import SourceType
 from armv7_function_import import is_default_function_name, load_method_records
 
 
+def _input_paths():
+    script_args = list(getScriptArgs())
+    if script_args:
+        csv_path = script_args[0]
+        report_path = script_args[1] if len(script_args) > 1 else None
+        if not os.path.isfile(csv_path):
+            raise IOError("Method-index CSV does not exist: %s" % csv_path)
+        if report_path and os.path.isdir(report_path):
+            raise IOError("Report output path is a directory: %s" % report_path)
+        return csv_path, report_path
+
+    selected = askFile("Select armv7-method-index.csv", "Open")
+    if selected is None:
+        return None, None
+    return selected.getAbsolutePath(), None
+
+
 if currentProgram is None:
-    raise Exception("Open the decoded Free Fire libil2cpp.so ELF program first.")
+    raise Exception("Open/import the decoded Free Fire libil2cpp.so ELF program first.")
 
 language_id = str(currentProgram.getLanguageID()).upper()
 if "ARM" not in language_id:
     raise Exception("Expected an ARM program; current language is: %s" % language_id)
 
-csv_file = askFile("Select armv7-method-index.csv", "Open")
-if csv_file is None:
+csv_path, report_path = _input_paths()
+if csv_path is None:
     println("Cancelled; no program changes were made.")
 else:
-    method_records = load_method_records(csv_file.getAbsolutePath())
+    method_records = load_method_records(csv_path)
     memory = currentProgram.getMemory()
     listing = currentProgram.getListing()
     function_manager = currentProgram.getFunctionManager()
 
-    created = 0
-    renamed_existing = 0
-    already_present = 0
-    inside_existing_function = 0
-    unmapped = 0
-    non_executable = 0
-    disassembly_failed = 0
-    function_failed = 0
+    counts = {
+        "created": 0,
+        "renamed_existing": 0,
+        "already_present": 0,
+        "inside_existing_function": 0,
+        "unmapped": 0,
+        "non_executable": 0,
+        "disassembly_failed": 0,
+        "function_failed": 0,
+    }
+    events = []
 
     for method in method_records:
         monitor.checkCancelled()
         address = toAddr(method["address"])
+        method_label = "%s %s" % (method["type"], method["signature"])
+
         if not memory.contains(address):
-            unmapped += 1
-            println("Unmapped method entry %s: %s" % (method["address_hex"], method["signature"]))
+            counts["unmapped"] += 1
+            events.append({"address": method["address_hex"], "status": "unmapped"})
+            println("Unmapped method entry %s: %s" % (method["address_hex"], method_label))
             continue
 
         block = memory.getBlock(address)
         if block is None or not block.isExecute():
-            non_executable += 1
+            counts["non_executable"] += 1
             block_name = block.getName() if block is not None else "<no block>"
+            events.append({
+                "address": method["address_hex"],
+                "status": "non_executable",
+                "memory_block": block_name,
+            })
             println("Non-executable method entry %s in %s: %s" %
-                    (method["address_hex"], block_name, method["signature"]))
+                    (method["address_hex"], block_name, method_label))
             continue
 
         existing = function_manager.getFunctionAt(address)
@@ -63,19 +96,41 @@ else:
             if is_default_function_name(existing_name):
                 try:
                     existing.setName(method["suggested_name"], SourceType.USER_DEFINED)
-                    renamed_existing += 1
+                    counts["renamed_existing"] += 1
+                    events.append({
+                        "address": method["address_hex"],
+                        "status": "renamed_existing",
+                        "old_name": existing_name,
+                        "name": method["suggested_name"],
+                    })
                     println("Renamed %s -> %s" % (existing_name, method["suggested_name"]))
                 except Exception as exc:
-                    function_failed += 1
+                    counts["function_failed"] += 1
+                    events.append({
+                        "address": method["address_hex"],
+                        "status": "rename_failed",
+                        "error": str(exc),
+                    })
                     println("Could not rename %s: %s" % (method["address_hex"], exc))
             else:
                 # Preserve imported symbols and names assigned by the analyst.
-                already_present += 1
+                counts["already_present"] += 1
+                events.append({
+                    "address": method["address_hex"],
+                    "status": "already_present",
+                    "name": existing_name,
+                })
             continue
 
         containing = function_manager.getFunctionContaining(address)
         if containing is not None:
-            inside_existing_function += 1
+            counts["inside_existing_function"] += 1
+            events.append({
+                "address": method["address_hex"],
+                "status": "inside_existing_function",
+                "containing_function": containing.getName(),
+                "containing_entry": str(containing.getEntryPoint()),
+            })
             println("Skipped %s; it is inside existing function %s at %s" %
                     (method["address_hex"], containing.getName(),
                      containing.getEntryPoint()))
@@ -85,11 +140,21 @@ else:
         if instruction is None:
             try:
                 if not disassemble(address):
-                    disassembly_failed += 1
-                    println("Could not disassemble %s: %s" % (method["address_hex"], method["signature"]))
+                    counts["disassembly_failed"] += 1
+                    events.append({
+                        "address": method["address_hex"],
+                        "status": "disassembly_failed",
+                    })
+                    println("Could not disassemble %s: %s" %
+                            (method["address_hex"], method_label))
                     continue
             except Exception as exc:
-                disassembly_failed += 1
+                counts["disassembly_failed"] += 1
+                events.append({
+                    "address": method["address_hex"],
+                    "status": "disassembly_failed",
+                    "error": str(exc),
+                })
                 println("Disassembly error at %s: %s" % (method["address_hex"], exc))
                 continue
 
@@ -98,22 +163,60 @@ else:
             if function is None:
                 function = function_manager.getFunctionAt(address)
             if function is None:
-                function_failed += 1
+                counts["function_failed"] += 1
+                events.append({
+                    "address": method["address_hex"],
+                    "status": "function_creation_failed",
+                })
                 println("Ghidra did not create a function at %s" % method["address_hex"])
             else:
-                created += 1
+                counts["created"] += 1
+                events.append({
+                    "address": method["address_hex"],
+                    "status": "created",
+                    "name": function.getName(),
+                })
         except Exception as exc:
-            function_failed += 1
+            counts["function_failed"] += 1
+            events.append({
+                "address": method["address_hex"],
+                "status": "function_creation_failed",
+                "error": str(exc),
+            })
             println("Function creation error at %s: %s" % (method["address_hex"], exc))
+
+    total_accounted = sum(counts.values())
+    report = {
+        "target": "Free Fire 1.62.2",
+        "program_name": currentProgram.getName(),
+        "language_id": language_id,
+        "method_index": os.path.basename(csv_path),
+        "eligible_unique_method_entries": len(method_records),
+        "counts": counts,
+        "total_accounted": total_accounted,
+        "accounting_complete": total_accounted == len(method_records),
+        "program_bytes_modified": False,
+        "events": events,
+    }
+
+    if report_path:
+        output = open(report_path, "w")
+        try:
+            json.dump(report, output, indent=2, sort_keys=True)
+            output.write("\n")
+        finally:
+            output.close()
+        println("Machine-readable report: %s" % report_path)
 
     println("Free Fire 1.62.2 ARMv7 function import complete.")
     println("Eligible unique method entries: %d" % len(method_records))
-    println("Functions created: %d" % created)
-    println("Autogenerated functions renamed: %d" % renamed_existing)
-    println("Existing named functions preserved: %d" % already_present)
-    println("Entries inside existing functions skipped: %d" % inside_existing_function)
-    println("Addresses outside loaded memory: %d" % unmapped)
-    println("Addresses in non-executable blocks: %d" % non_executable)
-    println("Disassembly failures: %d" % disassembly_failed)
-    println("Function creation/rename failures: %d" % function_failed)
+    println("Functions created: %d" % counts["created"])
+    println("Autogenerated functions renamed: %d" % counts["renamed_existing"])
+    println("Existing named functions preserved: %d" % counts["already_present"])
+    println("Entries inside existing functions skipped: %d" % counts["inside_existing_function"])
+    println("Addresses outside loaded memory: %d" % counts["unmapped"])
+    println("Addresses in non-executable blocks: %d" % counts["non_executable"])
+    println("Disassembly failures: %d" % counts["disassembly_failed"])
+    println("Function creation/rename failures: %d" % counts["function_failed"])
+    println("Accounting complete: %s" % report["accounting_complete"])
     println("Program bytes were not modified.")
