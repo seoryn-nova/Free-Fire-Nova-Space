@@ -392,41 +392,56 @@ def validate_registration(binary: bytes) -> dict:
         "xor_mapped_4": 0,
         "xor_mapped_8": 0,
         "xor_mapped_16": 0,
+        "raw_mapped_xor_mapped": 0,
+        "raw_mapped_xor_unmapped": 0,
+        "raw_unmapped_xor_mapped": 0,
+        "raw_unmapped_xor_unmapped": 0,
     }
     generic_inst_data_samples = []
+    generic_inst_pointer_xor_entries = []
     for index, type_pointer in enumerate(all_type_pointers):
         type_offset = map_va_to_offset(type_pointer, 8, segments)
         datapoint, bits = read_u32_array(binary, type_offset, 2)
         if ((bits >> 16) & 0xFF) != 0x15:
             continue
         generic_inst_data_stats["count"] += 1
+        raw_mapped = {}
+        xor_mapped = {}
+        for size in (4, 8, 16):
+            try:
+                map_va_to_offset(datapoint, size, segments)
+                raw_mapped[size] = True
+                generic_inst_data_stats["mapped_{}".format(size)] += 1
+            except ValueError:
+                raw_mapped[size] = False
+            try:
+                map_va_to_offset(datapoint ^ GENERIC_TABLE_XOR_MASK, size, segments)
+                xor_mapped[size] = True
+                generic_inst_data_stats["xor_mapped_{}".format(size)] += 1
+            except ValueError:
+                xor_mapped[size] = False
+
+        if raw_mapped[4] and xor_mapped[4]:
+            generic_inst_data_stats["raw_mapped_xor_mapped"] += 1
+        elif raw_mapped[4]:
+            generic_inst_data_stats["raw_mapped_xor_unmapped"] += 1
+        elif xor_mapped[4]:
+            generic_inst_data_stats["raw_unmapped_xor_mapped"] += 1
+        else:
+            generic_inst_data_stats["raw_unmapped_xor_unmapped"] += 1
+
         entry = {
             "index": index,
             "type_pointer": "0x{:08X}".format(type_pointer),
+            "type_file_offset": "0x{:08X}".format(type_offset),
             "data": "0x{:08X}".format(datapoint),
             "bits": "0x{:08X}".format(bits),
             "xor_data": "0x{:08X}".format(datapoint ^ GENERIC_TABLE_XOR_MASK),
         }
-        for size in (4, 8, 16):
-            try:
-                map_va_to_offset(datapoint, size, segments)
-                generic_inst_data_stats["mapped_{}".format(size)] += 1
-            except ValueError:
-                pass
-            try:
-                map_va_to_offset(datapoint ^ GENERIC_TABLE_XOR_MASK, size, segments)
-                generic_inst_data_stats["xor_mapped_{}".format(size)] += 1
-            except ValueError:
-                pass
-        if len(generic_inst_data_samples) < 80:
-            if not any(
-                generic_inst_data_stats["mapped_{}".format(size)] > 0
-                for size in (4, 8, 16)
-            ) or not any(
-                generic_inst_data_stats["xor_mapped_{}".format(size)] > 0
-                for size in (4, 8, 16)
-            ):
-                generic_inst_data_samples.append(entry)
+        if not raw_mapped[4] and len(generic_inst_data_samples) < 80:
+            generic_inst_data_samples.append(entry)
+        if not raw_mapped[4] and xor_mapped[4]:
+            generic_inst_pointer_xor_entries.append(entry)
 
     field_offsets_offset = map_va_to_offset(field_offsets_va, field_offsets_count * 4, segments)
     field_offsets_pointers = read_u32_array(binary, field_offsets_offset, min(field_offsets_count, 16))
@@ -539,6 +554,7 @@ def validate_registration(binary: bytes) -> dict:
         "type_pointer_table": summarize_pointers(type_pointers),
         "generic_inst_data_stats": generic_inst_data_stats,
         "generic_inst_data_unmapped_samples": generic_inst_data_samples,
+        "generic_inst_pointer_xor_entries": generic_inst_pointer_xor_entries,
         "field_offsets_count": field_offsets_count,
         "field_offsets_va": "0x{:08X}".format(field_offsets_va),
         "field_offsets_pointer_table": summarize_pointers(field_offsets_pointers),
@@ -635,6 +651,31 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
                 "decoded_type": "0x{:02X}".format((decoded_bits >> 16) & 0xFF),
             })
 
+    # Some generic-class pointers are separately XOR-protected. Only patch
+    # entries whose raw VA is unmapped and whose XOR-decoded VA maps into PT_LOAD.
+    pointer_candidates = report.get("generic_inst_pointer_xor_entries", [])
+    pointer_stats = report.get("generic_inst_data_stats", {})
+    expected_candidate_count = pointer_stats.get("raw_unmapped_xor_mapped", 0)
+    if len(pointer_candidates) != expected_candidate_count:
+        raise ValueError("Generic-class pointer candidate list/count mismatch.")
+    decoded_generic_pointer_samples = []
+    for entry in pointer_candidates:
+        type_offset = int(entry["type_file_offset"], 16)
+        raw_data, raw_bits = struct.unpack_from("<II", patched, type_offset)
+        if ((raw_bits >> 16) & 0xFF) != 0x15:
+            raise ValueError("Generic-class pointer candidate no longer points to IL2CPP_TYPE_GENERICINST.")
+        if raw_data != int(entry["data"], 16):
+            raise ValueError("Generic-class pointer candidate changed unexpectedly.")
+        decoded_pointer = raw_data ^ GENERIC_TABLE_XOR_MASK
+        map_va_to_offset(decoded_pointer, 4, segments)
+        struct.pack_into("<I", patched, type_offset, decoded_pointer)
+        if len(decoded_generic_pointer_samples) < 8:
+            decoded_generic_pointer_samples.append({
+                "index": entry["index"],
+                "before": "0x{:08X}".format(raw_data),
+                "after": "0x{:08X}".format(decoded_pointer),
+            })
+
     # Re-scan every metadata type after patching: no invalid enum should remain.
     segments = parse_elf32_segments(bytes(patched))
     types_va = int(report["types_va"], 16)
@@ -653,11 +694,31 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     if residual_invalid:
         raise ValueError("Unpatched IL2CPP type 0x17 remains at indexes: {}".format(residual_invalid))
 
+    generic_inst_unmapped_after = []
+    for index, type_pointer in enumerate(type_table):
+        type_offset = map_va_to_offset(type_pointer, 8, segments)
+        data_word, bits_word = read_u32_array(patched, type_offset, 2)
+        if ((bits_word >> 16) & 0xFF) == 0x15:
+            try:
+                map_va_to_offset(data_word, 4, segments)
+            except ValueError:
+                generic_inst_unmapped_after.append((index, data_word))
+                if len(generic_inst_unmapped_after) >= 10:
+                    break
+    if generic_inst_unmapped_after:
+        raise ValueError(
+            "Unmapped generic-class pointers remain after protected-pointer repair: {}"
+            .format(generic_inst_unmapped_after)
+        )
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(patched)
     report["il2cpp_type_23_patched_count"] = len(type_entries)
     report["il2cpp_type_23_decoded_samples"] = decoded_type_samples
     report["il2cpp_type_23_residual_count"] = len(residual_invalid)
+    report["generic_inst_protected_pointers_patched_count"] = len(pointer_candidates)
+    report["generic_inst_protected_pointer_decoded_samples"] = decoded_generic_pointer_samples
+    report["generic_inst_unmapped_pointer_residual_count"] = len(generic_inst_unmapped_after)
     report["decoded_file_sha256"] = sha256_bytes(bytes(patched))
 
 
