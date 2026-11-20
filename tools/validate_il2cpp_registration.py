@@ -350,6 +350,7 @@ def validate_registration(binary: bytes) -> dict:
     all_type_pointers = read_u32_array(binary, types_offset, types_count)
     type_enum_counts = {}
     invalid_type_samples = []
+    type_23_entries = []
     unmapped_type_pointer_count = 0
     for index, type_pointer in enumerate(all_type_pointers):
         try:
@@ -366,18 +367,23 @@ def validate_registration(binary: bytes) -> dict:
         datapoint, bits = read_u32_array(binary, type_offset, 2)
         type_code = (bits >> 16) & 0xFF
         type_enum_counts[type_code] = type_enum_counts.get(type_code, 0) + 1
-        if type_code == 23 and len(invalid_type_samples) < 40:
-            invalid_type_samples.append({
+        if type_code == 23:
+            entry = {
                 "index": index,
                 "type_pointer": "0x{:08X}".format(type_pointer),
                 "type_file_offset": "0x{:08X}".format(type_offset),
                 "data": "0x{:08X}".format(datapoint),
                 "bits": "0x{:08X}".format(bits),
-                "attrs": bits & 0xFFFF,
-                "num_mods": (bits >> 24) & 0x3F,
-                "byref": (bits >> 30) & 1,
-                "pinned": (bits >> 31) & 1,
-            })
+            }
+            type_23_entries.append(entry)
+            if len(invalid_type_samples) < 40:
+                invalid_type_samples.append({
+                    **entry,
+                    "attrs": bits & 0xFFFF,
+                    "num_mods": (bits >> 24) & 0x3F,
+                    "byref": (bits >> 30) & 1,
+                    "pinned": (bits >> 31) & 1,
+                })
     field_offsets_offset = map_va_to_offset(field_offsets_va, field_offsets_count * 4, segments)
     field_offsets_pointers = read_u32_array(binary, field_offsets_offset, min(field_offsets_count, 16))
     metadata_usages_offset = map_va_to_offset(metadata_usages_va, metadata_usages_count * 4, segments)
@@ -482,6 +488,7 @@ def validate_registration(binary: bytes) -> dict:
             "0x{:02X}".format(key): value for key, value in sorted(type_enum_counts.items())
         },
         "il2cpp_type_23_count": type_enum_counts.get(23, 0),
+        "il2cpp_type_23_entries": type_23_entries,
         "il2cpp_type_unmapped_pointer_count": unmapped_type_pointer_count,
         "il2cpp_type_23_samples": invalid_type_samples,
         "types_va": "0x{:08X}".format(types_va),
@@ -526,6 +533,29 @@ def decode_alternating_page_xor(
     return tuple(decoded)
 
 
+def decode_protected_type_words(data_word: int, bits_word: int) -> Tuple[int, int]:
+    decoded_data = data_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_bits = bits_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_type = (decoded_bits >> 16) & 0xFF
+    decoded_modifiers = (decoded_bits >> 24) & 0x3F
+    if decoded_type != 0x08:
+        raise ValueError(
+            "Protected Il2CppType did not decode to IL2CPP_TYPE_I4: 0x{:02X}."
+            .format(decoded_type)
+        )
+    if decoded_modifiers != 0:
+        raise ValueError(
+            "Protected Il2CppType decoded with non-zero modifier count: {}."
+            .format(decoded_modifiers)
+        )
+    if decoded_data != 5:
+        raise ValueError(
+            "Protected Il2CppType data word did not decode to the verified value 5: {}."
+            .format(decoded_data)
+        )
+    return decoded_data, decoded_bits
+
+
 def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
     if (
         report["generic_method_table_page_xor_invalid_method_indexes"]
@@ -538,8 +568,51 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     decoded = decode_alternating_page_xor(binary, offset, count * 3)
     patched = bytearray(binary)
     struct.pack_into("<{}I".format(len(decoded)), patched, offset, *decoded)
+
+    type_entries = report.get("il2cpp_type_23_entries", [])
+    if len(type_entries) != report.get("il2cpp_type_23_count", 0):
+        raise ValueError("Type-23 entry list does not match the enumerated type count.")
+    decoded_type_samples = []
+    for entry in type_entries:
+        type_offset = int(entry["type_file_offset"], 16)
+        raw_data, raw_bits = struct.unpack_from("<II", patched, type_offset)
+        decoded_data, decoded_bits = decode_protected_type_words(raw_data, raw_bits)
+        struct.pack_into("<II", patched, type_offset, decoded_data, decoded_bits)
+        if len(decoded_type_samples) < 8:
+            decoded_type_samples.append({
+                "index": entry["index"],
+                "file_offset": entry["type_file_offset"],
+                "before_data": "0x{:08X}".format(raw_data),
+                "before_bits": "0x{:08X}".format(raw_bits),
+                "after_data": "0x{:08X}".format(decoded_data),
+                "after_bits": "0x{:08X}".format(decoded_bits),
+                "decoded_type": "0x{:02X}".format((decoded_bits >> 16) & 0xFF),
+            })
+
+    # Re-scan every metadata type after patching: no invalid enum should remain.
+    segments = parse_elf32_segments(bytes(patched))
+    types_va = int(report["types_va"], 16)
+    types_count = report["types_count"]
+    type_table_offset = map_va_to_offset(types_va, types_count * 4, segments)
+    type_table = read_u32_array(patched, type_table_offset, types_count)
+    residual_invalid = []
+    for index, type_pointer in enumerate(type_table):
+        type_offset = map_va_to_offset(type_pointer, 8, segments)
+        _data_word, bits_word = read_u32_array(patched, type_offset, 2)
+        type_code = (bits_word >> 16) & 0xFF
+        if type_code == 0x17:
+            residual_invalid.append(index)
+            if len(residual_invalid) >= 10:
+                break
+    if residual_invalid:
+        raise ValueError("Unpatched IL2CPP type 0x17 remains at indexes: {}".format(residual_invalid))
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(patched)
+    report["il2cpp_type_23_patched_count"] = len(type_entries)
+    report["il2cpp_type_23_decoded_samples"] = decoded_type_samples
+    report["il2cpp_type_23_residual_count"] = len(residual_invalid)
+    report["decoded_file_sha256"] = sha256_bytes(bytes(patched))
 
 
 def write_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
