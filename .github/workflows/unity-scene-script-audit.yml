@@ -7,6 +7,8 @@ on:
     paths:
       - "tools/audit_unity_scene_scripts.py"
       - "tools/test_audit_unity_scene_scripts.py"
+      - "tools/prepare_assetripper_input.py"
+      - "tools/test_prepare_assetripper_input.py"
       - "FF NOVA SPACE/Assets/Scenes/**/*.unity"
       - "FF NOVA SPACE/Assets/Scripts/**/*.cs.meta"
       - ".github/workflows/unity-scene-script-audit.yml"
@@ -15,6 +17,8 @@ on:
     paths:
       - "tools/audit_unity_scene_scripts.py"
       - "tools/test_audit_unity_scene_scripts.py"
+      - "tools/prepare_assetripper_input.py"
+      - "tools/test_prepare_assetripper_input.py"
       - "FF NOVA SPACE/Assets/Scenes/**/*.unity"
       - "FF NOVA SPACE/Assets/Scripts/**/*.cs.meta"
       - ".github/workflows/unity-scene-script-audit.yml"
