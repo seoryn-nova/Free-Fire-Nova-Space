@@ -1,0 +1,84 @@
+name: AssetRipper IL2CPP APK detection
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - ".github/workflows/asset-ripper-il2cpp-detection.yml"
+      - "com.dts.freefireth/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out extracted APK root only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            com.dts.freefireth
+          sparse-checkout-cone-mode: false
+          path: source
+
+      - name: Check out pinned AssetRipper CLI source
+        uses: actions/checkout@v4
+        with:
+          repository: nowl-it/AssetRipperCLI
+          ref: 036098ab525a3f9f693dc101edeb21faad4d32d8
+          path: AssetRipperCLI
+
+      - name: Set up .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev
+
+      - name: Build pinned AssetRipper CLI
+        working-directory: AssetRipperCLI
+        run: |
+          dotnet publish Source/AssetRipper.GUI.Free/AssetRipper.GUI.Free.csproj \
+            -c Release -r linux-x64 --self-contained true -o ./publish
+          echo "Published AssetRipper executable:"
+          find ./publish -maxdepth 1 -type f -printf '%f %m %s bytes\n'
+
+      - name: Load APK Android root and verify IL2CPP detection
+        run: |
+          set -o pipefail
+          APP="$(find AssetRipperCLI/publish -maxdepth 1 -type f -executable ! -name '*.so' | head -n 1)"
+          if [ -z "$APP" ]; then
+            echo "Could not locate the published AssetRipper executable"
+            exit 1
+          fi
+          echo "Running: $APP"
+          "$APP" --cli \
+            -i "$GITHUB_WORKSPACE/source/com.dts.freefireth" \
+            --script-content-level Level2 \
+            --log-path "$GITHUB_WORKSPACE/assetripper-apk-detection.log"
+
+      - name: Show IL2CPP/backend diagnostics
+        if: always()
+        run: |
+          if [ -f assetripper-apk-detection.log ]; then
+            grep -Ein "IL2Cpp|ScriptingBackend|global-metadata|libil2cpp|dummy dll|unknown" \
+              assetripper-apk-detection.log | tail -n 120 || true
+          else
+            echo "AssetRipper log file was not produced."
+          fi
+
+      - name: Upload AssetRipper import log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assetripper-apk-il2cpp-detection-log
+          path: assetripper-apk-detection.log
+          if-no-files-found: warn
+          retention-days: 14
