@@ -160,7 +160,7 @@ def restore_missing_script_stubs(
             continue
 
         source_matches = source_index.get(guid)
-        expected_meta_path = (Path("Assets") / relative_script).as_posix() + ".meta"
+        expected_meta_path = relative_script.as_posix() + ".meta"
         if source_matches != expected_meta_path:
             raise ValueError(
                 "Allow-listed GUID {} does not map to its expected source path".format(guid)
