@@ -1,17 +1,6 @@
 name: Ghidra ARMv7 headless function import
 
 on:
-  push:
-    branches: [main, "work/**"]
-    paths:
-      - "tools/armv7_function_import.py"
-      - "tools/GhidraCreateArmv7Functions.py"
-      - ".github/workflows/ghidra-armv7-headless-import.yml"
-  pull_request:
-    paths:
-      - "tools/armv7_function_import.py"
-      - "tools/GhidraCreateArmv7Functions.py"
-      - ".github/workflows/ghidra-armv7-headless-import.yml"
   workflow_dispatch:
 
 permissions:
