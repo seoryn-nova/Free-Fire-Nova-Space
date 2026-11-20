@@ -110,11 +110,15 @@ jobs:
           report = json.loads(report_path.read_text(encoding="utf-8"))
           print("## Verified script-shell restoration")
           print("")
-          print("| Script | Serialized references | Result |")
-          print("|---|---:|---|")
+          print("| Script | Serialized refs | Files containing refs | Result |")
+          print("|---|---:|---|---|")
           for item in report["scripts"]:
-              print("| {} | {} | {} |".format(
-                  item["script"], item["references"], item["status"]
+              locations = report["script_reference_files_before"].get(item["guid"], {})
+              file_summary = ", ".join(
+                  "{} ({})".format(path, count) for path, count in locations.items()
+              ) or "—"
+              print("| {} | {} | {} | {} |".format(
+                  item["script"], item["references"], file_summary, item["status"]
               ))
           print("")
           print("Only source-verified empty AssetRipper stubs and their matching meta files were copied into the temporary export. Gameplay logic was not recovered.")
