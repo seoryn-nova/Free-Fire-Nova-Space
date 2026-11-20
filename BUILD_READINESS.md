@@ -1,73 +1,121 @@
 # Free Fire 1.62.2 — Build Readiness Assessment
 
 **Checked:** 2026-11-20  
-**Scope:** Inspection of the ILSpy C# artifact produced by workflow run `44750197789`, plus the previously verified IL2CPP recovery report.
+**Working branch:** `analysis/player-combat-2026-11-20`  
+**Unity project:** `FF NOVA SPACE/`  
+**Unity editor version:** `2018.4.11f1`
 
-## Executive result
+> **Correction to the first revision:** the Unity project was already present in the repository. It is nested under `FF NOVA SPACE/`, not at the repository root. The earlier statement that the Unity project structure was absent was incorrect; this report supersedes that conclusion.
 
-**The current ILSpy C# artifact is not a buildable reconstruction of Free Fire.** It is a decompilation of Il2CppDumper DummyDll reference assemblies. It preserves type/member declarations, signatures, field offsets, tokens, and native RVAs, but it does not contain the original managed method bodies. A Unity/Android build made from this artifact would not reproduce the game's behavior.
+## 1. What is present and verified
 
-This is a concrete source-artifact limitation, not a missing Android build flag.
+The repository contains a Unity project structure:
 
-## Artifact inspection
+- `FF NOVA SPACE/Assets/`
+- `FF NOVA SPACE/Packages/manifest.json`
+- `FF NOVA SPACE/ProjectSettings/`
+- `FF NOVA SPACE/Library/`
 
-The downloaded ILSpy artifact contained a nested C# archive with:
+The editor version is explicitly recorded as `2018.4.11f1`. The package manifest contains Unity built-in modules and does not declare third-party UPM packages.
 
-- 8,715 files total in the nested archive.
-- 8,713 C# source files.
-- One `Assembly-CSharp.csproj`.
-- No solution file in the archive.
-- No Unity `ProjectSettings`, `Packages/manifest.json`, or Unity scene/project metadata in this C# archive.
-- The C# project targets `.NET Framework 4.0` and references `Il2CppDummyDll`, Unity engine modules, `Assembly-CSharp-firstpass`, Firebase, protobuf-net, and other external assemblies. Those references are not supplied as a complete standalone Unity Android project by this archive.
-- A scan found 18,137 occurrences of `return default;` and `return null;` across the generated C# files.
+### Build scenes
 
-Direct method-stub verification in `COW.GamePlay/Player.cs`:
+The current branch's `ProjectSettings/EditorBuildSettings.asset` was parsed directly:
 
-- `StartPendingRevive(uint)` at RVA `0x868888`: empty body.
-- `StopPendingRevive(bool)` at RVA `0x868E14`: empty body.
-- `ReviveInitState(Vector3, Quaternion, uint)` at RVA `0x869744`: empty body.
-- `TakeDamage(int, ...)` at RVA `0x845DF8`: returns `default`.
-- `UpdateKinematics(float,float)` at RVA `0x832E84`: empty body.
-- `UpdateAiming(float,float,bool)` at RVA `0x843E90`: empty body.
-- `SwapWeapon(int,bool)` at RVA `0x84D31C`: empty body.
+- 2,521 scene entries.
+- 2,521 enabled entries.
+- 0 zero GUIDs.
+- 0 duplicate GUIDs.
+- First entry: `Assets/Scenes/Launcher.unity` at build index 0.
+- Last entry: `Assets/Scenes/level2520.unity` at build index 2520.
 
-This explains why static behavior analysis had to come from native ARMv7 instructions rather than from the generated C# source.
+The scene export contains 2,521 `.unity` files and 2,521 matching `.unity.meta` files. The existing scene-reference repair workflow and CSV mapping already preserve the original zero-based build order. **Do not rebuild or reorder this scene list.**
 
-## What can be built now
+### Asset and input data
 
-The current artifacts support analysis, indexing, symbol mapping, and continued native reverse engineering. They do **not** provide enough source implementation to rebuild the original game in Unity.
+The repository contains the extracted OBB and APK data required for a fresh AssetRipper pass:
 
-A valid Android release build requires one of these inputs:
+| Source | Files | Bytes |
+|---|---:|---:|
+| `bin/Data` | 33,181 | 1,795,730,091 |
+| `com.dts.freefireth/assets/bin/Data` | 21 | 39,573,698 |
+| **Total** | **33,202** | **1,835,303,789** |
 
-1. The original Unity project and source (or a complete authorized source handoff), including its exact Unity version, packages, scene/build settings, plugins, and Android configuration; or
-2. A separately authored, clean-room Unity implementation using only assets and code that the project owner is authorized to use. In that case this is a new compatible implementation, not a rebuild of the original proprietary code.
+The OBB side includes `sharedassets1.assets` through `sharedassets2520.assets`. APK Data includes `globalgamemanagers`, the split `globalgamemanagers.assets`, `level0`, `sharedassets0.assets` splits, `global-metadata.dat`, and Unity runtime resources.
 
-The extracted game data and native libraries can support analysis and asset inventory, but they do not replace the missing gameplay method implementations.
+The Android APK tree also contains ARMv7 native libraries, including `libil2cpp.so` and `libunity.so`. These are useful analysis inputs; they are not a replacement for the managed source needed by a normal Unity build.
 
-## Fastest practical route
+## 2. What is not yet build-ready
 
-1. **Inventory the actual Unity/AssetRipper output** independently from the ILSpy C# archive. Verify whether it includes scene files, prefabs, materials, textures, audio, animation controllers, script metadata, and a complete Unity project layout.
-2. **Establish the Unity editor version** from the original project metadata if available. Do not guess a Unity version or upgrade packages blindly.
-3. **Create a minimal Android smoke-build** only after a valid Unity project exists: empty/bootstrap scene, package resolution, Android player settings, IL2CPP/ARM ABI configuration, and one test device build.
-4. **Restore one vertical slice at a time** in a legally authorized project: boot flow, lobby/scene loading, local player movement, camera, weapon presentation, then test-only match simulation.
-5. Keep the native reverse-engineering index as a reference for behavior analysis; do not treat DummyDll C# stubs as source.
+The project is structurally present, but the current AssetRipper source export does not preserve the original gameplay scripts or all of their serialized component data.
 
-## Required build inputs to locate
+### Script source state
 
-- `ProjectSettings/ProjectVersion.txt`
-- `ProjectSettings/EditorBuildSettings.asset`
-- `Packages/manifest.json`
-- `Assets/Scenes` (or recovered scene equivalents)
-- `Assets/Resources` and required AssetBundles
-- `Assets/Plugins/Android` and all required native plugins
-- The matching `libil2cpp.so`, metadata, ABI, and build configuration only as analysis/reference inputs—not as source code.
+The `Assets/Scripts/Assembly-CSharp` export contains 5,034 C# files. Representative original gameplay and scene-streaming files such as `COW/GamePlay/Player.cs`, `COW/MatchGame.cs`, and the initial `SceneCollection.cs` were AssetRipper dummy classes. Their original type declarations and behavior were not reconstructed by that export.
 
-## Admin panel — deliberately deferred
+The separate ILSpy artifact contains 8,713 C# files generated from Il2CppDumper DummyDll reference assemblies. It provides names, signatures, field declarations, offsets, tokens, and RVAs; the original native method bodies are not present in that C# output. It must not be treated as a complete playable source tree.
 
-As requested, dashboard work is postponed until a playable, authorized test environment exists.
+### Scene MonoBehaviour references
 
-A later admin panel can manage accounts on a private backend controlled by the project owner: Discord OAuth sign-in, role-based staff permissions, player search, test-currency grants, owned cosmetic entitlements, verified-style test badges, account-only bans, IP/network bans, expiry/reason fields, and immutable audit logs. These controls must operate only on the project's own test/private-server database—not on official Free Fire accounts or Garena services. All grants and bans should be reversible, permission-gated, and logged.
+Four representative exported scenes were checked directly. Every parseable `m_Script` reference in each of these samples used the same AssetRipper placeholder GUID, `0000000deadbeef15deadf00d0000000`, rather than the original script `.meta` GUIDs:
+
+| Scene | MonoBehaviour script references | Placeholder GUID references |
+|---|---:|---:|
+| `level1.unity` | 37 | 37 |
+| `level4.unity` | 39 | 39 |
+| `level22.unity` | 48 | 48 |
+| `level36.unity` | 468 | 468 |
+
+The sample scenes therefore do not currently bind their serialized MonoBehaviour components to the restored source scripts. Their exported MonoBehaviour blocks also lack the original serialized fields. Replacing script GUIDs by guesswork would attach unknown components to the wrong classes and risk corrupting scene data.
+
+This is the **primary scene reconstruction blocker**. It must be solved by re-importing the original OBB/APK data with AssetRipper using the matching IL2CPP metadata/script information, then validating that the original MonoScript references and serialized fields have been restored.
+
+### Scene-streaming declarations restored on this branch
+
+The following field/type declarations have now been restored from the matching ILSpy type metadata while preserving their existing `.meta` sidecars:
+
+- `SceneCollection`
+- `SceneCollectionExt`
+- `SceneSplit`
+- `SceneSplitManager`
+- `SceneSplitterSettings`
+- `WorldStreamer.Streamer`
+- `IPreviewLayer`
+
+The restoration is documented in `SCENE_STREAMING_LAYOUT.md`. It restores data layout and the preview interface contract only. It does **not** recreate the original scene-loading/unloading algorithms. The two `Streamer` preview callback bodies are compatibility placeholders, not recovered original logic.
+
+## 3. Android player settings still require a deliberate test-build configuration
+
+The tracked `ProjectSettings.asset` identifies product name `Free Fire` and bundle version `1.62.2`, but the following values are not explicitly configured in that file:
+
+- Android application identifier.
+- Android minimum and target SDK values.
+- Android target architecture selection.
+- Scripting backend.
+- Android plugin directory (`Assets/Plugins/Android`) is not present in the current Assets tree.
+
+The original APK contains ARMv7 native libraries under `com.dts.freefireth/lib/armeabi-v7a/`, but they have not yet been validated as a compatible Unity project plugin set. Do not copy the original `libil2cpp.so` into a new source build as a substitute for compiling the scripts. Unity builds its own native player from the selected scripting backend and project assemblies.
+
+For an isolated owner-controlled test build, configure a separate application identifier and verify plugin/ABI requirements in Unity 2018.4.11f1. Do not overwrite the original package identity or signing configuration.
+
+## 4. Fastest safe route to a real APK test
+
+1. **Re-import OBB and APK data in AssetRipper.** Use the already committed `tools/prepare_assetripper_input.py` and `AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md`. The default hardlink mode avoids copying another 1.8 GB when source and destination are on the same volume; treat the hardlink staging folder as read-only.
+2. **Validate script restoration before scene repair.** Confirm original MonoScript identities for Scene Streaming types and check that the scene `m_Script` fields resolve to real script GUIDs, not the placeholder GUID.
+3. **Re-export into a new output folder.** Do not export over `FF NOVA SPACE/`. Compare the new scene/component data and only then bring validated files into the working project.
+4. **Complete the missing runtime implementations.** Start with scene streaming and launcher/bootstrap dependencies, then proceed to local player movement, camera, weapon presentation, and test-only match behavior. Keep each reconstructed subsystem separate and testable.
+5. **Run a Unity editor compile and Android smoke build on the target machine.** Use the exact editor version first. Fix compilation/package/ABI errors before attempting the full playable flow.
+
+## 5. Build verification status
+
+No Unity editor build has been executed in this analysis environment. The available container does not have Unity Editor or Unity's Android build toolchain installed, so an APK has **not** been compiled or device-tested here. Repository structure and serialized references have been inspected, but that is not equivalent to a successful Unity build.
+
+The `Library/ScriptAssemblies` folder currently contains only a small set of cached assemblies and no tracked `Assembly-CSharp.dll`; treat it as an incomplete/stale cache signal, not as proof that the full project has compiled.
+
+## 6. Admin panel — deferred until a private test backend exists
+
+The requested Discord OAuth panel remains deferred until there is a playable environment and a backend controlled by the project owner. Its eventual scope can include staff roles, player search, test-currency and cosmetic entitlements, test verification badges, account-only bans, IP/network bans, expiry/reason fields, and immutable audit logs. It must operate only on the project's own private/test backend, never on official Free Fire/Garena accounts or services.
 
 ## Current decision
 
-Do not spend time trying to compile the ILSpy `Assembly-CSharp.csproj` as if it were the game. It is a reference/stub artifact. The next highest-value task is to validate the separate Unity/AssetRipper project output and determine whether it can produce a minimal Android smoke-build. If it cannot, the scope must be explicitly treated as a clean-room playable reconstruction rather than a direct rebuild.
+**Do not rebuild the Unity project from scratch.** The project, scene order, scene GUID references, OBB data, APK Data, and analysis artifacts are already in the repository. The next high-value step is a correct AssetRipper re-import that restores original MonoScript identities and serialized component data. Once that is verified, complete missing runtime code and perform the first Android smoke build in the matching Unity editor.
