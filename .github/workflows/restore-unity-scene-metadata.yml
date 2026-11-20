@@ -1,4 +1,4 @@
-name: Restore source-verified Unity scene identities and build order
+name: Restore dual-path Unity scene identities and build order
 
 on:
   push:
@@ -62,6 +62,35 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Verify mapped scene paths in fresh AssetRipper export
+        run: |
+          python3 - "$UNITY_PROJECT_ROOT" "$GITHUB_WORKSPACE/source/AuxiliaryFiles/scene_order_mapping.csv" <<'PY'
+          import csv
+          import json
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          with Path(sys.argv[2]).open("r", encoding="utf-8-sig", newline="") as handle:
+              rows = list(csv.DictReader(handle))
+          missing = []
+          for row in rows:
+              scene = root / row["original_scene_path"]
+              meta = scene.with_name(scene.name + ".meta")
+              if not scene.is_file() or not meta.is_file():
+                  missing.append(row["original_scene_path"])
+          print(json.dumps({
+              "mapped_scenes": len(rows),
+              "fresh_export_scene_paths_present": len(rows) - len(missing),
+              "missing_count": len(missing),
+              "first_missing": missing[:20],
+              "first_path": rows[0]["original_scene_path"] if rows else None,
+              "last_path": rows[-1]["original_scene_path"] if rows else None,
+          }, indent=2))
+          if len(rows) != 2521 or missing:
+              raise SystemExit("Fresh export does not contain all 2,521 mapped original scene paths and sidecars.")
+          PY
 
       - name: Test scene GUID restoration and reference remapping
         run: |
