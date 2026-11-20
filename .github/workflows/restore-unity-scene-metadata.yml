@@ -88,45 +88,37 @@ jobs:
             --allow-reserialized-scenes \
             --apply | tee scene-guid-remap-apply.txt
 
-      - name: Restore canonical 2,521-entry EditorBuildSettings
-        run: |
-          set -euo pipefail
-          REPAIR_ROOT="$RUNNER_TEMP/scene-repair-root"
-          mkdir -p "$REPAIR_ROOT/AuxiliaryFiles"
-          ln -s "$UNITY_PROJECT_ROOT" "$REPAIR_ROOT/FF NOVA SPACE"
-          cp source/AuxiliaryFiles/scene_order_mapping.csv \
-            "$REPAIR_ROOT/AuxiliaryFiles/scene_order_mapping.csv"
-
-          python source/tools/restore_scene_build_guids.py \
-            --root "$REPAIR_ROOT" --metadata-only --force --apply \
-            | tee scene-build-settings-repair.txt
-
-          # The second run must be clean and idempotent.
-          python source/tools/restore_scene_build_guids.py \
-            --root "$REPAIR_ROOT" --metadata-only \
-            | tee scene-build-settings-verify.txt
-
       - name: Verify every build scene path, GUID, and script reference
         run: |
           set -euo pipefail
-          python3 - "$UNITY_PROJECT_ROOT" <<'PY'
+          python3 - "$UNITY_PROJECT_ROOT" "$GITHUB_WORKSPACE/source/AuxiliaryFiles/scene_order_mapping.csv" <<'PY'
+          import csv
           import json
           import re
           import sys
           from pathlib import Path
 
           root = Path(sys.argv[1])
+          with Path(sys.argv[2]).open("r", encoding="utf-8-sig", newline="") as handle:
+              mapping = list(csv.DictReader(handle))
           settings = root / "ProjectSettings" / "EditorBuildSettings.asset"
           text = settings.read_text(encoding="utf-8")
           entries = re.findall(
               r"(?m)^  - enabled: ([01])\r?\n    path: ([^\r\n]+)\r?\n    guid: ([0-9a-fA-F]{32})$",
               text,
           )
-          if len(entries) != 2521:
-              raise SystemExit(f"Expected 2521 build scenes, found {len(entries)}")
+          if len(entries) != 2521 or len(mapping) != 2521:
+              raise SystemExit(
+                  f"Expected 2521 build scenes and mapping rows, found {len(entries)} and {len(mapping)}"
+              )
 
           seen = set()
           for index, (enabled, relative, guid) in enumerate(entries):
+              expected_path = mapping[index]["original_scene_path"]
+              if relative != expected_path:
+                  raise SystemExit(
+                      f"Build scene path mismatch at index {index}: {relative} != {expected_path}"
+                  )
               if enabled != "1":
                   raise SystemExit(f"Build scene {index} is disabled")
               scene = root / relative
@@ -190,8 +182,6 @@ jobs:
           path: |
             scene-guid-remap-preflight.txt
             scene-guid-remap-apply.txt
-            scene-build-settings-repair.txt
-            scene-build-settings-verify.txt
             unity-final-scene-audit.json
           if-no-files-found: warn
           retention-days: 14
