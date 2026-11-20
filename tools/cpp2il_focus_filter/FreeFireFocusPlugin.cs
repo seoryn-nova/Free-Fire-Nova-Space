@@ -23,7 +23,7 @@ public sealed class FreeFireFocusPlugin : Cpp2IlPlugin
 
 public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
 {
-    private static readonly Dictionary<string, HashSet<string>?> TargetMethods =
+    private static readonly Dictionary<string, string[]?> TargetMethods =
         new(StringComparer.Ordinal)
         {
             ["COW.GameStartup"] = Set(
@@ -58,8 +58,7 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
             ["COW.NetworkImpl"] = null
         };
 
-    private static HashSet<string> Set(params string[] names) =>
-        new(names, StringComparer.Ordinal);
+    private static string[] Set(params string[] names) => names;
 
     public override string Name => "Free Fire focused method filter";
     public override string Id => "ff1622-focus";
@@ -117,7 +116,7 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
             }
 
             var removed = type.Methods.RemoveAll(
-                method => !allowed.Contains(method.Definition?.Name ?? "")
+                method => Array.IndexOf(allowed, method.Definition?.Name ?? "") < 0
             );
             removedMethodCount += removed;
             keptMethodCount += type.Methods.Count;
