@@ -412,3 +412,39 @@ A second UDP message path reaches `Player.ReviveInitState(Vector3, Quaternion, u
 - The callee signature confirms that the final Player method receives a `Vector3`, a `Quaternion`, and a uint. Its body applies multiple virtual state operations, invokes Player helper routines, and clears the damage-zone state.
 
 This establishes a separate UDP-message handler path for revive initialization/pose-like data. The exact mapping of nested `}cCalCR` fields to the vector, quaternion, and trailing uint has not yet been proven field-by-field; the report therefore does not label those values as a particular spawn coordinate or orientation source. The sender identity/authority is also not established.
+
+
+## 16. Local replication-pool writes versus explicit UDP sends
+
+The write path and the general outbound UDP path have now been inspected separately.
+
+### What SetData<ushort> does
+
+The concrete generic body used by the health setters is at `0x1E56A58`.
+
+- It validates the variable ID against the pool's maximum count.
+- It resolves the `ReplicationData` entry and verifies the stored type/group.
+- It writes the narrowed `ushort` value into the entry's value storage.
+- It then enumerates any change-handler registrations associated with the entry and invokes the callback path. The observed invocation reaches `System.Reflection.MethodBase.Invoke` at `0x254C560`.
+
+There is no direct call from this SetData body to `MatchGameClient.Send`, `UDPSession.Send`, or the UDP session. The method is therefore confirmed as a local pool update plus registered-callback dispatch; it is not, by itself, an outbound network-send routine.
+
+### What the explicit UDP send path does
+
+`GCommon.MatchGameClient.Send(uint messageID, UDPClientMessageBase msg, byte sendOption, bool cacheMsgAnyWay)` is implemented at `0x19B69A4`.
+
+Its normal send path obtains the message's serialized bytes and invokes:
+
+`GCommon.UDPSession.Send(uint cmd, byte[] data, int byteCount, byte sendOption)` at `0x1E7A9C8`.
+
+This confirms an explicit message-based outbound UDP path. It is structurally separate from the typed `PRIDataPool.SetData<T>` method.
+
+### What can and cannot be concluded
+
+- **Confirmed:** incoming entity replication is applied from the UDP receive path through `OnSyncReplicationData(BinaryReader)`.
+- **Confirmed:** a local `SetData<ushort>` call updates the in-memory replication pool and dispatches registered handlers; the method body itself does not send UDP.
+- **Confirmed:** the generic UDP message send path serializes a `UDPClientMessageBase` and passes bytes to `UDPSession.Send`.
+- **Not established:** whether some external handler/manager observes health-slot changes and packages them into an outbound message, whether a client-side prediction layer mirrors values, or what server-side validation/authority policy applies.
+- **Not established:** that the server is the only writer, or that the client can authoritatively set health. These require a specific bridge from health writes to outbound messages and/or server-side code, neither of which has been proven in the inspected client paths.
+
+The current evidence therefore supports an asymmetric receive path for replicated entity data and a separate general outbound message API, but not a definitive authority model for health/death state.
