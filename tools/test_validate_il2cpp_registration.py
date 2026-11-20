@@ -9,6 +9,7 @@ from validate_il2cpp_registration import (
     decode_alternating_page_xor,
     decode_alternating_page_xor_phase,
     summarize_method_spec_records,
+    decode_validated_method_spec_table,
     decode_protected_type_words,
     decode_protected_i8_words,
     decode_protected_r8_words,
@@ -53,6 +54,48 @@ class RegistrationValidationTests(unittest.TestCase):
         )
 
         self.assertEqual(decoded, tuple(words))
+
+    def test_decodes_and_validates_complete_method_spec_table(self):
+        offset = 0x1000
+        records = [
+            (12, 0xFFFFFFFF, 2),
+            (19, 1, 0xFFFFFFFF),
+            (86, 3, 4),
+        ]
+        words = [value for record in records for value in record]
+        binary = bytearray(offset + 0x1000)
+        for index, value in enumerate(words):
+            file_offset = offset + index * 4
+            relative_page = (file_offset // 4096) - (offset // 4096)
+            stored = value ^ 0x1F1F1F1F if relative_page % 2 == 1 else value
+            struct.pack_into("<I", binary, file_offset, stored)
+
+        decoded, summary = decode_validated_method_spec_table(
+            bytes(binary),
+            offset,
+            record_count=3,
+            generic_inst_count=5,
+            method_definition_count=100,
+        )
+
+        self.assertEqual(decoded, tuple(words))
+        self.assertEqual(summary["valid_record_count"], 3)
+
+    def test_rejects_method_spec_phase_without_full_validation(self):
+        offset = 0x1000
+        binary = bytearray(offset + 0x1000)
+        words = (12, 0xFFFFFFFF, 2, 101, 1, 2)
+        for index, value in enumerate(words):
+            struct.pack_into("<I", binary, offset + index * 4, value)
+
+        with self.assertRaisesRegex(ValueError, "did not validate every record"):
+            decode_validated_method_spec_table(
+                bytes(binary),
+                offset,
+                record_count=2,
+                generic_inst_count=5,
+                method_definition_count=100,
+            )
 
     def test_rejects_invalid_alternating_page_xor_phase(self):
         with self.assertRaisesRegex(ValueError, "must be 0 or 1"):
