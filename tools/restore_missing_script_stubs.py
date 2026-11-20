@@ -87,6 +87,7 @@ def build_script_meta_index(assets_root: Path) -> dict[str, str]:
 
 
 def scan_script_references(assets_root: Path) -> Counter:
+    """Count m_Script GUIDs line-by-line to avoid loading large Unity assets at once."""
     counts: Counter = Counter()
     if not assets_root.is_dir():
         raise FileNotFoundError("Unity Assets directory not found: {}".format(assets_root))
@@ -94,11 +95,12 @@ def scan_script_references(assets_root: Path) -> Counter:
         if not path.is_file() or path.suffix.lower() not in SERIALIZED_EXTENSIONS:
             continue
         try:
-            content = path.read_text(encoding="utf-8", errors="replace")
+            with path.open("r", encoding="utf-8", errors="replace") as handle:
+                for line in handle:
+                    for match in SCRIPT_REF_RE.finditer(line):
+                        counts[match.group(1).lower()] += 1
         except OSError as exc:
             raise OSError("Could not read serialized asset {}: {}".format(path, exc))
-        for match in SCRIPT_REF_RE.finditer(content):
-            counts[match.group(1).lower()] += 1
     return counts
 
 
@@ -130,6 +132,14 @@ def restore_missing_script_stubs(
 ) -> dict:
     source_project = source_project.expanduser().resolve()
     export_project = export_project.expanduser().resolve()
+    # Prevent accidental writes into the checked-out source tree. Source and
+    # export must be separate, non-nested project roots.
+    if (
+        source_project == export_project
+        or source_project in export_project.parents
+        or export_project in source_project.parents
+    ):
+        raise ValueError("Source and export projects must be separate, non-nested directories.")
     source_assets = source_project / "Assets"
     export_assets = export_project / "Assets"
 
