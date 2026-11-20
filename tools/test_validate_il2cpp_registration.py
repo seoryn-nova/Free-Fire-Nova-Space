@@ -306,14 +306,13 @@ class RegistrationValidationTests(unittest.TestCase):
         self.assertFalse(result["in_range"])
         self.assertIsNone(result["type_code"])
 
-    def test_classifies_primitive_parent_and_xor_candidate(self):
-        codes = [0x12, 0x03, 0x12, 0x0D, 0x11]
-        result = classify_type_definition_parent_index(1, codes)
-        self.assertTrue(result["raw_index_in_range"])
+    def test_classifies_parent_type_code_before_and_after_bits_decode(self):
+        raw_codes = [0x12, 0x03, 0x0D]
+        decoded_codes = [0x12, 0x1C, 0x12]
+        result = classify_type_definition_parent_index(1, raw_codes, decoded_codes)
+        self.assertTrue(result["index_in_range"])
         self.assertEqual(result["raw_type_code"], 0x03)
-        self.assertEqual(result["xor_index"], 0x1F1F1F1E)
-        self.assertFalse(result["xor_index_in_range"])
-        self.assertIsNone(result["xor_type_code"])
+        self.assertEqual(result["decoded_type_code"], 0x1C)
 
     def test_classifies_parent_index_outside_type_table(self):
         result = classify_type_definition_parent_index(99, [0x12, 0x11])
