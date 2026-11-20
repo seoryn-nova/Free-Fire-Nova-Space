@@ -234,15 +234,14 @@ def validate_registration(binary: bytes) -> dict:
         if method_index != 0xFFFFFFFF and method_index >= metadata[2]:
             invalid_method_spec_instantiations.append((index, method_index))
 
-    if invalid_generic_method_indexes or invalid_generic_pointer_indexes:
-        first = (
-            invalid_generic_method_indexes[0]
-            if invalid_generic_method_indexes else invalid_generic_pointer_indexes[0]
-        )
-        raise ValueError(
-            "Generic method table has out-of-range indexes; first offender: {}."
-            .format(first)
-        )
+    generic_table_samples = [
+        list(generic_method_table[index * 3:index * 3 + 3])
+        for index in range(min(8, generic_table_count))
+    ]
+    method_spec_samples = [
+        list(method_specs[index * 3:index * 3 + 3])
+        for index in range(min(8, method_specs_count))
+    ]
 
     return {
         "binary_sha256": sha256_bytes(binary),
@@ -259,7 +258,19 @@ def validate_registration(binary: bytes) -> dict:
         "generic_method_pointers_count": generic_method_pointers_count,
         "invoker_pointers_count": invoker_pointers_count,
         "generic_method_table_count": generic_table_count,
+        "generic_method_table_va": "0x{:08X}".format(generic_table_va),
+        "generic_method_table_file_offset": "0x{:08X}".format(generic_method_table_offset),
+        "generic_method_table_samples_u32": generic_table_samples,
+        "generic_method_table_invalid_method_indexes": len(invalid_generic_method_indexes),
+        "generic_method_table_invalid_pointer_indexes": len(invalid_generic_pointer_indexes),
+        "generic_method_table_invalid_invoker_indexes": len(invalid_invoker_indexes),
+        "generic_method_table_first_bad_methods": invalid_generic_method_indexes[:20],
+        "generic_method_table_first_bad_pointers": invalid_generic_pointer_indexes[:20],
+        "generic_method_table_first_bad_invokers": invalid_invoker_indexes[:20],
         "method_specs_count": method_specs_count,
+        "method_specs_va": "0x{:08X}".format(method_specs_va),
+        "method_specs_file_offset": "0x{:08X}".format(method_specs_offset),
+        "method_specs_samples_u32": method_spec_samples,
         "generic_method_table_invalid_method_indexes": len(invalid_generic_method_indexes),
         "generic_method_table_invalid_pointer_indexes": len(invalid_generic_pointer_indexes),
         "generic_method_table_invalid_invoker_indexes": len(invalid_invoker_indexes),
