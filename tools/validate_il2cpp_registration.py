@@ -567,6 +567,29 @@ def audit_type_definition_parent_indices(
     }
 
 
+def decode_protected_type_definition_reference_words(
+    data_word: int,
+    bits_word: int,
+    expected_type_definition_index: int,
+    expected_type_code: int,
+) -> Tuple[int, int]:
+    """Decode both XOR-protected Il2CppType words and validate their semantic target."""
+    decoded_data_word = data_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_bits_word = bits_word ^ GENERIC_TABLE_XOR_MASK
+    decoded_type_code = (decoded_bits_word >> 16) & 0xFF
+    if decoded_data_word != expected_type_definition_index:
+        raise ValueError(
+            "Protected Il2CppType index decoded to {}, expected {}."
+            .format(decoded_data_word, expected_type_definition_index)
+        )
+    if decoded_type_code != expected_type_code:
+        raise ValueError(
+            "Protected Il2CppType enum decoded to 0x{:02X}, expected 0x{:02X}."
+            .format(decoded_type_code, expected_type_code)
+        )
+    return decoded_data_word, decoded_bits_word
+
+
 def classify_typedef_type_record(
     type_definition_index: int, data_word: int, bits_word: int
 ) -> dict:
@@ -2043,6 +2066,82 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
             "Unmapped IL2CPP array pointers remain after protected-type repair: {}"
             .format(array_unmapped_after)
         )
+
+    # Final unified repair: decode the complete 8-byte Il2CppType record
+    # only when both words independently match a proven TypeDefinition anchor.
+    # This supersedes the partial specialised edits above (which may have
+    # changed only dataIndex or treated encoded type codes as other IL2CPP kinds).
+    protected_audit = report.get("protected_type_definition_reference_audit", {})
+    candidate_entries = protected_audit.get("candidates", [])
+    expected_candidate_count = protected_audit.get(
+        "protected_type_reference_candidate_count", 0
+    )
+    anchor_modes = protected_audit.get("type_definition_anchor_modes", {})
+    if len(candidate_entries) != expected_candidate_count:
+        raise ValueError("Protected TypeDefinition candidate list/count mismatch.")
+    if protected_audit.get("semantic_type_definition_count") != protected_audit.get(
+        "type_definition_count"
+    ):
+        raise ValueError("Not every TypeDefinition has a verified semantic type anchor.")
+    if anchor_modes.get("unmatched", 0) != 0:
+        raise ValueError("Unmatched TypeDefinition byval anchors remain.")
+    if protected_audit.get("protected_byval_candidate_count") != protected_audit.get(
+        "protected_byval_anchor_count"
+    ):
+        raise ValueError("Protected byval anchors do not all appear in the candidate list.")
+    if (
+        protected_audit.get("protected_byval_candidate_count", 0)
+        + protected_audit.get("protected_duplicate_candidate_count", 0)
+        != expected_candidate_count
+    ):
+        raise ValueError("Protected TypeDefinition candidate categories do not sum correctly.")
+
+    source_segments = parse_elf32_segments(binary)
+    seen_candidate_offsets = set()
+    decoded_reference_counts = {}
+    for entry in candidate_entries:
+        type_offset = int(entry["type_file_offset"], 16)
+        if type_offset in seen_candidate_offsets:
+            raise ValueError("Duplicate protected TypeDefinition source offset.")
+        seen_candidate_offsets.add(type_offset)
+
+        source_pointer = int(entry["type_pointer"], 16)
+        if map_va_to_offset(source_pointer, 8, source_segments) != type_offset:
+            raise ValueError("Protected TypeDefinition source pointer/file offset mismatch.")
+
+        raw_data, raw_bits = struct.unpack_from("<II", binary, type_offset)
+        if raw_data != int(entry["raw_data"], 16) or raw_bits != int(entry["raw_bits"], 16):
+            raise ValueError("Protected TypeDefinition source record changed unexpectedly.")
+
+        expected_data = int(entry["decoded_data"], 16)
+        expected_bits = int(entry["decoded_bits"], 16)
+        target_index = int(entry["target_type_definition_index"])
+        expected_code = int(entry["decoded_type_code"], 16)
+        decoded_data, decoded_bits = decode_protected_type_definition_reference_words(
+            raw_data, raw_bits, target_index, expected_code
+        )
+        if decoded_data != expected_data or decoded_bits != expected_bits:
+            raise ValueError("Protected TypeDefinition decoded words differ from audit evidence.")
+
+        # The older handlers above may have partially patched this record.
+        # Rewriting from the untouched original bytes guarantees the exact
+        # fully decoded pair and prevents both missed words and double-XOR.
+        struct.pack_into("<II", patched, type_offset, decoded_data, decoded_bits)
+        final_data, final_bits = struct.unpack_from("<II", patched, type_offset)
+        if final_data != expected_data or final_bits != expected_bits:
+            raise ValueError("Final protected TypeDefinition record verification failed.")
+
+        code_key = "0x{:02X}".format(expected_code)
+        decoded_reference_counts[code_key] = decoded_reference_counts.get(code_key, 0) + 1
+
+    report["protected_type_definition_references_patched_count"] = len(candidate_entries)
+    report["protected_type_definition_byval_patched_count"] = protected_audit.get(
+        "protected_byval_candidate_count", 0
+    )
+    report["protected_type_definition_duplicate_patched_count"] = protected_audit.get(
+        "protected_duplicate_candidate_count", 0
+    )
+    report["protected_type_definition_decoded_type_code_counts"] = decoded_reference_counts
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(patched)
