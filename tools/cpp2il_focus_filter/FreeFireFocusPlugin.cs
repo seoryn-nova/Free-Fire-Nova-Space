@@ -5,7 +5,7 @@ using Cpp2IL.Core.Api;
 using Cpp2IL.Core.Attributes;
 using Cpp2IL.Core.Model.Contexts;
 
-[assembly: RegisterCpp2IlPlugin(typeof(FreeFireFocusPlugin))]
+[assembly: RegisterCpp2IlPlugin(typeof(FreeFire.Cpp2IlFocusFilter.FreeFireFocusPlugin))]
 
 namespace FreeFire.Cpp2IlFocusFilter;
 
