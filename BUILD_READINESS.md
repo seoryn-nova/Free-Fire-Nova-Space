@@ -119,3 +119,24 @@ The requested Discord OAuth panel remains deferred until there is a playable env
 ## Current decision
 
 **Do not rebuild the Unity project from scratch.** The project, scene order, scene GUID references, OBB data, APK Data, and analysis artifacts are already in the repository. The next high-value step is a correct AssetRipper re-import that restores original MonoScript identities and serialized component data. Once that is verified, complete missing runtime code and perform the first Android smoke build in the matching Unity editor.
+
+
+## 7. Read-only scene-script reference audit
+
+A new utility was added at `tools/audit_unity_scene_scripts.py`. It scans every `.unity` file under `Assets/Scenes`, builds an index from all `.cs.meta` GUIDs, and reports:
+
+- total scene files and `m_Script` references;
+- references resolving to a project `.cs.meta` GUID;
+- occurrences of the known AssetRipper placeholder GUID `0000000deadbeef15deadf00d0000000`;
+- other references not found in the project script index (which may include Unity/plugin references and must be reviewed separately);
+- unreadable scenes and duplicate script GUID diagnostics.
+
+It is read-only and does not rewrite GUIDs or scene files. After re-import, run:
+
+```powershell
+py tools\audit_unity_scene_scripts.py
+py -m unittest discover -s tools -p "test_audit_unity_scene_scripts.py" -v
+py tools\audit_unity_scene_scripts.py --fail-on-placeholder
+```
+
+The final command returns a failing exit code while any known AssetRipper placeholder references or unreadable scenes remain. Unknown GUIDs are reported separately and are not automatically treated as failures because some references can belong to Unity or external plugins.
