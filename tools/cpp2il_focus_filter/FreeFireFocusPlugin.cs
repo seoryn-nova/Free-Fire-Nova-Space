@@ -23,7 +23,7 @@ public sealed class FreeFireFocusPlugin : Cpp2IlPlugin
 
 public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
 {
-    private static readonly Dictionary<string, HashSet<string>> TargetMethods =
+    private static readonly Dictionary<string, HashSet<string>?> TargetMethods =
         new(StringComparer.Ordinal)
         {
             ["COW.GameStartup"] = Set(
@@ -55,7 +55,7 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
             ),
             // Keep this small type intact so the selected network entry points
             // retain their local method/type references during ISIL analysis.
-            ["COW.NetworkImpl"] = null!
+            ["COW.NetworkImpl"] = null
         };
 
     private static HashSet<string> Set(params string[] names) =>
