@@ -1,0 +1,167 @@
+name: Restore verified fieldless scene script identities
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - ".github/workflows/restore-final-scene-script-identities.yml"
+      - "tools/restore_unresolved_scene_script_ids.py"
+      - "tools/test_restore_unresolved_scene_script_ids.py"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out exact source script identities and validation tools
+        uses: actions/checkout@v4
+        with:
+          ref: analysis/player-combat-2026-11-20
+          sparse-checkout: |
+            FF NOVA SPACE/Assets/Scripts
+            AuxiliaryFiles/scene_order_mapping.csv
+            tools/restore_unresolved_scene_script_ids.py
+            tools/test_restore_unresolved_scene_script_ids.py
+            tools/audit_unity_scene_scripts.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download the verified scene-identity-restored project
+        uses: actions/download-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-unity-project-final
+          run-id: 44809966355
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: project-download
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test fieldless identity restoration
+        run: |
+          python -m unittest discover -s tools \
+            -p "test_restore_unresolved_scene_script_ids.py" -v
+
+      - name: Restore three exact source-matched fieldless script identities
+        run: |
+          set -euo pipefail
+          python tools/restore_unresolved_scene_script_ids.py \
+            --source-project-root "FF NOVA SPACE" \
+            --export-project-root project-download \
+            --apply \
+            --report script-identity-restoration.json
+
+      - name: Verify all scene identities and all script references
+        run: |
+          set -euo pipefail
+          python tools/audit_unity_scene_scripts.py \
+            --project project-download --json \
+            > unity-final-scene-audit.json
+
+          python3 - <<'PY'
+          import csv
+          import json
+          import re
+          from pathlib import Path
+
+          root = Path("project-download")
+          with Path("AuxiliaryFiles/scene_order_mapping.csv").open(
+              "r", encoding="utf-8-sig", newline=""
+          ) as handle:
+              mapping = list(csv.DictReader(handle))
+
+          settings = (root / "ProjectSettings/EditorBuildSettings.asset").read_text(encoding="utf-8")
+          entries = re.findall(
+              r"(?m)^  - enabled: ([01])\r?\n    path: ([^\r\n]+)\r?\n    guid: ([0-9a-fA-F]{32})$",
+              settings,
+          )
+          if len(entries) != 2521 or len(mapping) != 2521:
+              raise SystemExit(
+                  f"Expected 2521 build entries and mapping rows; found {len(entries)} and {len(mapping)}"
+              )
+
+          seen = set()
+          for index, (enabled, scene_path, guid) in enumerate(entries):
+              if enabled != "1":
+                  raise SystemExit(f"Disabled build scene at index {index}")
+              if scene_path != mapping[index]["original_scene_path"]:
+                  raise SystemExit(
+                      f"Scene path/order mismatch at {index}: {scene_path} != {mapping[index]['original_scene_path']}"
+                  )
+              scene = root / scene_path
+              meta = scene.with_name(scene.name + ".meta")
+              if not scene.is_file() or not meta.is_file():
+                  raise SystemExit(f"Missing scene or .meta at build index {index}: {scene_path}")
+              meta_guids = re.findall(
+                  r"(?m)^guid:\s*([0-9a-fA-F]{32})\s*$",
+                  meta.read_text(encoding="utf-8"),
+              )
+              if len(meta_guids) != 1 or meta_guids[0].lower() != guid.lower():
+                  raise SystemExit(f"Scene GUID mismatch at build index {index}: {scene_path}")
+              if guid.lower() in seen:
+                  raise SystemExit(f"Duplicate scene GUID at build index {index}: {scene_path}")
+              seen.add(guid.lower())
+
+          audit = json.loads(Path("unity-final-scene-audit.json").read_text(encoding="utf-8"))
+          print(json.dumps({
+              "build_scene_count": len(entries),
+              "unique_scene_guids": len(seen),
+              "scene_audit": audit,
+          }, indent=2))
+
+          if audit["scene_files"] != 2521:
+              raise SystemExit(f"Expected 2521 scenes, found {audit['scene_files']}")
+          if audit["placeholder_references"] != 0:
+              raise SystemExit(f"Placeholder references remain: {audit['placeholder_references']}")
+          if audit["unknown_references"] != 0:
+              raise SystemExit(f"Unknown script GUID references remain: {audit['unknown_references']}")
+          if audit["unreadable_scenes"] != 0:
+              raise SystemExit(f"Unreadable scenes: {audit['unreadable_scenes']}")
+          if audit["duplicate_script_guid_diagnostics"]:
+              raise SystemExit("Duplicate C# script GUIDs remain.")
+
+          expected = {
+              "545ce5f9d7148e8d1b7dbaf6ce8e3e6b",
+              "4e1c2e531ee3bd710cb2a15b4ae8bc8d",
+              "72b9f00c674b23367b6f7b59a204afa0",
+          }
+          found = set()
+          for meta in (root / "Assets").rglob("*.cs.meta"):
+              matches = re.findall(
+                  r"(?m)^guid:\s*([0-9a-fA-F]{32})\s*$",
+                  meta.read_text(encoding="utf-8"),
+              )
+              if len(matches) == 1 and matches[0].lower() in expected:
+                  found.add(matches[0].lower())
+          if found != expected:
+              raise SystemExit(f"Restored script meta GUID set mismatch: {found}")
+          PY
+
+      - name: Upload project with all scene script identities resolved
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-unity-project-script-identities-restored
+          path: project-download/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Upload script restoration and verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-script-identity-restoration-reports
+          path: |
+            script-identity-restoration.json
+            unity-final-scene-audit.json
+          if-no-files-found: warn
+          retention-days: 14
