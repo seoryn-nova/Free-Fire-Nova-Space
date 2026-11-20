@@ -198,25 +198,53 @@ class RegistrationValidationTests(unittest.TestCase):
                 0x1F1F1F3E, 0x00190001, pointers, target_type_code=0x19
             )
 
-    def _build_default_value_metadata(self, parameters, fields, data):
-        metadata = bytearray(256 + len(data))
+    def _build_default_value_metadata(
+        self, parameters, fields, data, parameter_types=None, field_types=None
+    ):
+        parameter_types = parameter_types or {}
+        field_types = field_types or {}
+        metadata = bytearray(512 + len(data))
         struct.pack_into("<Ii", metadata, 0, 0xFAB11BAF, 24)
         parameter_offset = 128
         field_offset = parameter_offset + len(parameters) * 12
-        data_offset = field_offset + len(fields) * 12
+        parameter_defs_offset = field_offset + len(fields) * 12
+        parameter_defs_count = max((row[0] for row in parameters), default=-1) + 1
+        field_defs_offset = parameter_defs_offset + parameter_defs_count * 16
+        field_defs_count = max((row[0] for row in fields), default=-1) + 1
+        data_offset = field_defs_offset + field_defs_count * 16
         struct.pack_into("<Ii", metadata, 56, parameter_offset, len(parameters) * 12)
         struct.pack_into("<Ii", metadata, 64, field_offset, len(fields) * 12)
         struct.pack_into("<Ii", metadata, 72, data_offset, len(data))
+        struct.pack_into("<Ii", metadata, 88, parameter_defs_offset, parameter_defs_count * 16)
+        struct.pack_into("<Ii", metadata, 96, field_defs_offset, field_defs_count * 16)
         for index, row in enumerate(parameters):
             struct.pack_into("<iii", metadata, parameter_offset + index * 12, *row)
         for index, row in enumerate(fields):
             struct.pack_into("<iii", metadata, field_offset + index * 12, *row)
+        for member_index, _, _ in parameters:
+            declared_type_index = parameter_types.get(
+                member_index,
+                next(row[1] for row in parameters if row[0] == member_index),
+            )
+            struct.pack_into(
+                "<IIii", metadata, parameter_defs_offset + member_index * 16,
+                0, 0, 0, declared_type_index,
+            )
+        for member_index, _, _ in fields:
+            declared_type_index = field_types.get(
+                member_index,
+                next(row[1] for row in fields if row[0] == member_index),
+            )
+            struct.pack_into(
+                "<IiiI", metadata, field_defs_offset + member_index * 16,
+                0, declared_type_index, 0, 0,
+            )
         metadata[data_offset:data_offset + len(data)] = data
         return bytes(metadata), parameter_offset, field_offset
 
     def test_disables_only_field_default_with_negative_string_length(self):
         metadata, _, field_offset = self._build_default_value_metadata(
-            [], [(12, 0, 0)], struct.pack("<i", -5)
+            [], [(0, 0, 0)], struct.pack("<i", -5)
         )
         patched, summary = sanitize_string_default_value_references(metadata, [0x0E])
         self.assertEqual(struct.unpack_from("<i", patched, field_offset + 8)[0], -1)
@@ -226,7 +254,7 @@ class RegistrationValidationTests(unittest.TestCase):
 
     def test_disables_only_parameter_default_with_negative_string_length(self):
         metadata, parameter_offset, _ = self._build_default_value_metadata(
-            [(4, 0, 0)], [], struct.pack("<i", -1)
+            [(0, 0, 0)], [], struct.pack("<i", -1)
         )
         patched, summary = sanitize_string_default_value_references(metadata, [0x0E])
         self.assertEqual(struct.unpack_from("<i", patched, parameter_offset + 8)[0], -1)
@@ -235,7 +263,7 @@ class RegistrationValidationTests(unittest.TestCase):
 
     def test_preserves_valid_string_default_value(self):
         metadata, _, field_offset = self._build_default_value_metadata(
-            [], [(12, 0, 0)], struct.pack("<i", 3) + b"abc"
+            [], [(0, 0, 0)], struct.pack("<i", 3) + b"abc"
         )
         patched, summary = sanitize_string_default_value_references(metadata, [0x0E])
         self.assertEqual(struct.unpack_from("<i", patched, field_offset + 8)[0], 0)
@@ -243,11 +271,25 @@ class RegistrationValidationTests(unittest.TestCase):
 
     def test_disables_string_default_with_out_of_range_payload(self):
         metadata, _, field_offset = self._build_default_value_metadata(
-            [], [(12, 0, 8)], struct.pack("<i", 3) + b"abc"
+            [], [(0, 0, 8)], struct.pack("<i", 3) + b"abc"
         )
         patched, summary = sanitize_string_default_value_references(metadata, [0x0E])
         self.assertEqual(struct.unpack_from("<i", patched, field_offset + 8)[0], -1)
         self.assertEqual(summary["field_defaults_disabled"], 1)
+
+    def test_disables_default_when_string_field_uses_integer_default_type(self):
+        metadata, _, field_offset = self._build_default_value_metadata(
+            [], [(0, 1, 0)], struct.pack("<i", 123),
+            field_types={0: 0},
+        )
+        patched, summary = sanitize_string_default_value_references(metadata, [0x0E, 0x08])
+        self.assertEqual(struct.unpack_from("<i", patched, field_offset + 8)[0], -1)
+        self.assertEqual(
+            summary["samples"][0]["reason"],
+            "default type disagrees with declared string member type",
+        )
+        self.assertEqual(summary["samples"][0]["declared_type_code"], "0x0E")
+        self.assertEqual(summary["samples"][0]["type_code"], "0x08")
 
     def test_reads_v24_generic_parameter_count_from_metadata_header(self):
         metadata = bytearray(112)
