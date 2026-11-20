@@ -91,6 +91,18 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
             [item["status"] for item in report["scripts"]],
             ["planned", "planned", "planned"],
         )
+        self.assertEqual(
+            report["script_reference_files_before"][self.circle_guid],
+            {"Assets/Scenes/level1.unity": 1},
+        )
+        self.assertEqual(
+            report["script_reference_files_before"][self.helper_guid],
+            {"Assets/Scenes/level1.unity": 1},
+        )
+        self.assertEqual(
+            report["script_reference_files_before"][self.rectangle_guid],
+            {"Assets/Scenes/level2.prefab": 1},
+        )
         for guid in ALLOWLIST:
             target = self.export / self.relative_script(guid)
             self.assertFalse(target.exists())
