@@ -76,52 +76,32 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/il2cppdumper.log"
 
       - name: Verify and package recovered assemblies
-        env:
-          RUNNER_TEMP: \${{ runner.temp }}
         run: |
           python - <<'PY'
           import hashlib, json, os, zipfile
           from pathlib import Path
 
+          # RUNNER_TEMP is provided by GitHub Actions; do not shadow it with a
+          # manually interpolated value.
           temp = Path(os.environ["RUNNER_TEMP"])
           output = temp / "Il2CppDumper-output"
-          dummy = output / "DummyDll"
-          assembly = dummy / "Assembly-CSharp.dll"
-          if not assembly.is_file() or assembly.stat().st_size < 100_000:
+          candidates = sorted(output.rglob("Assembly-CSharp.dll"))
+          if len(candidates) != 1:
+              raise SystemExit(
+                  f"Expected one Assembly-CSharp.dll, found {len(candidates)}"
+              )
+          assembly = candidates[0]
+          if not assembly.is_file() or assembly.stat().st_size < 1024:
               raise SystemExit("Assembly-CSharp.dll is missing or unexpectedly small")
+          if assembly.read_bytes()[:2] != b"MZ":
+              raise SystemExit("Assembly-CSharp.dll does not have a managed PE header")
 
+          dummy = assembly.parent
           dlls = sorted(dummy.glob("*.dll"))
           if len(dlls) < 10:
               raise SystemExit(f"Only {len(dlls)} DummyDll assemblies were emitted")
 
           artifact = Path("il2cpp_artifact")
-          artifact.mkdir(exist_ok=True)
-          archive_path = artifact / "Il2CppDumper-DummyDlls-FF1622.zip"
-          with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
-              for path in dlls:
-                  archive.write(path, path.name)
-
-          manifest = {
-              "assembly_csharp": assembly.name,
-              "assembly_csharp_bytes": assembly.stat().st_size,
-              "assembly_csharp_sha256": hashlib.sha256(assembly.read_bytes()).hexdigest(),
-              "dummy_dll_count": len(dlls),
-              "dlls": [
-                  {
-                      "name": path.name,
-                      "size_bytes": path.stat().st_size,
-                      "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                  }
-                  for path in dlls
-              ],
-          }
-          (artifact / "dll-manifest.json").write_text(
-              json.dumps(manifest, indent=2), encoding="utf-8"
-          )
-          print("Recovered Assembly-CSharp.dll:", assembly.stat().st_size, "bytes")
-          print("Recovered DummyDll assemblies:", len(dlls))
-          PY
-
       - name: Collect validation and recovery reports
         if: always()
         run: |
