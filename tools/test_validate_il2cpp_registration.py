@@ -55,13 +55,29 @@ class RegistrationValidationTests(unittest.TestCase):
         data = bytearray(0x3000)
         offset = 0xFF8
         original = [2323, 2002, 27, 5984]
-        # First two words are in relative page 0 (XORed); next two in page 1 (plain).
-        import struct
+        # Absolute page 0 is XORed; absolute page 1 is left unchanged.
         struct.pack_into("<4I", data, offset,
                          original[0] ^ 0x1F1F1F1F,
                          original[1] ^ 0x1F1F1F1F,
                          original[2],
                          original[3])
+        decoded = decode_alternating_page_xor(bytes(data), offset, 4)
+        self.assertEqual(list(decoded), original)
+
+    def test_decodes_tables_starting_on_an_odd_absolute_page(self):
+        data = bytearray(0x4000)
+        offset = 0x1FF8
+        original = [89, 0, 0xFFFFFFFF, 97]
+        # Absolute page 1 is plain; the next page (absolute page 2) is XORed.
+        struct.pack_into(
+            "<4I",
+            data,
+            offset,
+            original[0],
+            original[1],
+            original[2] ^ 0x1F1F1F1F,
+            original[3] ^ 0x1F1F1F1F,
+        )
         decoded = decode_alternating_page_xor(bytes(data), offset, 4)
         self.assertEqual(list(decoded), original)
 
