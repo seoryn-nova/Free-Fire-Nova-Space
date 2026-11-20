@@ -76,6 +76,7 @@ jobs:
           chmod +x "$RUNNER_TEMP/Cpp2IL"
           "$RUNNER_TEMP/Cpp2IL" --list-output-formats | tee "$RUNNER_TEMP/cpp2il-output-formats.txt"
           grep -Eq "ID: isil[[:space:]]" "$RUNNER_TEMP/cpp2il-output-formats.txt"
+          grep -Eq "ID: dll_il_recovery[[:space:]]" "$RUNNER_TEMP/cpp2il-output-formats.txt"
 
       - name: Build a patched analysis APK for Cpp2IL
         run: |
@@ -109,11 +110,11 @@ jobs:
           print("No installable package or signing data is produced.")
           PY
 
-      - name: Run Cpp2IL ARMv7 method analysis (ISIL)
+      - name: Run Cpp2IL ARMv7 analysis and recovered DLL generation
         continue-on-error: true
         run: |
           set +e
-          timeout --signal=TERM --kill-after=30s 25m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-ISIL" --output-as isil --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-isil.log"
+          timeout --signal=TERM --kill-after=30s 25m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-RECOVERY" --output-as isil --output-as dll_il_recovery --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-isil.log"
           status=${PIPESTATUS[0]}
           echo "$status" > "$RUNNER_TEMP/cpp2il-exit-code.txt"
           echo "Cpp2IL process exit code: $status"
@@ -129,13 +130,18 @@ jobs:
           temp = Path(os.environ["RUNNER_TEMP"])
           artifact = Path("il2cpp_artifact")
           artifact.mkdir(exist_ok=True)
-          output = temp / "Cpp2IL-ISIL"
+          output = temp / "Cpp2IL-RECOVERY"
           files = sorted(path for path in output.rglob("*") if path.is_file()) if output.exists() else []
-          assembly_files = [p for p in files if "Assembly-CSharp" in p.parts]
+          text_files = [p for p in files if p.suffix.lower() == ".txt"]
+          assembly_files = [p for p in text_files if "Assembly-CSharp" in p.parts]
+          managed_assemblies = [p for p in files if p.suffix.lower() == ".dll"]
+          assembly_csharp_dlls = [p for p in managed_assemblies if p.name.lower() == "assembly-csharp.dll"]
+          assembly_csharp_dll = assembly_csharp_dlls[0] if len(assembly_csharp_dlls) == 1 else None
+          assembly_csharp_dll_mz = bool(assembly_csharp_dll and assembly_csharp_dll.read_bytes()[:2] == b"MZ")
           methods = 0
           isil_blocks = 0
           missing_isil = 0
-          for path in files:
+          for path in text_files:
               try:
                   content = path.read_text(encoding="utf-8", errors="replace")
               except OSError:
@@ -144,7 +150,7 @@ jobs:
               isil_blocks += content.count("ISIL:")
               missing_isil += content.count("No ISIL was generated")
 
-          archive_path = artifact / "Cpp2IL-ISIL-FF1622.zip"
+          archive_path = artifact / "Cpp2IL-Recovery-FF1622.zip"
           if files:
               with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                   for path in files:
@@ -154,7 +160,7 @@ jobs:
           exit_code = int(exit_file.read_text().strip()) if exit_file.exists() else None
           manifest = {
               "tool": "Cpp2IL 2022.1.0-pre-release.21",
-              "output_format": "isil",
+              "output_format": ["isil", "dll_il_recovery"],
               "exit_code": exit_code,
               "output_file_count": len(files),
               "assembly_csharp_file_count": len(assembly_files),
@@ -163,6 +169,10 @@ jobs:
               "methods_without_isil_count": missing_isil,
               "archive": archive_path.name if files else None,
               "archive_bytes": archive_path.stat().st_size if files else 0,
+              "managed_assembly_count": len(managed_assemblies),
+              "assembly_csharp_dll_count": len(assembly_csharp_dlls),
+              "assembly_csharp_dll_bytes": assembly_csharp_dll.stat().st_size if assembly_csharp_dll else 0,
+              "assembly_csharp_dll_mz": assembly_csharp_dll_mz,
           }
           (artifact / "cpp2il-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(manifest, indent=2))
@@ -374,15 +384,18 @@ jobs:
               if actual != expected:
                   raise SystemExit(f"Cpp2IL {key} is {actual!r}; expected {expected!r}.")
 
-          for key in ("output_file_count", "assembly_csharp_file_count", "method_count", "isil_block_count"):
+          for key in ("output_file_count", "assembly_csharp_file_count", "method_count", "isil_block_count", "managed_assembly_count", "assembly_csharp_dll_count"):
               value = manifest.get(key)
               if not isinstance(value, int) or value <= 0:
                   raise SystemExit(f"Cpp2IL {key} is {value!r}; expected a positive count.")
 
+          if manifest.get("assembly_csharp_dll_mz") is not True or manifest.get("assembly_csharp_dll_bytes", 0) <= 1024:
+              raise SystemExit("Cpp2IL Assembly-CSharp.dll is missing, too small, or not a PE file.")
           print(
-              "Cpp2IL method recovery verified: "
+              "Cpp2IL recovery verified: "
               f"{manifest['method_count']:,} methods, "
               f"{manifest['isil_block_count']:,} ISIL blocks, "
-              f"{manifest['assembly_csharp_file_count']:,} Assembly-CSharp output files."
+              f"{manifest['managed_assembly_count']:,} managed DLLs, "
+              f"{manifest['assembly_csharp_dll_bytes']:,}-byte Assembly-CSharp.dll."
           )
           PY
