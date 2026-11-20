@@ -107,3 +107,6 @@ Further tracing resolved two damage helpers: `0x2917944` is a floating-point max
 
 
 A deeper pass identified the `PlayerAttributes` scale-map architecture: `Damage=1` and `DamageReduce=3` are distinct maps stored in `Dictionary<int,dlaSAEu>`. Each map stores named factors in `Dictionary<string,float>` and recomputes an aggregate multiplier by multiplying all entries; values are clamped to a minimum of zero. Also corrected the interpretation of `GetDamageReductionRate()`: it aliases the `InVehicleDamageReductionRate` field at offset `+0x60`, and is used on a guarded Player path. See sections 9–10 in `PLAYER_COMBAT_ANALYSIS.md`.
+
+
+The health/death replication map is now documented in `PLAYER_COMBAT_ANALYSIS.md` sections 11–12: Player replication has 86 slots; IDs 0/1 are `ushort` CurHP/MaxHP initialized from `GameModeSetting.PlayerMaxHP` (fallback 200), and ID 29 is a zero-initialized `byte` used for current death count. The dedicated `OnPlayerDeadCountChanged` callback updates spectator and match UI and dispatches event `0x39E`. `OnSyncReplicationData(BinaryReader)` feeds the PRI data pool and triggers `OnPRIInitialized` on first-receive state. The server-authority direction remains unresolved and is explicitly marked as such.
