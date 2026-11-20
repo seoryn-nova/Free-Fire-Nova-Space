@@ -128,3 +128,14 @@ Movement/weapon analysis has been added in sections 17–18 of `PLAYER_COMBAT_AN
 
 
 Build readiness assessment added in `BUILD_READINESS.md`. Inspection of the ILSpy artifact confirms it is a DummyDll-derived C# stub project (8,713 C# files; sample Player gameplay methods are empty/default-returning; project targets net40 and has external Unity/DummyDll references). It cannot be used to compile the original game. The next critical step is validating the separate Unity/AssetRipper output for ProjectSettings, Packages, scenes, prefabs, and Android plugins. Admin-panel scope remains deferred and is restricted to a private backend owned by the project.
+
+
+## Unity project and scene-streaming recovery update (2026-11-20)
+
+The Unity project was located at `FF NOVA SPACE/` (Unity `2018.4.11f1`); the earlier root-only inspection was incorrect. The current branch's Build Settings were verified to contain 2,521 enabled scenes, all with unique non-zero GUIDs, from `Launcher.unity` through `level2520.unity`. The repository also contains the extracted OBB/APK Data inputs documented in `AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md`.
+
+Field/type declarations have been restored on this branch for `SceneCollection`, `SceneCollectionExt`, `SceneSplit`, `SceneSplitManager`, `SceneSplitterSettings`, `WorldStreamer.Streamer`, and the original `IPreviewLayer` interface. Existing script `.meta` GUIDs were preserved. The restored `Streamer` preview callbacks remain compatibility placeholders; its load/unload algorithms are not reconstructed.
+
+A more important scene blocker was found: four representative exported scenes (`level1`, `level4`, `level22`, `level36`) use the same AssetRipper placeholder `m_Script` GUID for every parsed MonoBehaviour reference, and the original serialized component fields are absent. None of those references points to the restored script GUIDs. Do not mass-replace the GUID: the original component-to-script mapping and field values must be recovered by a fresh AssetRipper re-import of the already committed APK/OBB inputs.
+
+See `SCENE_STREAMING_LAYOUT.md` for the exact fields, script GUIDs, sample reference counts, and re-import procedure. `BUILD_READINESS.md` now reflects the corrected project location and the actual blockers. No Unity editor compilation or Android APK build has been executed in this analysis environment.
