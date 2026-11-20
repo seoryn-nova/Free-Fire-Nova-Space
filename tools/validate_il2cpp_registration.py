@@ -275,6 +275,51 @@ def validate_registration(binary: bytes) -> dict:
         for index in range(min(8, generic_table_count))
     ]
 
+    raw_entry_classes = []
+    for index in range(generic_table_count):
+        raw_triplet = generic_method_table[index * 3:index * 3 + 3]
+        decoded_triplet = decoded_generic_table[index * 3:index * 3 + 3]
+        def valid_triplet(values):
+            return (
+                values[0] < method_specs_count
+                and values[1] < generic_method_pointers_count
+                and values[2] in (0xFFFFFFFF, 0xE0E0E0E0) or
+                (
+                    values[0] < method_specs_count
+                    and values[1] < generic_method_pointers_count
+                    and values[2] < invoker_pointers_count
+                )
+            )
+        raw_ok = valid_triplet(raw_triplet)
+        decoded_ok = valid_triplet(decoded_triplet)
+        raw_entry_classes.append("both" if raw_ok and decoded_ok else "raw" if raw_ok else "xor" if decoded_ok else "neither")
+    class_counts = {name: raw_entry_classes.count(name) for name in ("raw", "xor", "both", "neither")}
+    transitions = []
+    start = 0
+    current = raw_entry_classes[0]
+    for index, value in enumerate(raw_entry_classes[1:], 1):
+        if value != current:
+            transitions.append({"start": start, "end": index - 1, "class": current})
+            start = index
+            current = value
+    transitions.append({"start": start, "end": len(raw_entry_classes) - 1, "class": current})
+    boundary_indexes = sorted(set(
+        list(range(0, min(12, generic_table_count)))
+        + list(range(140, min(175, generic_table_count)))
+        + list(range(max(0, generic_table_count // 2 - 20), min(generic_table_count, generic_table_count // 2 + 21)))
+        + list(range(max(0, generic_table_count - 12), generic_table_count))
+    ))
+    boundary_samples = []
+    for index in boundary_indexes:
+        raw_triplet = list(generic_method_table[index * 3:index * 3 + 3])
+        decoded_triplet = list(decoded_generic_table[index * 3:index * 3 + 3])
+        boundary_samples.append({
+            "index": index,
+            "raw": raw_triplet,
+            "xor": decoded_triplet,
+            "class": raw_entry_classes[index],
+        })
+
     generic_inst_count, generic_inst_va = metadata[2], metadata[3]
     types_count, types_va = metadata[6], metadata[7]
     field_offsets_count, field_offsets_va = metadata[10], metadata[11]
@@ -350,6 +395,9 @@ def validate_registration(binary: bytes) -> dict:
         "generic_method_table_samples_u32": generic_table_samples,
         "generic_method_table_xor_mask": "0x{:08X}".format(GENERIC_TABLE_XOR_MASK),
         "generic_method_table_decoded_samples_u32": decoded_generic_samples,
+        "generic_table_raw_xor_class_counts": class_counts,
+        "generic_table_raw_xor_class_transitions": transitions[:100],
+        "generic_table_boundary_samples": boundary_samples,
         "generic_method_table_decoded_invalid_method_indexes": len(decoded_generic_bad_methods),
         "generic_method_table_decoded_invalid_method_pointer_indexes": len(decoded_generic_bad_method_pointers),
         "generic_method_table_decoded_invalid_invoker_indexes": len(decoded_generic_bad_invokers),
