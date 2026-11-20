@@ -156,6 +156,8 @@ def validate_registration(binary: bytes) -> dict:
         METADATA_REGISTRATION_VA, 16 * 4, segments
     )
     metadata = read_u32_array(binary, metadata_offset, 16)
+    generic_method_pointers_count = code[4]
+    invoker_pointers_count = code[6]
 
     # Il2CppMetadataRegistration for metadata v24.1, in ARM32 pointer-width words:
     # generic classes, generic instantiations, generic method table, type list,
@@ -194,6 +196,54 @@ def validate_registration(binary: bytes) -> dict:
                 .format(index, count)
             )
 
+    generic_table_count = metadata[4]
+    generic_table_va = metadata[5]
+    method_specs_count = metadata[8]
+    method_specs_va = metadata[9]
+    generic_method_table_offset = map_va_to_offset(
+        generic_table_va, generic_table_count * 12, segments
+    )
+    generic_method_table = read_u32_array(
+        binary, generic_method_table_offset, generic_table_count * 3
+    )
+    invalid_generic_method_indexes = []
+    invalid_generic_pointer_indexes = []
+    invalid_invoker_indexes = []
+    for index in range(generic_table_count):
+        generic_method_index, method_index, invoker_index = generic_method_table[index * 3:index * 3 + 3]
+        if generic_method_index >= method_specs_count:
+            invalid_generic_method_indexes.append((index, generic_method_index))
+        if method_index >= generic_method_pointers_count:
+            invalid_generic_pointer_indexes.append((index, method_index))
+        if invoker_index != 0xFFFFFFFF and invoker_index >= invoker_pointers_count:
+            invalid_invoker_indexes.append((index, invoker_index))
+
+    method_specs_offset = map_va_to_offset(
+        method_specs_va, method_specs_count * 12, segments
+    )
+    method_specs = read_u32_array(binary, method_specs_offset, method_specs_count * 3)
+    invalid_method_spec_methods = []
+    invalid_method_spec_classes = []
+    invalid_method_spec_instantiations = []
+    for index in range(method_specs_count):
+        method_def, class_index, method_index = method_specs[index * 3:index * 3 + 3]
+        if method_def >= 86_752:
+            invalid_method_spec_methods.append((index, method_def))
+        if class_index != 0xFFFFFFFF and class_index >= metadata[2]:
+            invalid_method_spec_classes.append((index, class_index))
+        if method_index != 0xFFFFFFFF and method_index >= metadata[2]:
+            invalid_method_spec_instantiations.append((index, method_index))
+
+    if invalid_generic_method_indexes or invalid_generic_pointer_indexes:
+        first = (
+            invalid_generic_method_indexes[0]
+            if invalid_generic_method_indexes else invalid_generic_pointer_indexes[0]
+        )
+        raise ValueError(
+            "Generic method table has out-of-range indexes; first offender: {}."
+            .format(first)
+        )
+
     return {
         "binary_sha256": sha256_bytes(binary),
         "elf_class": "ELF32",
@@ -205,6 +255,17 @@ def validate_registration(binary: bytes) -> dict:
         "method_pointer_count": len(method_pointers),
         "method_pointers_unique": len(set(method_pointers)),
         "method_pointers_executable": len(method_pointers) - len(invalid),
+        "code_registration_words": list(code),
+        "generic_method_pointers_count": generic_method_pointers_count,
+        "invoker_pointers_count": invoker_pointers_count,
+        "generic_method_table_count": generic_table_count,
+        "method_specs_count": method_specs_count,
+        "generic_method_table_invalid_method_indexes": len(invalid_generic_method_indexes),
+        "generic_method_table_invalid_pointer_indexes": len(invalid_generic_pointer_indexes),
+        "generic_method_table_invalid_invoker_indexes": len(invalid_invoker_indexes),
+        "method_specs_invalid_method_definitions": len(invalid_method_spec_methods),
+        "method_specs_invalid_class_indexes": len(invalid_method_spec_classes),
+        "method_specs_invalid_instantiation_indexes": len(invalid_method_spec_instantiations),
         "metadata_type_definitions_count": metadata[12],
         "metadata_num_types": metadata[6],
         "metadata_registration_counts": list(counts),
