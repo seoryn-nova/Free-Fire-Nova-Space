@@ -208,3 +208,8 @@ The improved export workflow 44787168844 also writes an unconditional JSON audit
 
 
 The second Unity export workflow (44787168844) successfully exported assets and reached scene repair/audit, but the audit looked at the outer output folder instead of AssetRipper's nested `ExportedProject/` path. The output was 4.7 GB, but the scanner saw no Assets folder because of this path mismatch; scene build-settings preflight likewise looked in the wrong folder. This was a workflow path bug, not proof that AssetRipper exported zero content. Fixed all subsequent workflow paths to use `FFNOVA_UNITY_EXPORT/ExportedProject/` and launched run 44788758405. The actual script/MonoBehaviour quality is still pending the corrected report.
+
+
+## Local Unity build handoff
+
+A Windows-side guide has been added at `UNITY_LOCAL_BUILD_TEST.md`. It targets Unity 2018.4.11f1 and covers the validated project artifact, first import, scene build-order check, Android smoke build, and the exact diagnostics to send back if compilation fails. It explicitly distinguishes project/asset export validation from a completed playable game; Level2 still does not restore original IL2CPP gameplay method bodies.
