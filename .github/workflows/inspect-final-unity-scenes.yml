@@ -1,0 +1,137 @@
+name: Inspect final Unity scene/script edge cases
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - ".github/workflows/inspect-final-unity-scenes.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source mapping and reference project
+        uses: actions/checkout@v4
+        with:
+          ref: analysis/player-combat-2026-11-20
+          sparse-checkout: |
+            AuxiliaryFiles/scene_order_mapping.csv
+            FF NOVA SPACE/Assets/Scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Download the finalized recovered Unity project
+        uses: actions/download-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-unity-project-final
+          run-id: 44809966355
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: project-download
+
+      - name: Inspect the 39 unresolved script references
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          project = Path("project-download")
+          source = Path("FF NOVA SPACE/Assets/Scripts")
+          targets = {
+              "545ce5f9d7148e8d1b7dbaf6ce8e3e6b": "DrawCircle",
+              "4e1c2e531ee3bd710cb2a15b4ae8bc8d": "SceneHelper",
+              "72b9f00c674b23367b6f7b59a204afa0": "DrawRectangle",
+          }
+          report = []
+          report.append("FINAL UNITY EXPORT — UNRESOLVED SCRIPT REFERENCE INSPECTION")
+          report.append("Project root: {}".format(project.resolve()))
+          report.append("")
+
+          def guid_of_meta(path):
+              try:
+                  text = path.read_text(encoding="utf-8")
+              except Exception:
+                  return None
+              found = re.findall(r"(?m)^guid:\s*([0-9a-fA-F]{32})\s*$", text)
+              return found[0].lower() if len(found) == 1 else None
+
+          for guid, class_name in targets.items():
+              report.append("=" * 78)
+              report.append("{} — {}".format(class_name, guid))
+              source_matches = []
+              for meta in source.rglob("*.cs.meta"):
+                  if guid_of_meta(meta) == guid:
+                      source_matches.append(meta)
+              report.append("Source project meta matches: {}".format(len(source_matches)))
+              for meta in source_matches:
+                  cs = Path(str(meta)[:-5])
+                  report.append("SOURCE META: {}".format(meta))
+                  report.append(meta.read_text(encoding="utf-8")[:3000])
+                  report.append("SOURCE SCRIPT: {} (exists={})".format(cs, cs.is_file()))
+                  if cs.is_file():
+                      report.append(cs.read_text(encoding="utf-8", errors="replace")[:5000])
+
+              export_meta_matches = []
+              for meta in project.rglob("*.cs.meta"):
+                  if guid_of_meta(meta) == guid:
+                      export_meta_matches.append(meta)
+              report.append("Export meta matches: {}".format(len(export_meta_matches)))
+              for meta in export_meta_matches:
+                  report.append("EXPORT META: {}".format(meta.relative_to(project)))
+                  report.append(meta.read_text(encoding="utf-8")[:2500])
+                  cs = Path(str(meta)[:-5])
+                  report.append("EXPORT SCRIPT: {} (exists={})".format(cs.relative_to(project), cs.is_file()))
+                  if cs.is_file():
+                      report.append(cs.read_text(encoding="utf-8", errors="replace")[:5000])
+
+              name_matches = [
+                  p for p in project.rglob("*.cs")
+                  if p.stem.lower() == class_name.lower()
+              ]
+              report.append("Export files with class filename: {}".format(len(name_matches)))
+              for p in name_matches[:12]:
+                  report.append("  {}".format(p.relative_to(project)))
+
+              component_count = 0
+              examples = []
+              for scene in project.rglob("*.unity"):
+                  try:
+                      data = scene.read_text(encoding="utf-8", errors="replace")
+                  except Exception:
+                      continue
+                  blocks = re.split(r"(?m)(?=^--- !u!)", data)
+                  for block in blocks:
+                      if guid not in block.lower() or "m_Script:" not in block:
+                          continue
+                      component_count += 1
+                      if len(examples) < 8:
+                          head = "\n".join(block.splitlines()[:90])
+                          examples.append((scene.relative_to(project).as_posix(), head[:7000]))
+              report.append("Scene component references: {}".format(component_count))
+              for scene_name, block in examples:
+                  report.append("--- SCENE: {} ---".format(scene_name))
+                  report.append(block)
+              report.append("")
+
+          out = Path("final-unresolved-script-inspection.txt")
+          out.write_text("\n".join(report), encoding="utf-8")
+          print("Wrote {} ({} bytes)".format(out, out.stat().st_size))
+          for guid, name in targets.items():
+              print("{} {}: inspected".format(name, guid))
+          PY
+
+      - name: Upload focused inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-unresolved-script-inspection
+          path: final-unresolved-script-inspection.txt
+          if-no-files-found: error
+          retention-days: 14
