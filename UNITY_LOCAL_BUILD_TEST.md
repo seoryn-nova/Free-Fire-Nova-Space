@@ -2,8 +2,8 @@
 
 **Target project:** Free Fire 1.62.2 recovered Unity export  
 **Unity Editor:** 2018.4.11f1  
-**Artifact workflow:** https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44788758405  
-**Artifact name:** `free-fire-1.62.2-recovered-unity-project`
+**Artifact workflow:** https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44809966355  
+**Artifact name:** `free-fire-1.62.2-recovered-unity-project-final`
 
 ## 1. Download and extract the right project
 
@@ -16,6 +16,22 @@
    - `ProjectSettings\`
 
 Do not add the outer download folder as an extra Unity project level. Do not extract over the existing `FF NOVA SPACE\` folder in the repository.
+
+## 1A. Restore the remaining script bindings before opening Unity
+
+The repository branch `analysis/player-combat-2026-11-20` contains a guarded tool for the three remaining script identities. Check out that branch so the tool is available, then run these commands from the repository root in PowerShell or Command Prompt, adjusting the export path:
+
+```powershell
+py -3 tools\restore_missing_script_stubs.py --source-project "FF NOVA SPACE" --export-project "D:\UnityProjects\FF1622-Recovered" --json
+```
+
+Review the dry-run report first. For the finalized export, the whole serialized-asset baseline is DrawCircle 35, COW.SceneHelper 4, and DrawRectangle 1. Then apply the verified copies:
+
+```powershell
+py -3 tools\restore_missing_script_stubs.py --source-project "FF NOVA SPACE" --export-project "D:\UnityProjects\FF1622-Recovered" --apply --json
+```
+
+The tool copies only the three source-verified empty C# shells and their matching `.meta` files. It refuses to overwrite existing files and refuses to use the source project as the export destination. These stubs preserve Unity script bindings; they do **not** restore original gameplay methods or make the game playable.
 
 ## 2. Install the matching Editor
 
