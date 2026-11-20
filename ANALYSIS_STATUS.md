@@ -250,3 +250,16 @@ This is a script-binding compatibility repair only. All three copied scripts are
 - [Player Combat and Revive Static Analysis](PLAYER_COMBAT_ANALYSIS.md)
 - [Startup and Match-Network Static Analysis](GAME_STARTUP_NETWORK_ANALYSIS.md)
 - [Ghidra ARMv7 function-entry importer guide](tools/GHIDRA_ARMV7_FUNCTION_IMPORT.md)
+
+
+## Latest work continuation — combat trace and Unity script identity
+
+The Player native-analysis report now includes section 19, covering additional conditional branches in `woZmHkA.AfNenhd`: skill-damage scaling and `SkillBuff` classification, geometry-gated `BackAttack`, the conditional fist-strengthening scale, Four Symbols headshot/bit-armor rates, and Reborn-final-zone AP reduction. The report preserves unresolved obfuscated helper semantics rather than turning them into speculative C# code.
+
+The final-export script-shell restoration was verified by push workflow run [44812774462](https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44812774462). The machine-readable report artifact is [14668317276](https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44812774462/artifacts/14668317276). The tool copied only three source-matched empty C# shells and their matching `.meta` files into a temporary copy of the recovered export, resolving 40 serialized references (DrawCircle 35, COW.SceneHelper 4, DrawRectangle 1). One DrawCircle reference is in the Training_Zeppelin prefab; the scene-only audit therefore counts 39.
+
+The old placeholder-heavy audit in `SCENE_SCRIPT_AUDIT_BASELINE.md` is a historical first-export snapshot. The final export has zero AssetRipper placeholder GUIDs. The later script-shell restore handles the 39 scene references and one additional prefab reference, but it does not repair the separate AssetRipper MonoBehaviour layout/decompilation warnings.
+
+A further workflow change now attempts to publish a prepared Unity-export artifact with these three identities already restored. Its current GitHub Actions run was created, but both jobs failed before any step ran (`runner_id=0`, empty step lists); no new prepared-project artifact has been produced yet. The previously verified local restoration instructions in `UNITY_LOCAL_BUILD_TEST.md` remain the usable path.
+
+The Unity Editor compile, Android Gradle/APK build, install, and device smoke test remain outstanding. Use the local guide and keep the 2,521-scene build order unchanged.
