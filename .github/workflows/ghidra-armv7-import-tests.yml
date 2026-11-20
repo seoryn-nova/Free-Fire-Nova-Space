@@ -1,0 +1,38 @@
+name: Ghidra ARMv7 function-import helper tests
+
+on:
+  push:
+    branches: [main, "work/**"]
+    paths:
+      - "tools/armv7_function_import.py"
+      - "tools/test_armv7_function_import.py"
+      - "tools/GhidraCreateArmv7Functions.py"
+      - "tools/GHIDRA_ARMV7_FUNCTION_IMPORT.md"
+      - ".github/workflows/ghidra-armv7-import-tests.yml"
+  pull_request:
+    paths:
+      - "tools/armv7_function_import.py"
+      - "tools/test_armv7_function_import.py"
+      - "tools/GhidraCreateArmv7Functions.py"
+      - "tools/GHIDRA_ARMV7_FUNCTION_IMPORT.md"
+      - ".github/workflows/ghidra-armv7-import-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile import helper and tests
+        run: |
+          python -m py_compile tools/armv7_function_import.py tools/test_armv7_function_import.py
+      - name: Run ARMv7 function-index tests
+        run: python -m unittest discover -s tools -p "test_armv7_function_import.py" -v
