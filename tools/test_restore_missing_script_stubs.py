@@ -53,7 +53,7 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         self.rectangle_guid = "72b9f00c674b23367b6f7b59a204afa0"
 
         (self.export_assets / "Scenes" / "level1.unity").write_text(
-            "%YAML 1.1\n"
+            "%%YAML 1.1\n"
             "--- !u!114 &100\n"
             "MonoBehaviour:\n"
             "  m_Script: {fileID: 11500000, guid: %s, type: 3}\n"
