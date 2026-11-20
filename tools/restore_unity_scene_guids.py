@@ -489,6 +489,7 @@ def apply_plan(plan: dict) -> dict:
         "files_rewritten": rewritten_files,
         "guid_reference_occurrences_rewritten": rewritten_occurrences,
         "scene_sidecars_restored": len(plan["records"]),
+        "build_settings_guid_fields_normalized": len(settings_edits),
     }
 
 
@@ -526,8 +527,7 @@ def main() -> int:
             for item in plan["hash_mismatch_examples"]:
                 print("  index {build_index}: {scene} expected={expected_sha} actual={actual_sha}".format(**item))
         if not args.apply:
-            print("Export build-settings GUIDs to normalize: {:,}".format(plan["export_build_settings_guid_mismatches"]))
-        print("Dry-run only. No files were changed.")
+            print("Dry-run only. No files were changed.")
             return 0
 
         result = apply_plan(plan)
