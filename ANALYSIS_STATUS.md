@@ -122,3 +122,6 @@ A second revive-message path is documented in section 15 of `PLAYER_COMBAT_ANALY
 
 
 The replication authority investigation now distinguishes local writes from transport: concrete `ReplicationDataPool.SetData<ushort>` at `0x1E56A58` updates the in-memory slot and invokes registered callbacks through `MethodBase.Invoke`, but contains no direct UDP send. `MatchGameClient.Send` at `0x19B69A4` serializes a `UDPClientMessageBase` and calls `UDPSession.Send` at `0x1E7A9C8`; no direct bridge from Player health slots to this API has been established. Server authority remains unresolved (report section 16).
+
+
+Movement/weapon analysis has been added in sections 17–18 of `PLAYER_COMBAT_ANALYSIS.md`. The `Player.UpdateKinematics` method is confirmed as a vehicle-aware locomotion state dispatcher (controller values 0–12, separate helper RVAs, chair/catapult/parachute paths); `IsGrounded` is component-backed; `IsMoving` requires controller state 6 plus non-zero movement. `UpdateAiming` checks weapon/autofire state, vehicle-passenger firing restrictions, camera/aim origin, target geometry and friend filtering. `StartFiring` has a guarded local event ID `0x42`; `ReloadWeapon` dispatches event `0x150`; swap routines check local status, cooldown, falling/catapult state and item/weapon resolution.
