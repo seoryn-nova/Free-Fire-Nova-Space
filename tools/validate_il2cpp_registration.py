@@ -595,6 +595,16 @@ def decode_alternating_page_xor(
     return tuple(decoded)
 
 
+def decode_protected_pointer(pointer: int, segments: Iterable[Segment]) -> int:
+    try:
+        map_va_to_offset(pointer, 4, segments)
+        return pointer
+    except ValueError:
+        decoded = pointer ^ GENERIC_TABLE_XOR_MASK
+        map_va_to_offset(decoded, 4, segments)
+        return decoded
+
+
 def decode_protected_type_words(data_word: int, bits_word: int) -> Tuple[int, int]:
     decoded_data = data_word ^ GENERIC_TABLE_XOR_MASK
     decoded_bits = bits_word ^ GENERIC_TABLE_XOR_MASK
@@ -667,8 +677,9 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
             raise ValueError("Generic-class pointer candidate no longer points to IL2CPP_TYPE_GENERICINST.")
         if raw_data != int(entry["data"], 16):
             raise ValueError("Generic-class pointer candidate changed unexpectedly.")
-        decoded_pointer = raw_data ^ GENERIC_TABLE_XOR_MASK
-        map_va_to_offset(decoded_pointer, 4, segments)
+        decoded_pointer = decode_protected_pointer(raw_data, segments)
+        if decoded_pointer == raw_data:
+            raise ValueError("Pointer candidate was not obfuscated despite being marked for repair.")
         struct.pack_into("<I", patched, type_offset, decoded_pointer)
         if len(decoded_generic_pointer_samples) < 8:
             decoded_generic_pointer_samples.append({

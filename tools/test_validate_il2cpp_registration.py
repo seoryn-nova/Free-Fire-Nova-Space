@@ -8,6 +8,7 @@ from validate_il2cpp_registration import (
     validate_registration,
     decode_alternating_page_xor,
     decode_protected_type_words,
+    decode_protected_pointer,
 )
 
 
@@ -61,6 +62,22 @@ class RegistrationValidationTests(unittest.TestCase):
     def test_rejects_wrong_protected_type_decode(self):
         with self.assertRaisesRegex(ValueError, "did not decode"):
             decode_protected_type_words(0, 0)
+
+
+    def test_decodes_only_unmapped_xor_protected_pointer(self):
+        segments = [Segment(0x200, 0x1000, 0x500, 0x600, 5)]
+        valid = 0x1200
+        raw = valid ^ 0x1F1F1F1F
+        self.assertEqual(decode_protected_pointer(raw, segments), valid)
+
+    def test_preserves_already_mapped_pointer(self):
+        segments = [Segment(0x200, 0x1000, 0x500, 0x600, 5)]
+        self.assertEqual(decode_protected_pointer(0x1200, segments), 0x1200)
+
+    def test_rejects_pointer_when_raw_and_decoded_are_unmapped(self):
+        segments = [Segment(0x200, 0x1000, 0x500, 0x600, 5)]
+        with self.assertRaisesRegex(ValueError, "not mapped"):
+            decode_protected_pointer(0xFFFFFFFF, segments)
 
     def test_rejects_non_arm_or_non_elf(self):
         with self.assertRaisesRegex(ValueError, "not a complete ELF"):
