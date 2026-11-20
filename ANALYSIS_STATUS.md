@@ -119,3 +119,6 @@ Revive caller tracing identified the `message.Vp]Ln|a` UDP message as an input t
 
 
 A second revive-message path is documented in section 15 of `PLAYER_COMBAT_ANALYSIS.md`: `message.^esuYr` is a `UDPClientMessageBase` containing two uints and a nested `}cCalCR` message. Its handler `COW.GamePlay.`ZtmgF.vgRt|u^` calls the shared revive manager path and then `Player.ReviveInitState(Vector3, Quaternion, uint)`. Exact nested-field mapping to pose arguments is still unproven.
+
+
+The replication authority investigation now distinguishes local writes from transport: concrete `ReplicationDataPool.SetData<ushort>` at `0x1E56A58` updates the in-memory slot and invokes registered callbacks through `MethodBase.Invoke`, but contains no direct UDP send. `MatchGameClient.Send` at `0x19B69A4` serializes a `UDPClientMessageBase` and calls `UDPSession.Send` at `0x1E7A9C8`; no direct bridge from Player health slots to this API has been established. Server authority remains unresolved (report section 16).
