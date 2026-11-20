@@ -1659,6 +1659,113 @@ def decode_protected_szarray_element_pointer(
     return target_pointer, bits_word
 
 
+def apply_protected_type_definition_reference_repairs(
+    original_binary: bytes, patched_binary: bytearray, report: dict
+) -> dict:
+    """Decode TypeDefinition-anchored Il2CppType records not owned by a specialized repair.
+
+    A candidate is accepted only when XOR-decoding both words points to a
+    TypeDefinition whose independently reconstructed byval type code matches.
+    Records already handled by a specialized decoder are deliberately skipped.
+    """
+    audit = report.get("protected_type_definition_reference_audit", {})
+    candidates = audit.get("candidates", [])
+    expected_count = audit.get("protected_type_reference_candidate_count")
+    if not isinstance(expected_count, int) or expected_count != len(candidates):
+        raise ValueError("Protected TypeDefinition candidate list/count mismatch.")
+
+    specialized_groups = {
+        "class_value": "class_value_index_xor_entries",
+        "generic_parameter": "generic_parameter_index_xor_entries",
+        "generic_inst": "generic_inst_pointer_xor_entries",
+        "array": "array_pointer_xor_entries",
+        "szarray": "szarray_element_index_candidates",
+        "special": "il2cpp_special_type_entries",
+        "type_23": "il2cpp_type_23_entries",
+    }
+    specialized_offsets = set()
+    for group_name, report_key in specialized_groups.items():
+        entries = report.get(report_key, [])
+        if not isinstance(entries, list):
+            raise ValueError("Invalid specialized decoder entry list: {}.".format(group_name))
+        for entry in entries:
+            if "type_file_offset" in entry:
+                specialized_offsets.add(int(entry["type_file_offset"], 16))
+
+    seen_offsets = set()
+    patched_count = 0
+    already_decoded_count = 0
+    skipped_specialized_count = 0
+    patched_byval_count = 0
+    patched_duplicate_count = 0
+    decoded_type_counts = {}
+    samples = []
+
+    for entry in candidates:
+        type_offset = int(entry["type_file_offset"], 16)
+        if type_offset in seen_offsets:
+            raise ValueError("Duplicate protected TypeDefinition candidate offset: 0x{:X}.".format(type_offset))
+        seen_offsets.add(type_offset)
+        if type_offset < 0 or type_offset + 8 > len(original_binary):
+            raise ValueError("Protected TypeDefinition candidate exceeds binary bounds.")
+
+        raw_data, raw_bits = struct.unpack_from("<II", original_binary, type_offset)
+        expected_raw_data = int(entry["raw_data"], 16)
+        expected_raw_bits = int(entry["raw_bits"], 16)
+        if (raw_data, raw_bits) != (expected_raw_data, expected_raw_bits):
+            raise ValueError("Protected TypeDefinition source record changed unexpectedly.")
+
+        decoded_data = int(entry["decoded_data"], 16)
+        decoded_bits = int(entry["decoded_bits"], 16)
+        target_index = int(entry["target_type_definition_index"])
+        decoded_type_code = (decoded_bits >> 16) & 0xFF
+        if decoded_data != target_index:
+            raise ValueError("Protected TypeDefinition decoded index does not match its anchor.")
+        if decoded_type_code != int(entry["decoded_type_code"], 16):
+            raise ValueError("Protected TypeDefinition decoded enum does not match its anchor.")
+
+        if type_offset in specialized_offsets:
+            skipped_specialized_count += 1
+            continue
+
+        current_data, current_bits = struct.unpack_from("<II", patched_binary, type_offset)
+        if current_data not in (raw_data, decoded_data):
+            raise ValueError("Protected TypeDefinition data word conflicts with another repair.")
+        if current_bits not in (raw_bits, decoded_bits):
+            raise ValueError("Protected TypeDefinition bits word conflicts with another repair.")
+
+        if (current_data, current_bits) == (decoded_data, decoded_bits):
+            already_decoded_count += 1
+            continue
+
+        struct.pack_into("<II", patched_binary, type_offset, decoded_data, decoded_bits)
+        patched_count += 1
+        if entry.get("is_protected_byval_record"):
+            patched_byval_count += 1
+        else:
+            patched_duplicate_count += 1
+        key = "0x{:02X}".format(decoded_type_code)
+        decoded_type_counts[key] = decoded_type_counts.get(key, 0) + 1
+        if len(samples) < 12:
+            samples.append({
+                "type_table_index": entry["type_table_index"],
+                "type_file_offset": entry["type_file_offset"],
+                "target_type_definition_index": target_index,
+                "decoded_type_code": key,
+            })
+
+    return {
+        "candidate_count": len(candidates),
+        "specialized_overlap_skipped_count": skipped_specialized_count,
+        "patched_count": patched_count,
+        "already_decoded_count": already_decoded_count,
+        "patched_byval_count": patched_byval_count,
+        "patched_duplicate_count": patched_duplicate_count,
+        "decoded_type_code_counts": decoded_type_counts,
+        "samples": samples,
+    }
+
+
 def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
     if (
         report["generic_method_table_page_xor_invalid_method_indexes"]
@@ -1954,6 +2061,12 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
             "Protected SZARRAY element record count mismatch: {}."
             .format(szarray_element_counts)
         )
+
+    # Repair additional type records using independently anchored TypeDefinition semantics.
+    # The specialized groups above take precedence where their records overlap.
+    report["protected_type_definition_reference_repair"] = (
+        apply_protected_type_definition_reference_repairs(binary, patched, report)
+    )
 
     residual_invalid = []
     for index, type_pointer in enumerate(type_table):
