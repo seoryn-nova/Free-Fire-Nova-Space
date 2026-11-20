@@ -218,3 +218,16 @@ A Windows-side guide has been added at `UNITY_LOCAL_BUILD_TEST.md`. It targets U
 ## DummyDll override comparison result
 
 The controlled custom AssetRipper experiment completed in GitHub Actions run 44789350477. It injected both `Assembly-CSharp` and `Assembly-CSharp-firstpass` from the verified Il2CppDumper artifact and ran the full export. The results were unchanged against the standard export baseline: 44 invalid Script IDs, 13 layout mismatches, and 44 MonoBehaviour structure warnings. The unresolved types and layout-failure classes are unchanged. The experiment therefore does not improve recovered component coverage. No original project or APK/OBB source was edited by this experiment. 
+
+
+## Final Unity scene identity restoration completed (2026-11-20)
+
+GitHub Actions run 44809966355 completed successfully and produced the final recovered Unity project artifact (ID 14664344886; 1,508,087,964 bytes compressed) plus a focused verification report artifact (ID 14666885230). The project is on branch analysis/player-combat-2026-11-20; main remains unchanged.
+
+The repair matched the legacy levelN scene metadata to the fresh AssetRipper export's original scene paths by the 2,521-entry build index. It restored all 2,521 source scene .meta sidecars, remapped 2,520 scene GUID identities and 7,555 serialized GUID references across 5,041 text files, and normalized five EditorBuildSettings GUID fields by validated path/index. The final build-settings and script audit steps both passed: 2,521 scene entries/unique GUIDs; 26,772 m_Script references; 26,733 resolve to project script .meta files; zero known placeholder references; zero unreadable scenes; zero duplicate script GUID diagnostics.
+
+The remaining 39 unresolved script references belong to three GUIDs: DrawCircle (34), COW.SceneHelper (4), and DrawRectangle (1). A focused follow-up workflow (run 44811098386) downloads only the final artifact inside a GitHub runner and inspects these source/export scripts, .meta files, and scene component blocks. Do not mass-rewrite references or add placeholder scripts until the serialized component payloads are checked.
+
+The export log retains 44 invalid Script ID warnings, 13 MonoBehaviour layout errors (SceneGraphics 8, FrontEndClickEffect 4, InGameClickEffect 1), and four decompiler error entries for Spine/Unity/MeshGeneratorBuffers.cs and COW/GamePlay/hrVfLa-.cs. The scene GUID restoration does not repair those layout or decompilation errors.
+
+No Unity Editor compile, Android APK build, APK installation, or device smoke test has yet passed. This is a scene-identity-restored Unity export, not a playable APK. The next gate is to resolve the three remaining script GUID identities and serialized layouts, then compile with Unity 2018.4.11f1 and run an isolated Android smoke build using UNITY_LOCAL_BUILD_TEST.md.
