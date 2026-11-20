@@ -244,3 +244,9 @@ The earlier scene-only report counted 39 references: DrawCircle 34, COW.SceneHel
 GitHub Actions run 44812734117 downloaded the final export, copied all three source-verified C# shells and their `.meta` sidecars into its isolated temporary project, and reported the same 35/4/1 counts after the copy. Because the restoration tool only reports a nonzero post-copy count when that GUID is present in the export's script metadata index, the report confirms all three allow-listed GUIDs resolve. The report artifact is 14667952499. That run itself was marked failed only because its workflow still expected the outdated scene-only DrawCircle count of 34. The expected full-export count was corrected to 35; run 44812774462 is re-running the corrected gate against the same final project artifact.
 
 This is a script-binding compatibility repair only. All three copied scripts are intentionally empty AssetRipper shells; original behavior is not recovered. No Unity Editor compile, Android APK build, APK install, device smoke test, or playable game flow has been established by this change.
+
+## Related static-analysis reports
+
+- [Player Combat and Revive Static Analysis](PLAYER_COMBAT_ANALYSIS.md)
+- [Startup and Match-Network Static Analysis](GAME_STARTUP_NETWORK_ANALYSIS.md)
+- [Ghidra ARMv7 function-entry importer guide](tools/GHIDRA_ARMV7_FUNCTION_IMPORT.md)
