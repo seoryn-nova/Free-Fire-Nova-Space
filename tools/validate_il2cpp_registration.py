@@ -255,6 +255,44 @@ def validate_registration(binary: bytes) -> dict:
         list(generic_method_table[index * 3:index * 3 + 3])
         for index in range(min(8, generic_table_count))
     ]
+
+    generic_inst_count, generic_inst_va = metadata[2], metadata[3]
+    types_count, types_va = metadata[6], metadata[7]
+    field_offsets_count, field_offsets_va = metadata[10], metadata[11]
+    metadata_usages_count, metadata_usages_va = metadata[14], metadata[15]
+    generic_inst_offset = map_va_to_offset(generic_inst_va, generic_inst_count * 4, segments)
+    generic_inst_pointers = read_u32_array(binary, generic_inst_offset, min(generic_inst_count, 16))
+    types_offset = map_va_to_offset(types_va, types_count * 4, segments)
+    type_pointers = read_u32_array(binary, types_offset, min(types_count, 16))
+    field_offsets_offset = map_va_to_offset(field_offsets_va, field_offsets_count * 4, segments)
+    field_offsets_pointers = read_u32_array(binary, field_offsets_offset, min(field_offsets_count, 16))
+    metadata_usages_offset = map_va_to_offset(metadata_usages_va, metadata_usages_count * 4, segments)
+    metadata_usage_pointers = read_u32_array(binary, metadata_usages_offset, min(metadata_usages_count, 16))
+
+    generic_inst_structs = []
+    for pointer in generic_inst_pointers[:8]:
+        try:
+            inst_offset = map_va_to_offset(pointer, 8, segments)
+            generic_inst_structs.append({
+                "pointer": "0x{:08X}".format(pointer),
+                "words": list(read_u32_array(binary, inst_offset, 2)),
+            })
+        except ValueError as exc:
+            generic_inst_structs.append({
+                "pointer": "0x{:08X}".format(pointer),
+                "error": str(exc),
+            })
+
+    def summarize_pointers(values):
+        return {
+            "sample": ["0x{:08X}".format(value) for value in values],
+            "mapped_count": sum(
+                1 for value in values
+                if any(value >= seg.virtual_address and value < seg.virtual_address + seg.memory_size
+                       for seg in segments)
+            ),
+            "count": len(values),
+        }
     method_spec_samples = [
         list(method_specs[index * 3:index * 3 + 3])
         for index in range(min(8, method_specs_count))
@@ -301,6 +339,24 @@ def validate_registration(binary: bytes) -> dict:
         "method_specs_va": "0x{:08X}".format(method_specs_va),
         "method_specs_file_offset": "0x{:08X}".format(method_specs_offset),
         "method_specs_samples_u32": method_spec_samples,
+        "generic_inst_count": generic_inst_count,
+        "generic_inst_va": "0x{:08X}".format(generic_inst_va),
+        "generic_inst_pointer_table": summarize_pointers(generic_inst_pointers),
+        "generic_inst_struct_samples": generic_inst_structs,
+        "types_count": types_count,
+        "types_va": "0x{:08X}".format(types_va),
+        "type_pointer_table": summarize_pointers(type_pointers),
+        "field_offsets_count": field_offsets_count,
+        "field_offsets_va": "0x{:08X}".format(field_offsets_va),
+        "field_offsets_pointer_table": summarize_pointers(field_offsets_pointers),
+        "metadata_usages_count": metadata_usages_count,
+        "metadata_usages_va": "0x{:08X}".format(metadata_usages_va),
+        "metadata_usages_pointer_table": summarize_pointers(metadata_usage_pointers),
+        "code_pointer_table_samples": {
+            "method_pointers": summarize_pointers(read_u32_array(binary, map_va_to_offset(code[1], min(code[0], 16) * 4, segments), min(code[0], 16))),
+            "generic_method_pointers": summarize_pointers(read_u32_array(binary, map_va_to_offset(code[5], min(code[4], 16) * 4, segments), min(code[4], 16))),
+            "invoker_pointers": summarize_pointers(read_u32_array(binary, map_va_to_offset(code[7], min(code[6], 16) * 4, segments), min(code[6], 16))),
+        },
         "generic_method_table_invalid_method_indexes": len(invalid_generic_method_indexes),
         "generic_method_table_invalid_pointer_indexes": len(invalid_generic_pointer_indexes),
         "generic_method_table_invalid_invoker_indexes": len(invalid_invoker_indexes),
