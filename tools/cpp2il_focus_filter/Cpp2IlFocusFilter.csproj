@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>13</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Cpp2IlFocusFilter</AssemblyName>
+    <RootNamespace>FreeFire.Cpp2IlFocusFilter</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
+    <Cpp2ILSource Condition="'$(Cpp2ILSource)' == ''">$(MSBuildThisFileDirectory)..\..\_cpp2il_source</Cpp2ILSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Cpp2ILSource)/Cpp2IL.Core/Cpp2IL.Core.csproj" />
+  </ItemGroup>
+</Project>
