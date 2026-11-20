@@ -85,3 +85,38 @@ Do not start full Unity export until the recovery workflow log contains all of t
 - No `Fatal Exception initializing LibCpp2IL` or out-of-range `GetMethodSpec` exception.
 
 After this gate passes, the next stage is a separate export to a new output directory, followed by the existing scene-script GUID audit and MonoBehaviour/SceneStreaming verification.
+
+ 
+## 6. Successful recovered-pair validation (2026-11-20)
+
+The second workflow completed successfully: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44785305499
+
+The workflow:
+- downloaded recovery artifact 14635650153 successfully;
+- verified both recovered file hashes;
+- prepared the full Android root from the actual APK and OBB;
+- overlaid only the two recovered files into the separate staging root;
+- imported the full game data with the pinned AssetRipper CLI;
+- passed the explicit IL2CPP initialization assertions.
+
+Key log evidence from artifact 14654286753 (`assetripper-recovered-il2cpp-import-log`):
+
+- Android game structure found at the staged root.
+- IL2CPP scripting backend detected.
+- Unity 2018.4.11f1 and metadata version 24.1 identified.
+- Code registration `0x03F76348` and metadata registration `0x03F76380` found.
+- `Initialized Binary in 57ms`.
+- `Processed 86752 OK` while mapping pointers to method definitions.
+- Cpp2IL application model created in approximately 1.36 seconds.
+- Finished reading files and processing loaded assets.
+- No Unknown-backend fallback and no GetMethodSpec exception.
+
+This resolves the initialization blocker. The workflow deliberately did not export files, so it does not yet prove that the generated Unity project compiles or that the game is playable.
+
+## 7. Unity project export now running
+
+A separate workflow has been added and triggered: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44785947853
+
+It repeats the validated input staging, exports to a new directory named `FFNOVA_UNITY_EXPORT`, checks ProjectSettings/Packages/scene output, and runs the scene-script audit. It rejects the export if the known AssetRipper placeholder GUID remains or scenes are unreadable. A downloadable Unity project artifact is uploaded only if these checks pass.
+
+The export uses Script Content Level 2. This restores IL2CPP declarations/serialized types where available, but the method bodies remain stubs; a successful export is not a complete playable game or proof of compile success.
