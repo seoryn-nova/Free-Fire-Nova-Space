@@ -12,6 +12,7 @@ from validate_il2cpp_registration import (
     decode_protected_r8_words,
     decode_protected_small_integer_words,
     decode_protected_class_value_index,
+    decode_protected_generic_parameter_index,
     read_generic_parameter_count,
 )
 
@@ -108,6 +109,30 @@ class RegistrationValidationTests(unittest.TestCase):
     def test_rejects_unprotected_class_value_index(self):
         with self.assertRaisesRegex(ValueError, "already in range"):
             decode_protected_class_value_index(27, 0x1F111F1F)
+
+    def test_decodes_protected_var_generic_parameter_index(self):
+        bits = 0x1F131F1F
+        data, decoded_bits = decode_protected_generic_parameter_index(
+            0x1F1F1F01, bits, 741
+        )
+        self.assertEqual(data, 30)
+        self.assertEqual(decoded_bits, bits)
+
+    def test_rejects_protected_mvar_generic_parameter_index(self):
+        with self.assertRaisesRegex(ValueError, "Expected protected IL2CPP_TYPE_VAR"):
+            decode_protected_generic_parameter_index(
+                0x1F1F1F01, 0x1F1E1F1F, 741
+            )
+
+    def test_rejects_wrong_decoded_var_index(self):
+        with self.assertRaisesRegex(ValueError, "expected 30"):
+            decode_protected_generic_parameter_index(
+                0x1F1F1F02, 0x1F131F1F, 741
+            )
+
+    def test_rejects_already_valid_var_index(self):
+        with self.assertRaisesRegex(ValueError, "already in range"):
+            decode_protected_generic_parameter_index(30, 0x1F131F1F, 741)
 
     def test_reads_v24_generic_parameter_count_from_metadata_header(self):
         metadata = bytearray(112)
