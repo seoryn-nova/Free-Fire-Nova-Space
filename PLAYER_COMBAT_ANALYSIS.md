@@ -531,3 +531,50 @@ This confirms an event-driven reload notification path at the Player layer; the 
 5. Trace reload-event ID `0x150` through its listeners to find the code that changes ammo and the path that replicates the result.
 
 As with earlier sections, these are native static-analysis findings. The extracted DummyDll declarations and raw ARM instructions do not by themselves yield a complete original C# source project.
+
+
+## 19. Additional native traces: skill, fist, armor, and AP branches
+
+This section extends the earlier damage-factor inventory with additional branches visible in the full ARMv7 body of `woZmHkA.AfNenhd` (`0x11FB8A0–0x11FD7C4`). The evidence is the recovered `libil2cpp-decoded.so` disassembly matched to `dump.cs` declarations. It remains static analysis; it does not establish server authority or runtime values.
+
+### Skill damage scale and result classification
+
+- The calculator obtains a skill-related value from the weapon/attack context, then calls `PlayerAttributes.GetSkillDamageScale(...)` at `0xC2FD18` (call site `0x11FBCA8`).
+- The returned float is multiplied into the working integer damage after conversion to floating point; the scaled result is converted back to an integer at `0x11FBCAC–0x11FBCB8`.
+- The subsequent call to `PlayerAttributes.IsSkillDamageLimitedScaleEffecting(...)` at `0xC2FCD0` is checked at `0x11FBD10–0x11FBD20`. When true, the method writes `YCyVjyh.SkillBuff` (value `1`) through the result-classification output pointer.
+- The exact skill identifier and the meaning of the associated weapon-context accessors at `0x15ED278` and `0x15ED334` are still obfuscated. The trace proves a conditional skill-scale multiplier and a matching result label; it does not identify a named character skill.
+
+### Back-attack classification
+
+- The calculator reads an integer from the attack/weapon context through `ytMNhlw.NymkhRD()` at `0x15ED350` (call site `0x11FBD28`) and continues only when the result is at least `1`.
+- It obtains forward vectors from two Player/Entity references, builds position/direction vectors, and passes the geometry to `ytMNhlw.a}(...)` at `0x1606A1C`.
+- When that helper returns true, the method adds the earlier integer value to the working base-damage integer and writes `YCyVjyh.BackAttack` (value `2`) to the output classification at `0x11FBDB0–0x11FBDB8`.
+- The geometry-dependent branch is therefore confirmed. The exact angle/threshold semantics of `a}` and the gameplay meaning of `NymkhRD()` remain unresolved; no universal “rear hit” equation is asserted here.
+
+### Conditional fist-strengthening scale
+
+- A separate branch begins only when the weapon-data ID is positive. It resolves the corresponding weapon record through `BmTOvZI.WUQcMI(uint)` at `0xD36098`.
+- The nested record is accepted only when the integer at offset `+0x58` equals `3` and the value at `+0x5C` equals `0` (`0x11FBE50–0x11FBE60`).
+- With the associated Player/attributes references present, the calculator calls `PlayerAttributes.get_FistStrengthenScale()` at `0xC2EEEC`. Its return value multiplies the current integer damage, which is converted to float and back to integer at `0x11FBEEF–0x11FBF10`.
+- This establishes a conditional use of the declared fist-strengthening attribute. The obfuscated weapon-record fields have not been assigned descriptive names, so the exact equipment/attack subtype gate remains open.
+
+### Four Symbols headshot and bit-armor attributes
+
+- Under the `GameFacade.IsFourSymbolsMode()` predicate, a branch checks the hit category against `TNugLVg.Head` (value `1`) and additional weapon/Player guards. It then reads `PlayerAttributes.get_FSModeHeadShotDamageRate()` at `0xC2EF84` (call site `0x11FBB64`) and adds the returned float to the running factor accumulator `s16` (`0x11FBB68`).
+- This is an additive contribution to the accumulator at this point in the native routine. It should not be rewritten as a standalone percentage multiplier without tracing all later accumulator uses and gates.
+- In the protection path, `PlayerAttributes.GetBiteArmorRate()` at `0xC2EF5C` contributes to the armor-rate accumulator `s24` (`0x11FCF10–0x11FCF18`). When `IsFourSymbolsMode()` is true, `PlayerAttributes.get_FSModeBitArmorRate()` at `0xC2EF64` is added as another conditional contribution (`0x11FD09C–0x11FD0A4`).
+- The combined `s24` value is passed through `Mathf.Clamp01` at `0x2917D30` (`0x11FD0D8–0x11FD0DC`) before it is used in the later damage calculation. The routine also reads `Player.get_PlayerArmorReduceDamageIncrement()` at `0x886E04` and obtains a skill/effect object through `Player.GetSkillByType(string)` / `Xrhch]X.VuBUF()`.
+- The values and field offsets of that returned effect object, plus the complete semantic relationship between the armor increment and the clamped rate, remain unresolved. Keep the observed attributes separate from assumptions about a particular armor item or character skill.
+
+### Reborn final-zone AP reduction path
+
+- The branch is gated by `GameFacade.IsRebornMode()` and a current-match `SafeZone.IsInRebornFinal()` check (`0x11FC960–0x11FCA24`).
+- It reads `Player.get_CurAP()` at `0x815B18`, accesses a float configuration value at the global configuration object offset `+0x5A4`, multiplies the current AP value by that scalar, and converts the result to an integer (`0x11FCA78–0x11FCB08`).
+- The resulting AP-derived amount is subtracted from the running damage value and bounded below by zero through `Mathf.Max` at `0x2917944` (`0x11FCB2C–0x11FCB40`). A guarded follow-up calls `Player.ShowShieldAttackedEffect(...)` at `0x8196E8` (`0x11FCB54–0x11FCB60`).
+- This confirms an AP-dependent reduction/effect path specifically within the Reborn final-zone branch. The configuration scalar's unit and the full role of adjacent fields are not yet identified, so this is not generalized to every game mode.
+
+### Impact on the consolidated model
+
+The damage routine now has additional confirmed conditional components: skill damage scaling with `SkillBuff` classification, geometry-gated `BackAttack` classification/adjustment, the `FistStrengthenScale` branch, Four Symbols headshot and bit-armor attributes, and a Reborn-final AP reduction path. These paths have different gates and accumulator roles. They must remain separate in any later reconstruction; combining them into one always-active formula would misrepresent the observed control flow.
+
+**Remaining work:** resolve the obfuscated `ytMNhlw` accessors and direction helper, identify the weapon-data record represented by offsets `+0x58/+0x5C`, and decode the skill/effect data consumed by the armor branch. Until those are traced, preserve the current native evidence and do not replace these paths with guessed C# source.
