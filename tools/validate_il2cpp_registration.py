@@ -417,8 +417,11 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
         "raw_unmapped_xor_mapped": 0,
         "raw_unmapped_xor_unmapped": 0,
         "raw_mapped_xor_unmapped": 0,
+        "raw_unmapped_xor_index_in_range": 0,
+        "raw_unmapped_xor_index_out_of_range": 0,
     }
     szarray_element_pointer_xor_entries = []
+    szarray_element_index_candidates = []
     szarray_element_pointer_samples = []
     unmapped_type_pointer_count = 0
     for index, type_pointer in enumerate(all_type_pointers):
@@ -499,6 +502,22 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
                 })
             elif not raw_mapped and not xor_mapped:
                 szarray_element_pointer_stats["raw_unmapped_xor_unmapped"] += 1
+                decoded_index = datapoint ^ GENERIC_TABLE_XOR_MASK
+                if decoded_index < len(all_type_pointers):
+                    szarray_element_pointer_stats["raw_unmapped_xor_index_in_range"] += 1
+                    target_pointer = all_type_pointers[decoded_index]
+                    target_offset = map_va_to_offset(target_pointer, 8, segments)
+                    _target_data, target_bits = read_u32_array(binary, target_offset, 2)
+                    szarray_element_index_candidates.append({
+                        "index": index,
+                        "raw_data": "0x{:08X}".format(datapoint),
+                        "decoded_table_index": decoded_index,
+                        "resolved_type_pointer": "0x{:08X}".format(target_pointer),
+                        "resolved_type_file_offset": "0x{:08X}".format(target_offset),
+                        "resolved_type_code": "0x{:02X}".format((target_bits >> 16) & 0xFF),
+                    })
+                else:
+                    szarray_element_pointer_stats["raw_unmapped_xor_index_out_of_range"] += 1
             if len(szarray_element_pointer_samples) < 80:
                 szarray_element_pointer_samples.append({
                     "index": index,
@@ -793,6 +812,7 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
         "generic_parameter_index_samples": generic_parameter_index_samples,
         "szarray_element_pointer_stats": szarray_element_pointer_stats,
         "szarray_element_pointer_xor_entries": szarray_element_pointer_xor_entries,
+        "szarray_element_index_candidates": szarray_element_index_candidates,
         "szarray_element_pointer_samples": szarray_element_pointer_samples,
         "il2cpp_type_enum_counts": {
             "0x{:02X}".format(key): value for key, value in sorted(type_enum_counts.items())
