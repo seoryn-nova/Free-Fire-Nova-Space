@@ -215,18 +215,21 @@ def build_plan(
         if enabled != "1":
             raise ValueError("Original build index {} is disabled.".format(index))
         original_path = row["original_scene_path"].strip()
-        if original_setting_path != original_path:
-            raise ValueError(
-                "Original build-settings path mismatch at index {}: {} != {}."
-                .format(index, original_setting_path, original_path)
-            )
-
         exported_path = row["asset_ripper_scene_path"].strip()
         relative = safe_relative_path(exported_path[len(PROJECT_PREFIX):])
+        source_project_path = relative.as_posix()
+        if original_setting_path != source_project_path:
+            raise ValueError(
+                "Source project build-settings path mismatch at index {}: {} != {}."
+                .format(index, original_setting_path, source_project_path)
+            )
+
         target_scene = export_project / relative
         target_meta = target_scene.with_name(target_scene.name + ".meta")
-        original_relative = safe_relative_path(original_path)
-        source_scene = source_project / original_relative
+        # The repository's source project has the AssetRipper-exported
+        # levelN filenames. original_scene_path in the CSV is the historical
+        # pre-export name; it is not a filesystem path in this project.
+        source_scene = source_project / relative
         source_meta = source_scene.with_name(source_scene.name + ".meta")
 
         if not target_scene.is_file():
