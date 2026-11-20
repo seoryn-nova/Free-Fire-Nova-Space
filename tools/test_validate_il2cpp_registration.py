@@ -227,7 +227,7 @@ class RegistrationValidationTests(unittest.TestCase):
                 next(row[1] for row in parameters if row[0] == member_index),
             )
             struct.pack_into(
-                "<IIii", metadata, parameter_defs_offset + member_index * 12,
+                "<IIi", metadata, parameter_defs_offset + member_index * 12,
                 0, 0, declared_type_index,
             )
         for member_index, _, _ in fields:
@@ -236,7 +236,7 @@ class RegistrationValidationTests(unittest.TestCase):
                 next(row[1] for row in fields if row[0] == member_index),
             )
             struct.pack_into(
-                "<IiiI", metadata, field_defs_offset + member_index * 12,
+                "<IiI", metadata, field_defs_offset + member_index * 12,
                 0, declared_type_index, 0,
             )
         metadata[data_offset:data_offset + len(data)] = data
