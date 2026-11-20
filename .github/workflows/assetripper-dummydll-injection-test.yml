@@ -118,8 +118,9 @@ jobs:
       - name: Export Unity project using Il2CppDumper type declarations
         run: |
           set -euo pipefail
-          APP="$(find AssetRipperCLI/publish -type f -executable ! -name '*.so' | sort | head -n 1)"
-          test -n "$APP"
+          APP="$GITHUB_WORKSPACE/AssetRipperCLI/publish/AssetRipper.GUI.Free"
+          test -x "$APP"
+          file "$APP"
           "$APP" --cli \
             -i "$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID" \
             -o "$GITHUB_WORKSPACE/FFNOVA_UNITY_DUMPDLL_TEST" \
