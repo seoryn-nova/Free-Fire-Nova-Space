@@ -209,14 +209,14 @@ class RegistrationValidationTests(unittest.TestCase):
         field_offset = parameter_offset + len(parameters) * 12
         parameter_defs_offset = field_offset + len(fields) * 12
         parameter_defs_count = max((row[0] for row in parameters), default=-1) + 1
-        field_defs_offset = parameter_defs_offset + parameter_defs_count * 16
+        field_defs_offset = parameter_defs_offset + parameter_defs_count * 12
         field_defs_count = max((row[0] for row in fields), default=-1) + 1
-        data_offset = field_defs_offset + field_defs_count * 16
+        data_offset = field_defs_offset + field_defs_count * 12
         struct.pack_into("<Ii", metadata, 56, parameter_offset, len(parameters) * 12)
         struct.pack_into("<Ii", metadata, 64, field_offset, len(fields) * 12)
         struct.pack_into("<Ii", metadata, 72, data_offset, len(data))
-        struct.pack_into("<Ii", metadata, 88, parameter_defs_offset, parameter_defs_count * 16)
-        struct.pack_into("<Ii", metadata, 96, field_defs_offset, field_defs_count * 16)
+        struct.pack_into("<Ii", metadata, 88, parameter_defs_offset, parameter_defs_count * 12)
+        struct.pack_into("<Ii", metadata, 96, field_defs_offset, field_defs_count * 12)
         for index, row in enumerate(parameters):
             struct.pack_into("<iii", metadata, parameter_offset + index * 12, *row)
         for index, row in enumerate(fields):
@@ -227,8 +227,8 @@ class RegistrationValidationTests(unittest.TestCase):
                 next(row[1] for row in parameters if row[0] == member_index),
             )
             struct.pack_into(
-                "<IIii", metadata, parameter_defs_offset + member_index * 16,
-                0, 0, 0, declared_type_index,
+                "<IIi", metadata, parameter_defs_offset + member_index * 12,
+                0, 0, declared_type_index,
             )
         for member_index, _, _ in fields:
             declared_type_index = field_types.get(
@@ -236,8 +236,8 @@ class RegistrationValidationTests(unittest.TestCase):
                 next(row[1] for row in fields if row[0] == member_index),
             )
             struct.pack_into(
-                "<IiiI", metadata, field_defs_offset + member_index * 16,
-                0, declared_type_index, 0, 0,
+                "<IiI", metadata, field_defs_offset + member_index * 12,
+                0, declared_type_index, 0,
             )
         metadata[data_offset:data_offset + len(data)] = data
         return bytes(metadata), parameter_offset, field_offset
