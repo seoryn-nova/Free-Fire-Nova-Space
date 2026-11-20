@@ -1,0 +1,129 @@
+name: Restore verified missing script shells in export
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - "tools/restore_missing_script_stubs.py"
+      - "tools/test_restore_missing_script_stubs.py"
+      - ".github/workflows/restore-missing-script-stubs.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "tools/restore_missing_script_stubs.py"
+      - "tools/test_restore_missing_script_stubs.py"
+      - ".github/workflows/restore-missing-script-stubs.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out only the tool and tests
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/restore_missing_script_stubs.py
+            tools/test_restore_missing_script_stubs.py
+          sparse-checkout-cone-mode: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile restoration utility
+        run: python -m py_compile tools/restore_missing_script_stubs.py
+      - name: Run restoration tests
+        run: python -m unittest discover -s tools -p "test_restore_missing_script_stubs.py" -v
+
+  verify-final-export:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source script metadata and guarded utility
+        uses: actions/checkout@v4
+        with:
+          ref: analysis/player-combat-2026-11-20
+          path: source
+          sparse-checkout: |
+            FF NOVA SPACE/Assets/Scripts
+            tools/restore_missing_script_stubs.py
+          sparse-checkout-cone-mode: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download finalized recovered Unity export
+        uses: actions/download-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-unity-project-final
+          run-id: 44809966355
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          repository: \${{ github.repository }}
+          path: project-download
+      - name: Restore only the three verified empty script shells in the temporary export
+        run: |
+          set -euo pipefail
+          python source/tools/restore_missing_script_stubs.py \
+            --source-project "source/FF NOVA SPACE" \
+            --export-project "project-download" \
+            --apply \
+            --json > script-shell-restore-report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("script-shell-restore-report.json").read_text(encoding="utf-8"))
+          print(json.dumps(report, indent=2, ensure_ascii=False))
+          expected = {
+              "545ce5f9d7148e8d1b7dbaf6ce8e3e6b": 34,
+              "4e1c2e531ee3bd710cb2a15b4ae8bc8d": 4,
+              "72b9f00c674b23367b6f7b59a204afa0": 1,
+          }
+          if report["script_references_before"] != expected:
+              raise SystemExit(
+                  "The finalized export references differ from the inspected baseline; "
+                  "refusing to accept an unreviewed mapping."
+              )
+          if report["script_references_resolved_after"] != expected:
+              raise SystemExit("Not all allow-listed references resolved after restoration.")
+          if any(item["status"] not in ("copied", "already_present") for item in report["scripts"]):
+              raise SystemExit("Unexpected restore-plan status.")
+          PY
+      - name: Publish restoration summary
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          report_path = Path("script-shell-restore-report.json")
+          if not report_path.is_file():
+              print("## Script-shell restoration")
+              print("No report was produced.")
+              raise SystemExit(0)
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          print("## Verified script-shell restoration")
+          print("")
+          print("| Script | Serialized references | Result |")
+          print("|---|---:|---|")
+          for item in report["scripts"]:
+              print("| {} | {} | {} |".format(
+                  item["script"], item["references"], item["status"]
+              ))
+          print("")
+          print("Only source-verified empty AssetRipper stubs and their matching meta files were copied into the temporary export. Gameplay logic was not recovered.")
+          PY
+      - name: Upload machine-readable restoration report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-script-shell-restore-report
+          path: script-shell-restore-report.json
+          if-no-files-found: warn
+          retention-days: 14
