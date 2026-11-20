@@ -443,6 +443,66 @@ def validate_registration(binary: bytes) -> dict:
         if not raw_mapped[4] and xor_mapped[4]:
             generic_inst_pointer_xor_entries.append(entry)
 
+    array_data_stats = {
+        "count": 0,
+        "raw_mapped_4": 0,
+        "raw_mapped_8": 0,
+        "raw_mapped_16": 0,
+        "xor_mapped_4": 0,
+        "xor_mapped_8": 0,
+        "xor_mapped_16": 0,
+        "raw_unmapped_xor_mapped": 0,
+        "raw_unmapped_xor_unmapped": 0,
+        "raw_mapped_xor_mapped": 0,
+        "raw_mapped_xor_unmapped": 0,
+    }
+    array_pointer_entries = []
+    array_unmapped_samples = []
+    for index, type_pointer in enumerate(all_type_pointers):
+        type_offset = map_va_to_offset(type_pointer, 8, segments)
+        datapoint, bits = read_u32_array(binary, type_offset, 2)
+        if ((bits >> 16) & 0xFF) != 0x14:
+            continue
+        array_data_stats["count"] += 1
+        raw_mapped = {}
+        xor_mapped = {}
+        for size in (4, 8, 16):
+            try:
+                map_va_to_offset(datapoint, size, segments)
+                raw_mapped[size] = True
+                array_data_stats["raw_mapped_{}".format(size)] += 1
+            except ValueError:
+                raw_mapped[size] = False
+            try:
+                map_va_to_offset(datapoint ^ GENERIC_TABLE_XOR_MASK, size, segments)
+                xor_mapped[size] = True
+                array_data_stats["xor_mapped_{}".format(size)] += 1
+            except ValueError:
+                xor_mapped[size] = False
+
+        if raw_mapped[4] and xor_mapped[4]:
+            array_data_stats["raw_mapped_xor_mapped"] += 1
+        elif raw_mapped[4]:
+            array_data_stats["raw_mapped_xor_unmapped"] += 1
+        elif xor_mapped[4]:
+            array_data_stats["raw_unmapped_xor_mapped"] += 1
+        else:
+            array_data_stats["raw_unmapped_xor_unmapped"] += 1
+
+        entry = {
+            "index": index,
+            "type_pointer": "0x{:08X}".format(type_pointer),
+            "type_file_offset": "0x{:08X}".format(type_offset),
+            "data": "0x{:08X}".format(datapoint),
+            "bits": "0x{:08X}".format(bits),
+            "xor_data": "0x{:08X}".format(datapoint ^ GENERIC_TABLE_XOR_MASK),
+        }
+        if not raw_mapped[4]:
+            if len(array_unmapped_samples) < 80:
+                array_unmapped_samples.append(entry)
+            if xor_mapped[4]:
+                array_pointer_entries.append(entry)
+
     field_offsets_offset = map_va_to_offset(field_offsets_va, field_offsets_count * 4, segments)
     field_offsets_pointers = read_u32_array(binary, field_offsets_offset, min(field_offsets_count, 16))
     metadata_usages_offset = map_va_to_offset(metadata_usages_va, metadata_usages_count * 4, segments)
@@ -555,6 +615,9 @@ def validate_registration(binary: bytes) -> dict:
         "generic_inst_data_stats": generic_inst_data_stats,
         "generic_inst_data_unmapped_samples": generic_inst_data_samples,
         "generic_inst_pointer_xor_entries": generic_inst_pointer_xor_entries,
+        "array_data_stats": array_data_stats,
+        "array_unmapped_samples": array_unmapped_samples,
+        "array_pointer_xor_entries": array_pointer_entries,
         "field_offsets_count": field_offsets_count,
         "field_offsets_va": "0x{:08X}".format(field_offsets_va),
         "field_offsets_pointer_table": summarize_pointers(field_offsets_pointers),
