@@ -6,6 +6,7 @@ from validate_il2cpp_registration import (
     map_va_to_offset,
     parse_elf32_segments,
     validate_registration,
+    decode_alternating_page_xor,
 )
 
 
@@ -31,6 +32,21 @@ class RegistrationValidationTests(unittest.TestCase):
         segments = parse_elf32_segments(bytes(data))
         self.assertEqual(len(segments), 1)
         self.assertTrue(segments[0].executable)
+
+
+    def test_decodes_only_alternating_4k_pages(self):
+        data = bytearray(0x3000)
+        offset = 0xFF8
+        original = [2323, 2002, 27, 5984]
+        # First two words are in relative page 0 (XORed); next two in page 1 (plain).
+        import struct
+        struct.pack_into("<4I", data, offset,
+                         original[0] ^ 0x1F1F1F1F,
+                         original[1] ^ 0x1F1F1F1F,
+                         original[2],
+                         original[3])
+        decoded = decode_alternating_page_xor(bytes(data), offset, 4)
+        self.assertEqual(list(decoded), original)
 
     def test_rejects_non_arm_or_non_elf(self):
         with self.assertRaisesRegex(ValueError, "not a complete ELF"):

@@ -53,6 +53,7 @@ jobs:
             --binary "com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so" \
             --metadata "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat" \
             --output "$RUNNER_TEMP/registration-validation.json" \
+            --decode-page-xor-to "$RUNNER_TEMP/libil2cpp-decoded.so" \
             | tee "$RUNNER_TEMP/registration-validation.log"
 
       - name: Download Il2CppDumper v6.7.46
@@ -68,7 +69,7 @@ jobs:
         run: |
           python tools/run_il2cppdumper.py \
             --app-dir "$RUNNER_TEMP/Il2CppDumper" \
-            --binary "com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so" \
+            --binary "$RUNNER_TEMP/libil2cpp-decoded.so" \
             --metadata "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat" \
             --output-dir "$RUNNER_TEMP/Il2CppDumper-output" \
             --manifest "$RUNNER_TEMP/il2cppdumper-manifest.json" \
