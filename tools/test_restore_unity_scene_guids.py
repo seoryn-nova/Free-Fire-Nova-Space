@@ -54,7 +54,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
             })
 
         settings = ["EditorBuildSettings:", "  m_Scenes:"]
-        for original_path, guid in zip(self.original_paths, self.source_guids):
+        for name, guid in zip(self.names, self.source_guids):
             settings.extend([
                 "  - enabled: 1",
                 "    path: Assets/Scenes/{}".format(name),
