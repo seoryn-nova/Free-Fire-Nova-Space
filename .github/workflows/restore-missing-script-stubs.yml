@@ -95,6 +95,16 @@ jobs:
           if any(item["status"] not in ("copied", "already_present") for item in report["scripts"]):
               raise SystemExit("Unexpected restore-plan status.")
           PY
+      - name: Upload final Unity export with verified script identities
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-unity-project-final-with-script-stubs
+          path: project-download/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
       - name: Publish restoration summary
         if: always()
         run: |
