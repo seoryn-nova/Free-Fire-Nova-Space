@@ -16,6 +16,8 @@ from validate_il2cpp_registration import (
     read_generic_parameter_count,
     classify_type_definition_parent_index,
     classify_byval_type_reference,
+    classify_typedef_type_record,
+    build_type_definition_semantic_map,
     classify_szarray_element_pointer,
     resolve_szarray_index_candidate,
     decode_protected_szarray_element_pointer,
@@ -292,6 +294,34 @@ class RegistrationValidationTests(unittest.TestCase):
         )
         self.assertEqual(summary["samples"][0]["declared_type_code"], "0x0E")
         self.assertEqual(summary["samples"][0]["type_code"], "0x08")
+
+    def test_classifies_protected_typedef_type_record(self):
+        decoded_bits = 0x00120000
+        raw_bits = decoded_bits ^ 0x1F1F1F1F
+        result = classify_typedef_type_record(
+            42, 42 ^ 0x1F1F1F1F, raw_bits
+        )
+        self.assertEqual(result["mode"], "protected")
+        self.assertEqual(result["semantic_type_code"], 0x12)
+        self.assertEqual(result["decoded_data_word"], 42)
+
+    def test_classifies_direct_typedef_type_record(self):
+        result = classify_typedef_type_record(42, 42, 0x00120000)
+        self.assertEqual(result["mode"], "direct")
+        self.assertEqual(result["semantic_type_code"], 0x12)
+
+    def test_builds_semantic_map_from_direct_and_protected_anchors(self):
+        decoded_bits = 0x00120000
+        raw_bits = decoded_bits ^ 0x1F1F1F1F
+        result = build_type_definition_semantic_map([
+            (0, 4, 0, 0x001C0000),
+            (1, 5, 1 ^ 0x1F1F1F1F, raw_bits),
+        ])
+        self.assertEqual(result["semantic_codes"], {0: 0x1C, 1: 0x12})
+        self.assertEqual(result["mode_counts"], {
+            "direct": 1, "protected": 1, "unmatched": 0
+        })
+        self.assertEqual(result["protected_byval_type_indexes"], {5})
 
     def test_classifies_valid_byval_type_reference(self):
         result = classify_byval_type_reference(
