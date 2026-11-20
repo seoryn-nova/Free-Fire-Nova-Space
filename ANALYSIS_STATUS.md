@@ -93,3 +93,8 @@ The current Ghidra importer creates labels only. It does not create functions, r
 - ILSpy C# artifact: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44750197789/artifacts/14635360672
 
 The ILSpy artifact contains a C# project generated from the Il2CppDumper DummyDll reference assemblies. It is useful for inspecting type and member declarations, not for recovering original native method bodies.
+
+
+## Player combat and revive analysis
+
+Initial static-analysis findings for the recovered Player combat, health, revive, and total-damage replication paths are documented in [PLAYER_COMBAT_ANALYSIS.md](PLAYER_COMBAT_ANALYSIS.md). The report records observed call sites and address-level behavior, and separates confirmed facts from unresolved helper semantics. No game logic or binary was modified.
