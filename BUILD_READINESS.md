@@ -192,3 +192,8 @@ A narrow Cpp2IL/Il2CppDumper assembly override experiment is running to test the
 ## 11. Export root layout correction
 
 AssetRipper's `CoreConfiguration.ProjectRootPath` is defined as `ExportRootPath/ExportedProject`. The first attempt to validate the second export incorrectly treated the outer CLI output directory as the Unity project root, so the audit reported missing `Assets/`, `Packages/`, and `ProjectSettings/` despite a 4.7 GB export. The workflow has been corrected to inspect, restore scene settings, audit, and package the nested `FFNOVA_UNITY_EXPORT/ExportedProject/` directory. The original scene-order repair had not applied in that earlier run because it also looked at the outer directory. A new export/validation run is active: 44788758405.
+
+
+## 12. Il2CppDumper DummyDll substitution is not an improvement
+
+A controlled AssetRipper build with the two Il2CppDumper game assemblies injected after Cpp2IL initialization completed its build and full export. It produced exactly the same diagnostic counts as the unmodified Level2 pipeline: 44 invalid Script IDs, 13 MonoBehaviour layout mismatches, and 44 structure warnings; no C# decompilation errors appeared in that run. Keep the standard AssetRipper export as the baseline and do not spend further time on this two-assembly substitution unless new evidence appears.
