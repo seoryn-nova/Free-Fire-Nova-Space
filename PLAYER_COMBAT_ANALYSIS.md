@@ -448,3 +448,86 @@ This confirms an explicit message-based outbound UDP path. It is structurally se
 - **Not established:** that the server is the only writer, or that the client can authoritatively set health. These require a specific bridge from health writes to outbound messages and/or server-side code, neither of which has been proven in the inspected client paths.
 
 The current evidence therefore supports an asymmetric receive path for replicated entity data and a separate general outbound message API, but not a definitive authority model for health/death state.
+
+
+## 17. Movement and weapon-control entry points
+
+The decoded native ELF was disassembled directly with its ARM/ELF32 section addresses and matched against method RVAs in the recovered `dump.cs`. The following are additional confirmed call-site observations.
+
+### Player.UpdateKinematics(float, float)
+
+- **Address:** `0x832E84–0x83380B`
+- It is a central movement update dispatcher, not a single movement calculation.
+- It first checks a byte flag at `Player+0xEC`; the disabled path exits early.
+- If the optional object at `Player+0x548` exists, it calls a delegate of signature `bool Invoke(float,float)` before continuing; a true result exits this update path.
+- It calls `IsInVehicle()` (`0x81D2F4`). For an in-vehicle path it checks `IsLocalPlayer()` and `get_IsDriver()`; the driver path invokes a virtual method through a movement/vehicle component at `Player+0x2CC`.
+- In the non-vehicle path it checks the dead state and movement-controller object at `Player+0x66C`. The controller state getter at `0xC25A58` feeds a bounded switch for state values 0 through 12.
+- That state switch dispatches to distinct private update routines at `0x8351C0`, `0x835AFC`, `0x836B68`, `0x836E1C`, `0x838310`, `0x838C10`, `0x839120`, `0x83AB4C`, `0x83B108`, `0x83BCC4`, and `0x83C53C`, with additional branches for other states.
+- The same routine checks `IsOnChair()`, `IsInCatapult()`, and other movement conditions, updates rotation through `Transform.set_AbsoluteRotation(Quaternion)`, and includes parachute-related simulation/update calls.
+
+**Interpretation:** locomotion is organized as a state dispatcher with separate handlers for movement modes and special contexts (vehicle/driver, death, chair, catapult, parachute). The numeric state-to-name mapping is not available from the obfuscated declarations; the report deliberately preserves numeric IDs and helper RVAs instead of guessing labels.
+
+### Grounded and moving predicates
+
+- `Player.IsGrounded()` at `0x83227C` loads the component pointer at `Player+0xE8` and invokes a virtual method through that component. It is therefore a component-backed predicate, not a simple comparison of a Player field.
+- `Player.IsMoving()` at `0x83C5D4` reads the movement-controller reference at `Player+0x66C`, queries the controller state through `0xC25A58`, and only enters its positive-result path for state value `6`. It then queries a vector/float-derived value and tests it using `Mathf/utility IsZero(float, 1E-05)`; a zero result is inverted before return.
+- This establishes a specific state-and-nonzero-motion predicate. It does not identify state 6 as a named gameplay mode without a resolved enum definition.
+
+### Player.UpdateAiming(float, float, bool)
+
+- **Address:** `0x843E90–0x845533`
+- The method queries the real item and weapon currently in hand, checks `IsAutoFireMode()`, and applies a vehicle-passenger firing restriction through `IsPassengerInVehicleCanFire()`.
+- It uses a camera-controller path (`CurrentCameraControllerManager`, controller type, and game camera), the aim-start-position getter, a geometric/physics targeting helper, and `IsTargetFriend()`.
+- It emits event data through the current game event dispatcher.
+- **Interpretation:** aiming is a separate pipeline that combines weapon state, control mode, vehicle restrictions, camera/aim origin, and target filtering. The presence of an auto-fire check does not mean the game always auto-fires; it is one input to the aiming update.
+
+### StartFiring(ytMNhlw weapon)
+
+- **Address:** `0x84B01C–0x84B253`
+- It checks `GameFacade.IsOnlineGame()` and `Player.IsLocalPlayer()`; the observed event-building path returns early when the online-game predicate is true or the player is not local.
+- On the guarded path, it reads position/transform-related data from the weapon argument, prepares event payload data, and dispatches game event ID `66` (`0x42`) through `EventDispatcher.DispatchEvent`.
+- This is documented as the observed local event path only; it does not establish how online firing input is transported or validated.
+
+### StopFire(ytMNhlw weapon)
+
+- **Address:** `0x84B258–0x84B477`
+- It first invokes a virtual weapon capability/state check.
+- On the local-player path it checks whether the weapon is combined, obtains the combined weapon object, and queries the associated animation state.
+- If the relevant stop-fire animation is active, it invokes `PlayStopFire()` on the weapon object.
+- **Interpretation:** this method includes weapon/animation cleanup and combined-weapon handling; it is not itself evidence of a network-authoritative firing decision.
+
+### SwapWeapon
+
+Two overloads were examined:
+
+- `SwapWeapon(int, bool)`: `0x84D31C–0x84D637`.
+- `SwapWeapon(ByGSUuj, bool)`: `0x84D76C–0x84DB7F`.
+
+The integer-slot overload checks:
+- `IsLocalPlayer()`.
+- `get_InSwapWeaponCD()` (swap cooldown).
+- `get_InFallingState()`.
+- `IsCatapultFalling()`.
+- Current weapon/hand item and item-manager lookups.
+- Observer state and follow-camera state; a guarded path calls `SetZoomDestDefault(0)`.
+
+The method then resolves the selected item/weapon through the recovered weapon/item APIs. The overload taking `ByGSUuj` performs additional weapon-slot/item resolution and reaches the same family of weapon-manager routines. The obfuscated enum's numeric values are not assigned guessed names.
+
+### ReloadWeapon()
+
+- **Address:** `0x84DB80–0x84DC77`
+- Clears a byte state at `Player+0x268`.
+- Obtains the active weapon through `GetActiveWeapon()` (`0x815E30`) and exits if no active weapon exists.
+- Prepares an event payload and dispatches game event ID `336` (`0x150`) through the current event dispatcher.
+
+This confirms an event-driven reload notification path at the Player layer; the complete ammo mutation and authoritative inventory update are separate paths that still need to be traced.
+
+## 18. Immediate follow-up from movement and weapons
+
+1. Resolve the controller-state enum used by `0xC25A58` and name the state IDs 0–12 from the enum/type metadata or switch handlers.
+2. Trace the state handlers `0x8351C0` through `0x83C53C` to distinguish locomotion, climbing, fall, swimming, parachute, vehicle and other special states without relying on guessed names.
+3. Identify weapon/slot enum `ByGSUuj` and trace the item-manager functions used by both `SwapWeapon` overloads.
+4. Trace how online firing messages are constructed and dispatched, since the observed `StartFiring` event path is gated away from online games.
+5. Trace reload-event ID `0x150` through its listeners to find the code that changes ammo and the path that replicates the result.
+
+As with earlier sections, these are native static-analysis findings. The extracted DummyDll declarations and raw ARM instructions do not by themselves yield a complete original C# source project.
