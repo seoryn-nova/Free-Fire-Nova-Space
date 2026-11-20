@@ -187,3 +187,58 @@ A later branch calls `PlayerAttributes.GetDamageReductionRate()` at `0xC2F10C`. 
 The disassembly confirms a **conditional composition of multiple factors**, including hit category, weapon/player data, limb scale, headshot reduction, front-facing reduction, Free Symbols Mode weapon-type rate, and another damage-reduction path. The final behavior depends on branch conditions and configuration/player state.
 
 It would be inaccurate to publish one universal closed-form damage equation at this stage. The next required traces are the data lookup at `0x138A9F4`, the reduction helper at `0x2917944`, and the data/virtual path used by `K[B~PGL`.
+
+
+## 9. Attribute scale maps: confirmed data structure and aggregation
+
+The previously identified `GetScaleMapByScaleType` path can now be described more precisely from both the recovered declarations and the ARM bodies.
+
+### PlayerAttributes storage
+
+- `PlayerAttributes` contains a field at offset `+0x9C` declared as `Dictionary<int, dlaSAEu>`.
+- The enum used as the key is `PlayerAttributes.FLU{PD|`:
+  - `Damage = 1`
+  - `DamageReduce = 3`
+  - Other values include `None=0`, `JumpHeight=2`, and `CrouchSpeed=4`.
+- `GetScaleMapByScaleType(enum)` at `0xC2ECE4` looks up the selected key in that dictionary. If no map exists, it creates a `dlaSAEu` instance and inserts it under that key, then returns the map.
+
+### dlaSAEu map representation
+
+Recovered fields:
+- `+0x08`: `Dictionary<string,float>` — individual named scale entries.
+- `+0x0C`: aggregate float multiplier.
+
+Observed native behavior:
+- The initializer at `0x1ED6504` creates the string-to-float dictionary and sets the aggregate multiplier to `1.0f`.
+- The internal recomputation routine at `0x1ED660C` resets the aggregate to `1.0f`, enumerates the stored entries, and multiplies their float values together, writing the product back at `+0x0C`.
+- `of|BXWb(string)` performs a keyed lookup; it returns the stored factor when found and `1.0f` when missing.
+- `teC{tqE(string,float)` first applies `max(0,value)`, stores/replaces the keyed factor, and recomputes the aggregate.
+- `^JOSNN(string)` removes a keyed factor and recomputes the aggregate.
+- `JNFgJi(false)` returns the aggregate multiplier stored at `+0x0C`; when its bool argument is true it returns `-1.0f`. The damage calculator's two calls pass false.
+
+### How AfNenhd consumes the maps
+
+Two distinct reads are visible in the damage calculator:
+- At `0x11FC008`, it requests map type `1` (`Damage`) from one PlayerAttributes instance and multiplies the returned aggregate into the working damage.
+- At `0x11FC130`, it requests map type `3` (`DamageReduce`) from a PlayerAttributes instance obtained from the Player argument in register `r3`, then multiplies that aggregate into the working damage.
+
+These calls are conditional on earlier match/object checks. The call sites establish that both classes of modifiers can contribute multiplicatively; they do not, by themselves, prove that every possible modifier is active on every hit or justify assigning all parameters an attacker/defender role without tracing the full caller state.
+
+### Separate in-vehicle reduction field
+
+The direct getter at `0xC2F10C`, `GetDamageReductionRate()`, is a simple load from field offset `+0x60`. This is the same field accessed by `get_InVehicleDamageReductionRate()`. In `AfNenhd` it is read under an additional guarded Player/Attributes path, transformed into `max(0,1-rate)`, and multiplied into the accumulated factor. Keep this separate from the `DamageReduce` scale-map aggregate at enum value `3`: they are two distinct mechanisms.
+
+## 10. Consolidated current understanding
+
+The observed damage pipeline is a sequence of **conditional multipliers**, not one fixed formula. Confirmed factor sources now include:
+
+1. `Damage` scale map aggregate (map key 1), formed by multiplying named string-keyed modifiers.
+2. `DamageReduce` scale map aggregate (map key 3), also formed multiplicatively.
+3. Per-hit category/weapon factor from `FQJXP`.
+4. Conditional Player/weapon factor from `K[B~PGL`.
+5. Limb damage increase and headshot damage decrease attributes.
+6. Front-facing damage reduction, gated by an angle threshold.
+7. FS-mode weapon-type factor from the `Dictionary<uint,float>` lookup, applied as `1 + rate` when a key is present.
+8. The guarded in-vehicle reduction factor `max(0,1-InVehicleDamageReductionRate)`.
+
+This is a list of confirmed components, not an assertion that all eight apply simultaneously. The exact order, gating conditions, and role mapping still need a complete branch-by-branch reconstruction of `AfNenhd`.
