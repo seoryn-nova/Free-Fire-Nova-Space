@@ -16,8 +16,8 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         self.export = root / "export-project"
         self.source_assets = self.source / "Assets"
         self.export_assets = self.export / "Assets"
-        (self.source_assets / "Scripts").mkdir(parents=True)
-        (self.export_assets / "Scenes").mkdir(parents=True)
+        (self.source / "Scripts").mkdir(parents=True)
+        (self.export / "Scenes").mkdir(parents=True)
 
         for guid, (relative_script, _) in ALLOWLIST.items():
             source_script = self.source / relative_script
@@ -52,7 +52,7 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         self.helper_guid = "4e1c2e531ee3bd710cb2a15b4ae8bc8d"
         self.rectangle_guid = "72b9f00c674b23367b6f7b59a204afa0"
 
-        (self.export_assets / "Scenes" / "level1.unity").write_text(
+        (self.export / "Scenes" / "level1.unity").write_text(
             "%%YAML 1.1\n"
             "--- !u!114 &100\n"
             "MonoBehaviour:\n"
@@ -63,7 +63,7 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
             % (self.circle_guid, self.helper_guid),
             encoding="utf-8",
         )
-        (self.export_assets / "Scenes" / "level2.prefab").write_text(
+        (self.export / "Scenes" / "level2.prefab").write_text(
             "MonoBehaviour:\n"
             "  m_Script: {fileID: 11500000, guid: %s, type: 3}\n"
             % self.rectangle_guid,
@@ -105,7 +105,7 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         )
         for guid in ALLOWLIST:
             relative = self.relative_script(guid)
-            source_script = self.source_assets / relative
+            source_script = self.source / relative
             target_script = self.export / relative
             target_meta = Path(str(target_script) + ".meta")
             self.assertEqual(target_script.read_bytes(), source_script.read_bytes())
