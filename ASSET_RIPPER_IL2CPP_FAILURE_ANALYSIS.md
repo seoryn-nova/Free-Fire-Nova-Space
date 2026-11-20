@@ -123,3 +123,47 @@ The export uses Script Content Level 2. This restores IL2CPP declarations/serial
 
 
 The successful full-input import log also lists **2,521 unique level files**, covering every name from `level0` through `level2520` with no missing numeric index. There are six repeated level-name detections in the log (`level4`, `level5`, `level22`, `level34`, `level36`, and `level1692`); these are retained as duplicate detections for later scene/build-settings reconciliation rather than assumed to be unique scene payloads. The export workflow performs the authoritative scene count and GUID audit.
+
+
+## 8. First Unity export: exact MonoBehaviour restoration failures
+
+Workflow: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44785947853  
+The export itself completed all 43,791 export items and \`Finished post-export\`; the quality gate correctly rejected the project and skipped the validated-project upload.
+
+A count of the complete AssetRipper export log gives:
+
+| Diagnostic | Count |
+|---|---:|
+| \`Script ID is invalid\` | **44** |
+| \`Could not read MonoBehaviour structure\` | **44** |
+| \`Unable to read MonoBehaviour Structure\` | **13** |
+| \`Error decompiling for\` | **4** |
+
+The invalid script IDs are concentrated in four class names:
+- \`DrawCircle\`: 37 occurrences
+- \`COW.SceneHelper\`: 4 occurrences
+- \`DrawRectangle\`: 2 occurrences
+- \`NGUIDebugLabel\`: 1 occurrence
+
+The 13 serialized-layout errors are:
+- \`COW.Graphics.SceneGraphics\`: 8 (6 EndOfStreamException, 2 OverflowException)
+- \`COW.FrontEndClickEffect\`: 4 (ArgumentOutOfRangeException)
+- \`COW.InGameClickEffect\`: 1 (ArgumentOutOfRangeException)
+
+Two C# decompilation source files also fail with \`BadImageFormatException: Invalid type size\`:
+- \`Spine/Unity/MeshGeneratorBuffers.cs\`
+- \`COW/GamePlay/hrVfLa-.cs\`
+
+### Meaning
+
+AssetRipper source confirms that \`Script ID is invalid\` means its assembly manager cannot find a matching non-abstract type for the exact assembly/namespace/class identity stored in MonoScript. This is not fixed by changing scene GUIDs. The layout errors are separate: AssetRipper found a type, but the calculated serializable field layout did not match the bytes stored in that MonoBehaviour.
+
+### Next controlled experiment
+
+The recovery artifact contains Il2CppDumper DummyDlls, including \`Assembly-CSharp.dll\` and \`Assembly-CSharp-firstpass.dll\`. A narrow patch experiment now replaces only those two Cpp2IL-generated game assemblies after Cpp2IL initialization, while retaining the Cpp2IL-generated Unity/system assemblies. This tests whether Il2CppDumper's recovered class identities and field declarations match the MonoScript records more accurately.
+
+- Patcher: \`tools/patch_assetripper_il2cpp_dummydll_overrides.py\`
+- Unit tests: \`tools/test_patch_assetripper_il2cpp_dummydll_overrides.py\`
+- Workflow: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44787891735
+
+The experiment will compare its counts against the baseline above. It does not edit the game input files or the existing Unity project.
