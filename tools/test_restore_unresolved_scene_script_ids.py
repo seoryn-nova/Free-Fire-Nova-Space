@@ -7,6 +7,7 @@ from restore_unresolved_scene_script_ids import (
     apply_plan,
     build_plan,
     meta_guid,
+    validate_fieldless_stub,
 )
 
 
@@ -81,6 +82,20 @@ class RestoreUnresolvedSceneScriptIdsTests(unittest.TestCase):
         with self.assertRaisesRegex(FileExistsError, "refusing overwrite"):
             build_plan(self.source, self.export)
 
+
+    def test_rejects_a_script_that_contains_fields_or_methods(self):
+        with self.assertRaisesRegex(ValueError, "not a fieldless identity stub"):
+            validate_fieldless_stub(
+                "using UnityEngine; public class DrawCircle : MonoBehaviour { public int radius; }",
+                "DrawCircle",
+            )
+
+    def test_accepts_only_empty_mono_behaviour_shell(self):
+        validate_fieldless_stub(
+            "using UnityEngine; namespace COW { public class SceneHelper : MonoBehaviour { /* Dummy class. */ } }",
+            "SceneHelper",
+        )
+
     def test_rejects_source_meta_guid_mismatch(self):
         spec = SCRIPT_SPECS[0]
         source_meta = self.source / spec["source_path"]
@@ -91,7 +106,7 @@ class RestoreUnresolvedSceneScriptIdsTests(unittest.TestCase):
 
     def test_rejects_existing_export_guid_collision(self):
         spec = SCRIPT_SPECS[0]
-        other_meta = self.export / "Assets/Scripts/Assembly-CSharp/Other.cs.meta"
+        other_meta = self.export / "Assets/Scripts/Assembly-CSharp/Other.prefab.meta"
         other_meta.write_text("fileFormatVersion: 2\nguid: {}\n".format(spec["guid"]), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "already assigned"):
             build_plan(self.source, self.export)
