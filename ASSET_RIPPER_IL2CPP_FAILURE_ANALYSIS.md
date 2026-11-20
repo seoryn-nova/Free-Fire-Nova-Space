@@ -167,3 +167,8 @@ The recovery artifact contains Il2CppDumper DummyDlls, including \`Assembly-CSha
 - Workflow: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44787891735
 
 The experiment will compare its counts against the baseline above. It does not edit the game input files or the existing Unity project.
+
+
+## 9. ExportedProject root correction
+
+AssetRipper source defines `CoreConfiguration.ProjectRootPath = Path.Join(ExportRootPath, "ExportedProject")`. The second workflow's first audit inspected the outer output directory, causing false missing-Assets/ProjectSettings results and preventing the 2,521-scene map repair. The workflow has been corrected to inspect the actual nested Unity project directory and a new run 44788758405 is performing the corrected export validation. The earlier 44 invalid Script ID and 13 layout mismatch counts remain valid findings from the first export log; corrected second-run counts are still pending.
