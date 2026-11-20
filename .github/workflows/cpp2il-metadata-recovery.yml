@@ -114,7 +114,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          timeout --signal=TERM --kill-after=30s 25m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-RECOVERY" --output-as isil --output-as dll_il_recovery --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-isil.log"
+          timeout --signal=TERM --kill-after=30s 50m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-RECOVERY" --output-as isil --output-as dll_il_recovery --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-recovery.log"
           status=${PIPESTATUS[0]}
           echo "$status" > "$RUNNER_TEMP/cpp2il-exit-code.txt"
           echo "Cpp2IL process exit code: $status"
@@ -137,7 +137,10 @@ jobs:
           managed_assemblies = [p for p in files if p.suffix.lower() == ".dll"]
           assembly_csharp_dlls = [p for p in managed_assemblies if p.name.lower() == "assembly-csharp.dll"]
           assembly_csharp_dll = assembly_csharp_dlls[0] if len(assembly_csharp_dlls) == 1 else None
-          assembly_csharp_dll_mz = bool(assembly_csharp_dll and assembly_csharp_dll.read_bytes()[:2] == b"MZ")
+          assembly_csharp_dll_mz = False
+          if assembly_csharp_dll:
+              with assembly_csharp_dll.open("rb") as handle:
+                  assembly_csharp_dll_mz = handle.read(2) == b"MZ"
           methods = 0
           isil_sections = 0
           recovered_isil_methods = 0
@@ -367,7 +370,7 @@ jobs:
         if: always()
         run: |
           mkdir -p il2cpp_artifact
-          for file in registration-validation.json registration-validation.log il2cppdumper-manifest.json il2cppdumper.log cpp2il-output-formats.txt cpp2il-isil.log cpp2il-exit-code.txt; do
+          for file in registration-validation.json registration-validation.log il2cppdumper-manifest.json il2cppdumper.log cpp2il-output-formats.txt cpp2il-recovery.log cpp2il-exit-code.txt; do
             if [ -f "$RUNNER_TEMP/$file" ]; then
               cp "$RUNNER_TEMP/$file" il2cpp_artifact/
             fi
