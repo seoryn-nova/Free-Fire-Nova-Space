@@ -10,6 +10,16 @@ on:
       - ".github/workflows/cpp2il-metadata-recovery.yml"
       - "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat"
       - "com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/validate_il2cpp_registration.py"
+      - "tools/test_validate_il2cpp_registration.py"
+      - "tools/run_il2cppdumper.py"
+      - ".github/workflows/cpp2il-metadata-recovery.yml"
+      - "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat"
+      - "com.dts.freefireth/assets/bin/Data/globalgamemanagers"
+      - "com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so"
   workflow_dispatch:
 
 permissions:
@@ -18,7 +28,7 @@ permissions:
 jobs:
   recover:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out only the required IL2CPP inputs
         uses: actions/checkout@v4
@@ -28,6 +38,7 @@ jobs:
             tools/test_validate_il2cpp_registration.py
             tools/run_il2cppdumper.py
             com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+            com.dts.freefireth/assets/bin/Data/globalgamemanagers
             com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
           sparse-checkout-cone-mode: false
 
@@ -57,6 +68,105 @@ jobs:
             --decode-page-xor-to "$RUNNER_TEMP/libil2cpp-decoded.so" \
             --sanitize-string-defaults-to "$RUNNER_TEMP/global-metadata-sanitized.dat" \
             | tee "$RUNNER_TEMP/registration-validation.log"
+
+      - name: Download and inspect Cpp2IL v2022.1.0-pre-release.21
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 "https://github.com/SamboyCoding/Cpp2IL/releases/download/2022.1.0-pre-release.21/Cpp2IL-2022.1.0-pre-release.21-Linux" --output "$RUNNER_TEMP/Cpp2IL"
+          chmod +x "$RUNNER_TEMP/Cpp2IL"
+          "$RUNNER_TEMP/Cpp2IL" --list-output-formats | tee "$RUNNER_TEMP/cpp2il-output-formats.txt"
+          grep -Eq "ID: isil[[:space:]]" "$RUNNER_TEMP/cpp2il-output-formats.txt"
+
+      - name: Build a patched analysis APK for Cpp2IL
+        run: |
+          python - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+
+          root = Path.cwd()
+          temp = Path(os.environ["RUNNER_TEMP"])
+          inputs = [
+              (temp / "libil2cpp-decoded.so", "lib/armeabi-v7a/libil2cpp.so"),
+              (temp / "global-metadata-sanitized.dat", "assets/bin/Data/Managed/Metadata/global-metadata.dat"),
+              (root / "com.dts.freefireth/assets/bin/Data/globalgamemanagers", "assets/bin/Data/globalgamemanagers"),
+          ]
+          for source, _ in inputs:
+              if not source.is_file() or source.stat().st_size == 0:
+                  raise SystemExit(f"Missing or empty Cpp2IL input: {source}")
+
+          apk = temp / "ff1622-analysis.apk"
+          with zipfile.ZipFile(apk, "w", compression=zipfile.ZIP_STORED) as archive:
+              for source, archive_path in inputs:
+                  archive.write(source, archive_path)
+          with zipfile.ZipFile(apk, "r") as archive:
+              expected = {archive_path for _, archive_path in inputs}
+              if set(archive.namelist()) != expected:
+                  raise SystemExit("Patched Cpp2IL APK contains unexpected entries")
+              corrupt = archive.testzip()
+              if corrupt is not None:
+                  raise SystemExit(f"Patched Cpp2IL APK failed CRC verification: {corrupt}")
+          print(f"Created analysis-only APK: {apk} ({apk.stat().st_size:,} bytes)")
+          print("No installable package or signing data is produced.")
+          PY
+
+      - name: Run Cpp2IL ARMv7 method analysis (ISIL)
+        continue-on-error: true
+        run: |
+          set +e
+          timeout --signal=TERM --kill-after=30s 25m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-ISIL" --output-as isil --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-isil.log"
+          status=${PIPESTATUS[0]}
+          echo "$status" > "$RUNNER_TEMP/cpp2il-exit-code.txt"
+          echo "Cpp2IL process exit code: $status"
+          exit "$status"
+
+      - name: Package Cpp2IL method-analysis output
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os, zipfile
+          from pathlib import Path
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          artifact = Path("il2cpp_artifact")
+          artifact.mkdir(exist_ok=True)
+          output = temp / "Cpp2IL-ISIL"
+          files = sorted(path for path in output.rglob("*") if path.is_file()) if output.exists() else []
+          assembly_files = [p for p in files if "Assembly-CSharp" in p.parts]
+          methods = 0
+          isil_blocks = 0
+          missing_isil = 0
+          for path in files:
+              try:
+                  content = path.read_text(encoding="utf-8", errors="replace")
+              except OSError:
+                  continue
+              methods += content.count("Method: ")
+              isil_blocks += content.count("ISIL:")
+              missing_isil += content.count("No ISIL was generated")
+
+          archive_path = artifact / "Cpp2IL-ISIL-FF1622.zip"
+          if files:
+              with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                  for path in files:
+                      archive.write(path, path.relative_to(output))
+
+          exit_file = temp / "cpp2il-exit-code.txt"
+          exit_code = int(exit_file.read_text().strip()) if exit_file.exists() else None
+          manifest = {
+              "tool": "Cpp2IL 2022.1.0-pre-release.21",
+              "output_format": "isil",
+              "exit_code": exit_code,
+              "output_file_count": len(files),
+              "assembly_csharp_file_count": len(assembly_files),
+              "method_count": methods,
+              "isil_block_count": isil_blocks,
+              "methods_without_isil_count": missing_isil,
+              "archive": archive_path.name if files else None,
+              "archive_bytes": archive_path.stat().st_size if files else 0,
+          }
+          (artifact / "cpp2il-manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(manifest, indent=2))
+          PY
 
       - name: Download Il2CppDumper v6.7.46
         run: |
@@ -181,7 +291,7 @@ jobs:
         if: always()
         run: |
           mkdir -p il2cpp_artifact
-          for file in registration-validation.json registration-validation.log il2cppdumper-manifest.json il2cppdumper.log; do
+          for file in registration-validation.json registration-validation.log il2cppdumper-manifest.json il2cppdumper.log cpp2il-output-formats.txt cpp2il-isil.log cpp2il-exit-code.txt; do
             if [ -f "$RUNNER_TEMP/$file" ]; then
               cp "$RUNNER_TEMP/$file" il2cpp_artifact/
             fi
