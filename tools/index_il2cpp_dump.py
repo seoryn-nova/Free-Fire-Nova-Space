@@ -161,6 +161,33 @@ def build_index(dump_path: Path, output_dir: Path) -> dict[str, Any]:
     write_csv("methods.csv", methods)
     write_csv("fields.csv", fields)
 
+    # Produce stable, unique Ghidra labels for every method with a recovered RVA.
+    ghidra_symbols: list[dict[str, Any]] = []
+    for item in methods:
+        if item["rva"] in ("-1", ""):
+            continue
+        try:
+            address = int(item["rva"], 16)
+        except ValueError:
+            continue
+        signature_prefix = item["signature"].split("(", 1)[0].strip()
+        method_token = signature_prefix.split()[-1] if signature_prefix.split() else "Method"
+        clean_method = re.sub(r"[^A-Za-z0-9_]", "_", method_token).strip("_") or "Method"
+        label = "FF1622_T{:05d}_M{:04d}_{}".format(
+            int(item["type_def_index"]), int(item["method_index"]), clean_method[:48]
+        )
+        ghidra_symbols.append({
+            "address": "0x{:08X}".format(address),
+            "symbol": label,
+            "type_def_index": item["type_def_index"],
+            "namespace": item["namespace"],
+            "type_name": item["type_name"],
+            "assembly": item["assembly"],
+            "signature": item["signature"],
+        })
+    ghidra_symbols.sort(key=lambda item: int(item["address"], 16))
+    write_csv("ghidra_symbols.csv", ghidra_symbols)
+
     assembly_type_counts = Counter(item["assembly"] for item in types)
     assembly_method_counts = Counter(item["assembly"] for item in methods)
     assembly_rva_counts = Counter(
@@ -178,6 +205,7 @@ def build_index(dump_path: Path, output_dir: Path) -> dict[str, Any]:
         "methods_with_rva_count": sum(item["rva"] not in ("-1", "") for item in methods),
         "methods_without_rva_count": sum(item["rva"] in ("-1", "") for item in methods),
         "field_count": len(fields),
+        "ghidra_symbol_count": len(ghidra_symbols),
         "assembly_type_counts": dict(sorted(assembly_type_counts.items())),
         "assembly_method_counts": dict(sorted(assembly_method_counts.items())),
         "assembly_methods_with_rva_counts": dict(sorted(assembly_rva_counts.items())),
@@ -187,7 +215,7 @@ def build_index(dump_path: Path, output_dir: Path) -> dict[str, Any]:
             "method_count": assembly_method_counts.get("Assembly-CSharp.dll", 0),
             "methods_with_rva_count": assembly_rva_counts.get("Assembly-CSharp.dll", 0),
         },
-        "outputs": ["types.csv", "methods.csv", "fields.csv"],
+        "outputs": ["types.csv", "methods.csv", "fields.csv", "ghidra_symbols.csv"],
         "limitations": [
             "This is a symbol and address index, not recovered method implementation code.",
             "Il2CppDumper DummyDll output and dump.cs declarations do not restore native IL2CPP method bodies.",
