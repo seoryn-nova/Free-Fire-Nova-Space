@@ -125,3 +125,6 @@ The replication authority investigation now distinguishes local writes from tran
 
 
 Movement/weapon analysis has been added in sections 17–18 of `PLAYER_COMBAT_ANALYSIS.md`. The `Player.UpdateKinematics` method is confirmed as a vehicle-aware locomotion state dispatcher (controller values 0–12, separate helper RVAs, chair/catapult/parachute paths); `IsGrounded` is component-backed; `IsMoving` requires controller state 6 plus non-zero movement. `UpdateAiming` checks weapon/autofire state, vehicle-passenger firing restrictions, camera/aim origin, target geometry and friend filtering. `StartFiring` has a guarded local event ID `0x42`; `ReloadWeapon` dispatches event `0x150`; swap routines check local status, cooldown, falling/catapult state and item/weapon resolution.
+
+
+Build readiness assessment added in `BUILD_READINESS.md`. Inspection of the ILSpy artifact confirms it is a DummyDll-derived C# stub project (8,713 C# files; sample Player gameplay methods are empty/default-returning; project targets net40 and has external Unity/DummyDll references). It cannot be used to compile the original game. The next critical step is validating the separate Unity/AssetRipper output for ProjectSettings, Packages, scenes, prefabs, and Android plugins. Admin-panel scope remains deferred and is restricted to a private backend owned by the project.
