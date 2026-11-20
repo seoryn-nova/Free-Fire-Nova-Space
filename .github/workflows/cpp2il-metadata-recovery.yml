@@ -112,6 +112,10 @@ jobs:
 
       - name: Run Cpp2IL ISIL method analysis
         continue-on-error: true
+        # Cpp2IL formats ISIL with PLINQ; a single .NET-visible CPU prevents
+        # concurrent large StringBuilder allocations from exhausting runner RAM.
+        env:
+          DOTNET_PROCESSOR_COUNT: "1"
         run: |
           set +e
           timeout --signal=TERM --kill-after=30s 40m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-ISIL" --output-as isil --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-isil.log"
