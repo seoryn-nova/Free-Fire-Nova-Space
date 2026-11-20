@@ -46,7 +46,7 @@ jobs:
         working-directory: AssetRipperCLI
         run: |
           dotnet publish Source/AssetRipper.GUI.Free/AssetRipper.GUI.Free.csproj \
-            -c Release -r linux-x64 --self-contained true -o ./publish
+            -c Release -r linux-x64 --self-contained true -p:PublishAot=false -o ./publish
           echo "Published AssetRipper executable:"
           find ./publish -maxdepth 1 -type f -printf '%f %m %s bytes\n'
 
