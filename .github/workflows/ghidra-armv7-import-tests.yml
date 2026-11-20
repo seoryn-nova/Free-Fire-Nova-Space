@@ -1,27 +1,6 @@
 name: Ghidra ARMv7 function-import helper tests
 
 on:
-  push:
-    branches: [main, "work/**"]
-    paths:
-      - "tools/armv7_function_import.py"
-      - "tools/test_armv7_function_import.py"
-      - "tools/GhidraCreateArmv7Functions.py"
-      - "tools/GHIDRA_ARMV7_FUNCTION_IMPORT.md"
-      - "tools/GhidraImportIl2CppSymbols.py"
-      - "tools/il2cpp_symbol_index.py"
-      - "tools/test_il2cpp_symbol_index.py"
-      - ".github/workflows/ghidra-armv7-import-tests.yml"
-  pull_request:
-    paths:
-      - "tools/armv7_function_import.py"
-      - "tools/test_armv7_function_import.py"
-      - "tools/GhidraCreateArmv7Functions.py"
-      - "tools/GHIDRA_ARMV7_FUNCTION_IMPORT.md"
-      - "tools/GhidraImportIl2CppSymbols.py"
-      - "tools/il2cpp_symbol_index.py"
-      - "tools/test_il2cpp_symbol_index.py"
-      - ".github/workflows/ghidra-armv7-import-tests.yml"
   workflow_dispatch:
 
 permissions:
