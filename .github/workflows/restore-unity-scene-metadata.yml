@@ -1,0 +1,195 @@
+name: Restore verified Unity scene metadata and build order
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - ".github/workflows/restore-unity-scene-metadata.yml"
+      - "tools/restore_scene_meta_sidecars.py"
+      - "tools/test_restore_scene_meta_sidecars.py"
+      - "tools/restore_scene_build_guids.py"
+      - "AuxiliaryFiles/scene_order_mapping.csv"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out original scene metadata and repair tools only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/restore_scene_meta_sidecars.py
+            tools/test_restore_scene_meta_sidecars.py
+            tools/restore_scene_build_guids.py
+            tools/audit_unity_scene_scripts.py
+            AuxiliaryFiles/scene_order_mapping.csv
+            FF NOVA SPACE/Assets/Scenes/*.unity.meta
+            FF NOVA SPACE/ProjectSettings/EditorBuildSettings.asset
+          sparse-checkout-cone-mode: false
+          path: source
+
+      - name: Download the validated Unity export artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-unity-project
+          run-id: 44788758405
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: project-download
+
+      - name: Locate Unity project root
+        run: |
+          set -euo pipefail
+          PROJECT_VERSION="$(find "$GITHUB_WORKSPACE/project-download" \
+            -type f -path '*/ProjectSettings/ProjectVersion.txt' -print -quit)"
+          if [ -z "$PROJECT_VERSION" ]; then
+            echo "ProjectVersion.txt not found in the downloaded artifact."
+            find "$GITHUB_WORKSPACE/project-download" -maxdepth 3 -type d -print | head -n 50
+            exit 1
+          fi
+          PROJECT_ROOT="$(dirname "$(dirname "$PROJECT_VERSION")")"
+          echo "UNITY_PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
+          echo "Unity project root: $PROJECT_ROOT"
+          cat "$PROJECT_VERSION"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test metadata restoration tool
+        run: |
+          python -m unittest discover -s source/tools \
+            -p "test_restore_scene_meta_sidecars.py" -v
+
+      - name: Validate all scene payload hashes and original GUID sources
+        run: |
+          set -euo pipefail
+          python source/tools/restore_scene_meta_sidecars.py \
+            --export-project-root "$UNITY_PROJECT_ROOT" \
+            --source-project-root "$GITHUB_WORKSPACE/source/FF NOVA SPACE" \
+            --mapping "$GITHUB_WORKSPACE/source/AuxiliaryFiles/scene_order_mapping.csv" \
+            | tee scene-meta-sidecar-preflight.txt
+
+      - name: Restore only missing hash-verified scene meta sidecars
+        run: |
+          set -euo pipefail
+          python source/tools/restore_scene_meta_sidecars.py \
+            --export-project-root "$UNITY_PROJECT_ROOT" \
+            --source-project-root "$GITHUB_WORKSPACE/source/FF NOVA SPACE" \
+            --mapping "$GITHUB_WORKSPACE/source/AuxiliaryFiles/scene_order_mapping.csv" \
+            --apply | tee scene-meta-sidecar-apply.txt
+
+      - name: Restore canonical 2,521-entry EditorBuildSettings
+        run: |
+          set -euo pipefail
+          REPAIR_ROOT="$RUNNER_TEMP/scene-repair-root"
+          mkdir -p "$REPAIR_ROOT/AuxiliaryFiles"
+          ln -s "$UNITY_PROJECT_ROOT" "$REPAIR_ROOT/FF NOVA SPACE"
+          cp source/AuxiliaryFiles/scene_order_mapping.csv \
+            "$REPAIR_ROOT/AuxiliaryFiles/scene_order_mapping.csv"
+
+          python source/tools/restore_scene_build_guids.py \
+            --root "$REPAIR_ROOT" --metadata-only --force --apply \
+            | tee scene-build-settings-repair.txt
+
+          # The second run must be clean and idempotent.
+          python source/tools/restore_scene_build_guids.py \
+            --root "$REPAIR_ROOT" --metadata-only \
+            | tee scene-build-settings-verify.txt
+
+      - name: Verify every build scene path, GUID, and script reference
+        run: |
+          set -euo pipefail
+          python3 - "$UNITY_PROJECT_ROOT" <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          settings = root / "ProjectSettings" / "EditorBuildSettings.asset"
+          text = settings.read_text(encoding="utf-8")
+          entries = re.findall(
+              r"(?m)^  - enabled: ([01])\r?\n    path: ([^\r\n]+)\r?\n    guid: ([0-9a-fA-F]{32})$",
+              text,
+          )
+          if len(entries) != 2521:
+              raise SystemExit(f"Expected 2521 build scenes, found {len(entries)}")
+
+          seen = set()
+          for index, (enabled, relative, guid) in enumerate(entries):
+              if enabled != "1":
+                  raise SystemExit(f"Build scene {index} is disabled")
+              scene = root / relative
+              meta = scene.with_name(scene.name + ".meta")
+              if not scene.is_file() or not meta.is_file():
+                  raise SystemExit(f"Missing scene or sidecar at build index {index}: {relative}")
+              meta_guids = re.findall(
+                  r"(?m)^guid:\s*([0-9a-fA-F]{32})\s*$",
+                  meta.read_text(encoding="utf-8"),
+              )
+              if len(meta_guids) != 1 or meta_guids[0].lower() != guid.lower():
+                  raise SystemExit(f"Build-settings GUID mismatch at index {index}: {relative}")
+              if guid.lower() in seen:
+                  raise SystemExit(f"Duplicate scene GUID at build index {index}: {relative}")
+              seen.add(guid.lower())
+
+          print(json.dumps({
+              "build_scene_count": len(entries),
+              "unique_scene_guids": len(seen),
+              "first_scene": entries[0][1],
+              "last_scene": entries[-1][1],
+              "all_scene_files_and_meta_present": True
+          }, indent=2))
+          PY
+
+          python source/tools/audit_unity_scene_scripts.py \
+            --project "$UNITY_PROJECT_ROOT" --json \
+            > unity-final-scene-audit.json
+
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          p = json.loads(Path("unity-final-scene-audit.json").read_text(encoding="utf-8"))
+          print(json.dumps(p, indent=2))
+          if p["scene_files"] != 2521:
+              raise SystemExit(f"Expected 2521 scenes, found {p['scene_files']}")
+          if p["placeholder_references"] != 0:
+              raise SystemExit(f"AssetRipper placeholder references remain: {p['placeholder_references']}")
+          if p["unreadable_scenes"] != 0:
+              raise SystemExit(f"Unreadable scenes: {p['unreadable_scenes']}")
+          if p["duplicate_script_guid_diagnostics"]:
+              raise SystemExit("Duplicate C# script GUIDs remain.")
+          PY
+
+      - name: Upload final Unity project with restored scene metadata
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-unity-project-final
+          path: ${{ env.UNITY_PROJECT_ROOT }}/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Upload scene restoration and final verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-final-scene-metadata-reports
+          path: |
+            scene-meta-sidecar-preflight.txt
+            scene-meta-sidecar-apply.txt
+            scene-build-settings-repair.txt
+            scene-build-settings-verify.txt
+            unity-final-scene-audit.json
+          if-no-files-found: warn
+          retention-days: 14
