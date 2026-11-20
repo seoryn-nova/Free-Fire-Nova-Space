@@ -6,8 +6,8 @@ on:
       - analysis/player-combat-2026-11-20
     paths:
       - ".github/workflows/restore-unity-scene-metadata.yml"
-      - "tools/restore_scene_meta_sidecars.py"
-      - "tools/test_restore_scene_meta_sidecars.py"
+      - "tools/restore_unity_scene_guids.py"
+      - "tools/test_restore_unity_scene_guids.py"
       - "tools/restore_scene_build_guids.py"
       - "AuxiliaryFiles/scene_order_mapping.csv"
   workflow_dispatch:
@@ -25,12 +25,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            tools/restore_scene_meta_sidecars.py
-            tools/test_restore_scene_meta_sidecars.py
+            tools/restore_unity_scene_guids.py
+            tools/test_restore_unity_scene_guids.py
             tools/restore_scene_build_guids.py
             tools/audit_unity_scene_scripts.py
             AuxiliaryFiles/scene_order_mapping.csv
-            FF NOVA SPACE/Assets/Scenes/*.unity.meta
+            FF NOVA SPACE/Assets/Scenes/
             FF NOVA SPACE/ProjectSettings/EditorBuildSettings.asset
           sparse-checkout-cone-mode: false
           path: source
@@ -63,30 +63,30 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Test metadata restoration tool
+      - name: Test scene GUID restoration and reference remapping
         run: |
           python -m unittest discover -s source/tools \
-            -p "test_restore_scene_meta_sidecars.py" -v
+            -p "test_restore_unity_scene_guids.py" -v
 
-      - name: Validate scene paths and original GUID sources (allow AssetRipper YAML reserialization)
+      - name: Validate scene identity map and project-wide GUID references
         run: |
           set -euo pipefail
-          python source/tools/restore_scene_meta_sidecars.py \
+          python source/tools/restore_unity_scene_guids.py \
             --export-project-root "$UNITY_PROJECT_ROOT" \
             --source-project-root "$GITHUB_WORKSPACE/source/FF NOVA SPACE" \
             --mapping "$GITHUB_WORKSPACE/source/AuxiliaryFiles/scene_order_mapping.csv" \
             --allow-reserialized-scenes \
-            | tee scene-meta-sidecar-preflight.txt
+            | tee scene-guid-remap-preflight.txt
 
-      - name: Restore only missing source-verified scene meta sidecars
+      - name: Remap exported scene GUIDs and restore original scene sidecars
         run: |
           set -euo pipefail
-          python source/tools/restore_scene_meta_sidecars.py \
+          python source/tools/restore_unity_scene_guids.py \
             --export-project-root "$UNITY_PROJECT_ROOT" \
             --source-project-root "$GITHUB_WORKSPACE/source/FF NOVA SPACE" \
             --mapping "$GITHUB_WORKSPACE/source/AuxiliaryFiles/scene_order_mapping.csv" \
             --allow-reserialized-scenes \
-            --apply | tee scene-meta-sidecar-apply.txt
+            --apply | tee scene-guid-remap-apply.txt
 
       - name: Restore canonical 2,521-entry EditorBuildSettings
         run: |
@@ -188,8 +188,8 @@ jobs:
         with:
           name: free-fire-1.62.2-final-scene-metadata-reports
           path: |
-            scene-meta-sidecar-preflight.txt
-            scene-meta-sidecar-apply.txt
+            scene-guid-remap-preflight.txt
+            scene-guid-remap-apply.txt
             scene-build-settings-repair.txt
             scene-build-settings-verify.txt
             unity-final-scene-audit.json
