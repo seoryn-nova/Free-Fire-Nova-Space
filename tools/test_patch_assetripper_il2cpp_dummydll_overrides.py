@@ -21,8 +21,8 @@ class AssetRipperDummyDllPatchTests(unittest.TestCase):
             self.assertTrue(changed)
             self.assertIn(MARKER, result)
             self.assertIn("ASSETRIPPER_IL2CPP_DUMMY_DLL_DIR", result)
-            self.assertIn("Assembly-CSharp.dll", result)
-            self.assertIn("Assembly-CSharp-firstpass.dll", result)
+            self.assertIn('"Assembly-CSharp", "Assembly-CSharp-firstpass"', result)
+            self.assertIn('overrideAssemblyName + ".dll"', result)
             self.assertIn("Add(replacement);", result)
             self.assertLess(result.index(ANCHOR), result.index(MARKER))
 
