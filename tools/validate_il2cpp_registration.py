@@ -926,6 +926,30 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
         if method_index != 0xFFFFFFFF and method_index >= metadata[2]:
             invalid_method_spec_instantiations.append((index, method_index))
 
+    # MethodSpec records share the binary's absolute alternating 4 KiB page-XOR
+    # protection. This table begins on an odd-numbered page, unlike the generic
+    # method table, so decoding must use absolute file-page parity.
+    page_xor_method_specs = decode_alternating_page_xor(
+        binary, method_specs_offset, method_specs_count * 3
+    )
+    page_xor_bad_method_definitions = []
+    page_xor_bad_class_indexes = []
+    page_xor_bad_instantiation_indexes = []
+    for index in range(method_specs_count):
+        method_def, class_index, method_index = (
+            page_xor_method_specs[index * 3:index * 3 + 3]
+        )
+        if method_def >= 86_752:
+            page_xor_bad_method_definitions.append((index, method_def))
+        if class_index != 0xFFFFFFFF and class_index >= metadata[2]:
+            page_xor_bad_class_indexes.append((index, class_index))
+        if method_index != 0xFFFFFFFF and method_index >= metadata[2]:
+            page_xor_bad_instantiation_indexes.append((index, method_index))
+    page_xor_method_specs_samples = [
+        list(page_xor_method_specs[index * 3:index * 3 + 3])
+        for index in range(min(8, method_specs_count))
+    ]
+
     generic_table_samples = [
         list(generic_method_table[index * 3:index * 3 + 3])
         for index in range(min(8, generic_table_count))
@@ -1444,6 +1468,13 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
         "method_specs_va": "0x{:08X}".format(method_specs_va),
         "method_specs_file_offset": "0x{:08X}".format(method_specs_offset),
         "method_specs_samples_u32": method_spec_samples,
+        "method_specs_page_xor_decoded_samples_u32": page_xor_method_specs_samples,
+        "method_specs_page_xor_invalid_method_definitions": len(page_xor_bad_method_definitions),
+        "method_specs_page_xor_invalid_class_indexes": len(page_xor_bad_class_indexes),
+        "method_specs_page_xor_invalid_instantiation_indexes": len(page_xor_bad_instantiation_indexes),
+        "method_specs_page_xor_first_bad_method_definitions": page_xor_bad_method_definitions[:20],
+        "method_specs_page_xor_first_bad_class_indexes": page_xor_bad_class_indexes[:20],
+        "method_specs_page_xor_first_bad_instantiation_indexes": page_xor_bad_instantiation_indexes[:20],
         "generic_inst_count": generic_inst_count,
         "generic_inst_va": "0x{:08X}".format(generic_inst_va),
         "generic_inst_pointer_table": summarize_pointers(generic_inst_pointers),
@@ -1511,12 +1542,11 @@ def decode_alternating_page_xor(
     page_size: int = 4096,
 ) -> Tuple[int, ...]:
     values = list(struct.unpack_from("<{}I".format(word_count), binary, offset))
-    first_page = offset // page_size
     decoded = []
     for index, value in enumerate(values):
         file_offset = offset + index * 4
-        relative_page = (file_offset // page_size) - first_page
-        decoded.append(value ^ mask if relative_page % 2 == 0 else value)
+        absolute_page = file_offset // page_size
+        decoded.append(value ^ mask if absolute_page % 2 == 0 else value)
     return tuple(decoded)
 
 
@@ -1710,11 +1740,31 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
         or report["generic_method_table_page_xor_invalid_invoker_indexes"]
     ):
         raise ValueError("Alternating-page XOR decoding did not produce valid generic method indexes.")
+    if (
+        report["method_specs_page_xor_invalid_method_definitions"]
+        or report["method_specs_page_xor_invalid_class_indexes"]
+        or report["method_specs_page_xor_invalid_instantiation_indexes"]
+    ):
+        raise ValueError("Alternating-page XOR decoding did not produce valid MethodSpec indexes.")
+
+    # Decode both protected registration tables. Their starts have different
+    # absolute page parity, which is why relative-to-table decoding is unsafe.
     offset = int(report["generic_method_table_file_offset"], 16)
     count = report["generic_method_table_count"]
     decoded = decode_alternating_page_xor(binary, offset, count * 3)
+    method_specs_offset = int(report["method_specs_file_offset"], 16)
+    method_specs_count = report["method_specs_count"]
+    decoded_method_specs = decode_alternating_page_xor(
+        binary, method_specs_offset, method_specs_count * 3
+    )
     patched = bytearray(binary)
     struct.pack_into("<{}I".format(len(decoded)), patched, offset, *decoded)
+    struct.pack_into(
+        "<{}I".format(len(decoded_method_specs)),
+        patched,
+        method_specs_offset,
+        *decoded_method_specs,
+    )
     segments = parse_elf32_segments(bytes(patched))
 
     type_entries = report.get("il2cpp_type_23_entries", [])
