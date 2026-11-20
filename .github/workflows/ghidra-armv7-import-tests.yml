@@ -25,14 +25,22 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out only the importer and tests
         uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/armv7_function_import.py
+            tools/test_armv7_function_import.py
+            tools/GhidraCreateArmv7Functions.py
+          sparse-checkout-cone-mode: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Compile import helper and tests
+      - name: Compile helper, tests, and Ghidra script
         run: |
-          python -m py_compile tools/armv7_function_import.py tools/test_armv7_function_import.py
+          python -m py_compile tools/armv7_function_import.py
+          python -m py_compile tools/test_armv7_function_import.py
+          python -m py_compile tools/GhidraCreateArmv7Functions.py
       - name: Run ARMv7 function-index tests
         run: python -m unittest discover -s tools -p "test_armv7_function_import.py" -v
