@@ -143,6 +143,14 @@ def classify_szarray_element_pointer(data_word: int, type_pointer_set: set) -> T
     )
 
 
+def resolve_szarray_index_candidate(data_word: int, type_pointers: list) -> Tuple[Optional[int], Optional[int]]:
+    """Interpret an XOR-decoded SZARRAY data word as a possible types[] index."""
+    index = data_word ^ GENERIC_TABLE_XOR_MASK
+    if 0 <= index < len(type_pointers):
+        return index, type_pointers[index]
+    return None, None
+
+
 def read_generic_parameter_count(metadata: bytes) -> int:
     """Read the v24.1 global-metadata generic-parameter table length."""
     if len(metadata) < 112:
@@ -502,10 +510,11 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
                 })
             elif not raw_mapped and not xor_mapped:
                 szarray_element_pointer_stats["raw_unmapped_xor_unmapped"] += 1
-                decoded_index = datapoint ^ GENERIC_TABLE_XOR_MASK
-                if decoded_index < len(all_type_pointers):
+                decoded_index, target_pointer = resolve_szarray_index_candidate(
+                    datapoint, all_type_pointers
+                )
+                if decoded_index is not None and target_pointer is not None:
                     szarray_element_pointer_stats["raw_unmapped_xor_index_in_range"] += 1
-                    target_pointer = all_type_pointers[decoded_index]
                     target_offset = map_va_to_offset(target_pointer, 8, segments)
                     _target_data, target_bits = read_u32_array(binary, target_offset, 2)
                     szarray_element_index_candidates.append({
