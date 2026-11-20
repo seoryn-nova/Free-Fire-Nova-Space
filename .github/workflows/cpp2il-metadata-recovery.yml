@@ -184,7 +184,6 @@ jobs:
           import csv
           import json
           import os
-          import re
           import zipfile
           from pathlib import Path
 
@@ -195,7 +194,6 @@ jobs:
           files = sorted(path for path in output.rglob("*") if path.is_file()) if output.exists() else []
           assembly_files = [path for path in files if "Assembly-CSharp" in path.parts]
 
-          instruction_re = re.compile(r"^\\s*0x([0-9A-Fa-f]+)\\s+(.+)$")
           methods = []
           native_instruction_count = 0
 
@@ -246,9 +244,13 @@ jobs:
                       continue
 
                   if section == "disassembly":
-                      match = instruction_re.match(line)
-                      if match:
-                          address = "0x" + match.group(1).upper()
+                      parts = stripped.split(None, 1)
+                      if len(parts) == 2 and parts[0].lower().startswith("0x"):
+                          try:
+                              int(parts[0][2:], 16)
+                          except ValueError:
+                              continue
+                          address = "0x" + parts[0][2:].upper()
                           if not current["start_address"]:
                               current["start_address"] = address
                           current["end_address"] = address
@@ -307,7 +309,7 @@ jobs:
               "archive_bytes": archive_path.stat().st_size if files else 0,
           }
           (artifact / "cpp2il-manifest.json").write_text(
-              json.dumps(manifest, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(manifest, indent=2), encoding="utf-8"
           )
           print(json.dumps(manifest, indent=2))
           PY
