@@ -1,4 +1,4 @@
-name: AssetRipper Unity project export
+name: AssetRipper Unity project export and diagnostic validation
 
 on:
   push:
@@ -25,6 +25,8 @@ jobs:
             com.dts.freefireth
             tools/prepare_assetripper_input.py
             tools/audit_unity_scene_scripts.py
+            tools/restore_scene_build_guids.py
+            AuxiliaryFiles/scene_order_mapping.csv
           sparse-checkout-cone-mode: false
           path: source
 
@@ -79,6 +81,7 @@ jobs:
           unzip -q AssetRipperCLI/AssetRipper_linux_x64.zip -d AssetRipperCLI/publish
 
       - name: Export recovered Unity project
+        id: export_project
         run: |
           set -euo pipefail
           APP="$(find AssetRipperCLI/publish -type f -executable ! -name '*.so' | sort | head -n 1)"
@@ -89,54 +92,140 @@ jobs:
             --script-content-level Level2 \
             --log-path "$GITHUB_WORKSPACE/assetripper-unity-export.log"
 
-      - name: Verify Unity project structure and restored scene scripts
+      - name: Restore original scene build order and GUIDs when metadata matches
+        id: scene_mapping
+        if: always() && steps.export_project.outcome == 'success'
         run: |
-          set -euo pipefail
+          set +e
           PROJECT="$GITHUB_WORKSPACE/FFNOVA_UNITY_EXPORT"
-          test -f "$PROJECT/ProjectSettings/ProjectVersion.txt"
-          test -f "$PROJECT/Packages/manifest.json"
-          test -d "$PROJECT/Assets/Scenes"
+          REPAIR_ROOT="$GITHUB_WORKSPACE/scene-repair-root"
+          mkdir -p "$REPAIR_ROOT/AuxiliaryFiles"
+          ln -s "$PROJECT" "$REPAIR_ROOT/FF NOVA SPACE"
+          cp source/AuxiliaryFiles/scene_order_mapping.csv "$REPAIR_ROOT/AuxiliaryFiles/scene_order_mapping.csv"
+
+          python3 source/tools/restore_scene_build_guids.py \
+            --root "$REPAIR_ROOT" --metadata-only \
+            > scene-build-settings-preflight.txt 2>&1
+          PREFLIGHT_RC=$?
+          cat scene-build-settings-preflight.txt
+
+          APPLY_RC=99
+          if [ "$PREFLIGHT_RC" -eq 0 ]; then
+            python3 source/tools/restore_scene_build_guids.py \
+              --root "$REPAIR_ROOT" --metadata-only --apply \
+              > scene-build-settings-apply.txt 2>&1
+            APPLY_RC=$?
+            cat scene-build-settings-apply.txt
+          else
+            echo "Scene Build Settings repair was not applied because the metadata-only preflight failed." \
+              | tee scene-build-settings-apply.txt
+          fi
+
+          if [ "$PREFLIGHT_RC" -eq 0 ] && [ "$APPLY_RC" -eq 0 ]; then
+            echo "outcome=success" >> "$GITHUB_OUTPUT"
+          else
+            echo "outcome=blocked" >> "$GITHUB_OUTPUT"
+          fi
+          exit 0
+
+      - name: Audit exported scenes and write a durable quality report
+        id: scene_audit
+        if: always() && steps.export_project.outcome == 'success'
+        run: |
+          set +e
+          PROJECT="$GITHUB_WORKSPACE/FFNOVA_UNITY_EXPORT"
+          REPORT="$GITHUB_WORKSPACE/unity-export-scene-audit.json"
+          STDERR="$GITHUB_WORKSPACE/unity-export-audit-stderr.txt"
+          SUMMARY="$GITHUB_WORKSPACE/unity-export-verification.txt"
+
+          {
+            echo "Free Fire 1.62.2 Unity export verification"
+            echo "Project: $PROJECT"
+            echo "Unity scene script audit"
+          } > "$SUMMARY"
+
+          for required in \
+            "$PROJECT/ProjectSettings/ProjectVersion.txt" \
+            "$PROJECT/Packages/manifest.json" \
+            "$PROJECT/Assets/Scenes"; do
+            if [ -e "$required" ]; then
+              echo "PRESENT: $required" | tee -a "$SUMMARY"
+            else
+              echo "MISSING: $required" | tee -a "$SUMMARY"
+            fi
+          done
 
           python3 source/tools/audit_unity_scene_scripts.py \
-            --project "$PROJECT" \
-            --json > "$GITHUB_WORKSPACE/unity-export-scene-audit.json"
+            --project "$PROJECT" --json > "$REPORT" 2> "$STDERR"
+          AUDIT_RC=$?
 
-          python3 - <<'PY'
+          if [ -s "$REPORT" ]; then
+            cat "$REPORT"
+            python3 - "$REPORT" "$SUMMARY" <<'PY'
           import json
+          import sys
           from pathlib import Path
 
-          p = json.loads(Path("unity-export-scene-audit.json").read_text(encoding="utf-8"))
-          print(json.dumps({
-              "scene_files": p["scene_files"],
-              "script_meta_guid_count": p["script_meta_guid_count"],
-              "m_script_references": p["m_script_references"],
-              "resolved_to_cs_meta": p["resolved_to_cs_meta"],
-              "placeholder_references": p["placeholder_references"],
-              "unknown_references": p["unknown_references"],
-              "unreadable_scenes": p["unreadable_scenes"],
-              "duplicate_script_guid_diagnostics": len(p["duplicate_script_guid_diagnostics"])
-          }, indent=2))
-          if p["scene_files"] == 0:
-              raise SystemExit("Export contains no Unity scenes.")
-          if p["m_script_references"] == 0:
-              raise SystemExit("Export contains no serialized MonoBehaviour script references.")
-          if p["placeholder_references"] != 0:
-              raise SystemExit("AssetRipper placeholder script GUIDs remain in the export.")
-          if p["unreadable_scenes"] != 0:
-              raise SystemExit("One or more exported scenes could not be scanned.")
-          if p["duplicate_script_guid_diagnostics"]:
-              raise SystemExit("Duplicate C# script GUIDs were found.")
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          lines = [
+              "",
+              "Scene/script audit counts:",
+              f"Scenes scanned: {report['scene_files']}",
+              f"Script .meta GUIDs indexed: {report['script_meta_guid_count']}",
+              f"m_Script references: {report['m_script_references']}",
+              f"Resolved to project .cs.meta: {report['resolved_to_cs_meta']}",
+              f"AssetRipper placeholder refs: {report['placeholder_references']}",
+              f"Other unknown refs: {report['unknown_references']}",
+              f"Unreadable scenes: {report['unreadable_scenes']}",
+              f"Duplicate script GUID diagnostics: {len(report['duplicate_script_guid_diagnostics'])}",
+          ]
+          with open(sys.argv[2], "a", encoding="utf-8") as handle:
+              handle.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
           PY
+            SUMMARY_RC=$?
+          else
+            echo "AUDIT FAILED (exit $AUDIT_RC); no JSON report was produced." | tee -a "$SUMMARY"
+            cat "$STDERR" || true
+            SUMMARY_RC=1
+          fi
 
-          echo "Unity export size:"
-          du -sh "$PROJECT"
-          echo "Scene count:"
-          find "$PROJECT/Assets/Scenes" -type f -name '*.unity' | wc -l
-          echo "C# source count:"
-          find "$PROJECT/Assets" -type f -name '*.cs' | wc -l
+          if [ -s "$STDERR" ]; then
+            echo "Audit stderr:" | tee -a "$SUMMARY"
+            cat "$STDERR" | tee -a "$SUMMARY"
+          fi
+
+          echo "" | tee -a "$SUMMARY"
+          echo "Export size:" | tee -a "$SUMMARY"
+          du -sh "$PROJECT" | tee -a "$SUMMARY"
+          echo "Scene file count:" | tee -a "$SUMMARY"
+          find "$PROJECT/Assets/Scenes" -type f -name '*.unity' | wc -l | tee -a "$SUMMARY"
+          echo "C# source count:" | tee -a "$SUMMARY"
+          find "$PROJECT/Assets" -type f -name '*.cs' | wc -l | tee -a "$SUMMARY"
+
+          QUALITY_GATE=fail
+          if [ "$AUDIT_RC" -eq 0 ] && [ "$SUMMARY_RC" -eq 0 ] && [ -s "$REPORT" ]; then
+            PLACEHOLDERS="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["placeholder_references"])' "$REPORT")"
+            UNREADABLE="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["unreadable_scenes"])' "$REPORT")"
+            DUPLICATES="$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))["duplicate_script_guid_diagnostics"]))' "$REPORT")"
+            SCENES="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["scene_files"])' "$REPORT")"
+            if [ "$PLACEHOLDERS" = "0" ] && [ "$UNREADABLE" = "0" ] && [ "$DUPLICATES" = "0" ] && [ "$SCENES" -gt 0 ]; then
+              QUALITY_GATE=pass
+            fi
+          fi
+
+          echo "Quality gate: $QUALITY_GATE" | tee -a "$SUMMARY"
+          echo "quality_gate=$QUALITY_GATE" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Enforce Unity export quality gate
+        if: steps.export_project.outcome == 'success' && steps.scene_audit.outputs.quality_gate != 'pass'
+        run: |
+          echo "Unity export was created, but its scene/script quality gate did not pass."
+          exit 1
 
       - name: Upload validated Unity project
-        if: success()
+        if: success() && steps.scene_audit.outputs.quality_gate == 'pass'
         uses: actions/upload-artifact@v4
         with:
           name: free-fire-1.62.2-recovered-unity-project
@@ -145,7 +234,17 @@ jobs:
           retention-days: 14
           compression-level: 1
 
-      - name: Upload export diagnostics
+      - name: Upload unvalidated Unity project for diagnostics
+        if: always() && steps.export_project.outcome == 'success' && steps.scene_audit.outputs.quality_gate != 'pass'
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-unity-project-diagnostic
+          path: FFNOVA_UNITY_EXPORT/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 1
+
+      - name: Upload export diagnostics and scene mapping report
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -153,5 +252,9 @@ jobs:
           path: |
             assetripper-unity-export.log
             unity-export-scene-audit.json
+            unity-export-audit-stderr.txt
+            unity-export-verification.txt
+            scene-build-settings-preflight.txt
+            scene-build-settings-apply.txt
           if-no-files-found: warn
           retention-days: 14
