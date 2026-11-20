@@ -399,3 +399,16 @@ The state-`2` value is directly supplied as constant `2` by the observed `dtyCvc
 ### What this establishes, and what it does not
 
 This is strong evidence that the pending-revive timer is driven by a field parsed from a UDP client-message payload, rather than being calculated solely inside the Player class. It does not establish who authored/sent the message (server, relay, or another peer), nor prove that the client is authoritative for the revive state. Sender identity and server-side validation remain open network questions.
+
+
+## 15. Separate revive-state initialization message
+
+A second UDP message path reaches `Player.ReviveInitState(Vector3, Quaternion, uint)`, separate from the duration/status path described in section 14.
+
+- Recovered type `message.^esuYr` (TypeDefIndex 5764) derives from `UDPClientMessageBase`.
+- Its declared fields are two uint values at `+0x0C` and `+0x10`, followed by a nested `}cCalCR` message object at `+0x14`.
+- Its `UnSerialize(BinaryReader)` method at `0x23721B4` reads the two uint fields and constructs/unserializes the nested message object.
+- Manager method `COW.GamePlay.`ZtmgF.vgRt|u^(`esuYr)` at `0xA03F44` accepts this message type, calls the shared revive-state manager routine `WN|l`r` at `0xA02B7C`, and on a later guarded path calls `Player.ReviveInitState` at `0xA04A04`.
+- The callee signature confirms that the final Player method receives a `Vector3`, a `Quaternion`, and a uint. Its body applies multiple virtual state operations, invokes Player helper routines, and clears the damage-zone state.
+
+This establishes a separate UDP-message handler path for revive initialization/pose-like data. The exact mapping of nested `}cCalCR` fields to the vector, quaternion, and trailing uint has not yet been proven field-by-field; the report therefore does not label those values as a particular spawn coordinate or orientation source. The sender identity/authority is also not established.
