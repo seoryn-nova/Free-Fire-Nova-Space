@@ -1,0 +1,157 @@
+name: AssetRipper Unity project export
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - ".github/workflows/assetripper-unity-export.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out APK and OBB inputs plus validation tools
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            bin/Data
+            com.dts.freefireth
+            tools/prepare_assetripper_input.py
+            tools/audit_unity_scene_scripts.py
+          sparse-checkout-cone-mode: false
+          path: source
+
+      - name: Download verified IL2CPP recovery artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: il2cpp-dummy-dlls-free-fire-1.62.2
+          run-id: 44750107222
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: recovery
+
+      - name: Extract and verify recovered IL2CPP pair
+        working-directory: recovery
+        run: |
+          set -euo pipefail
+          unzip -p Il2CppDumper-Native-Analysis-FF1622.zip libil2cpp-decoded.so > libil2cpp-decoded.so
+          unzip -p Il2CppDumper-Native-Analysis-FF1622.zip global-metadata-sanitized.dat > global-metadata-sanitized.dat
+          echo "4d4dac5bc9c447721a0f3b27b0de3c55c885dc46b997d6f3bf0d893eefb2d665  libil2cpp-decoded.so" | sha256sum --check
+          echo "072b7ce38b12a6d6f5afd6ccca0cc7740c565ee3cf3172db9fdb9c34571bfd69  global-metadata-sanitized.dat" | sha256sum --check
+
+      - name: Prepare complete Android input root
+        run: |
+          set -euo pipefail
+          python3 source/tools/prepare_assetripper_input.py \
+            --obb-dir source/bin/Data \
+            --apk-root-dir source/com.dts.freefireth \
+            --output-dir "$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID" \
+            --mode hardlink
+
+      - name: Overlay recovered IL2CPP files in the staging root
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID"
+          META="$ROOT/assets/bin/Data/Managed/Metadata/global-metadata.dat"
+          LIB="$ROOT/lib/armeabi-v7a/libil2cpp.so"
+          test -f "$META"
+          test -f "$LIB"
+          rm "$META" "$LIB"
+          install -m 0644 recovery/global-metadata-sanitized.dat "$META"
+          install -m 0755 recovery/libil2cpp-decoded.so "$LIB"
+          sha256sum "$META" "$LIB"
+
+      - name: Download checksum-pinned AssetRipper CLI
+        run: |
+          set -euo pipefail
+          mkdir -p AssetRipperCLI/publish
+          curl --fail --location --retry 3 --connect-timeout 30 \
+            https://github.com/nowl-it/AssetRipperCLI/releases/download/v1.0.1/AssetRipper_linux_x64.zip \
+            -o AssetRipperCLI/AssetRipper_linux_x64.zip
+          echo "b48292e40948ce2634e9187d4724fb4f45c01fa6f4fea2a5f4775aa611def17b  AssetRipperCLI/AssetRipper_linux_x64.zip" \
+            | sha256sum --check
+          unzip -q AssetRipperCLI/AssetRipper_linux_x64.zip -d AssetRipperCLI/publish
+
+      - name: Export recovered Unity project
+        run: |
+          set -euo pipefail
+          APP="$(find AssetRipperCLI/publish -type f -executable ! -name '*.so' | sort | head -n 1)"
+          test -n "$APP"
+          "$APP" --cli \
+            -i "$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID" \
+            -o "$GITHUB_WORKSPACE/FFNOVA_UNITY_EXPORT" \
+            --script-content-level Level2 \
+            --log-path "$GITHUB_WORKSPACE/assetripper-unity-export.log"
+
+      - name: Verify Unity project structure and restored scene scripts
+        run: |
+          set -euo pipefail
+          PROJECT="$GITHUB_WORKSPACE/FFNOVA_UNITY_EXPORT"
+          test -f "$PROJECT/ProjectSettings/ProjectVersion.txt"
+          test -f "$PROJECT/Packages/manifest.json"
+          test -d "$PROJECT/Assets/Scenes"
+
+          python3 source/tools/audit_unity_scene_scripts.py \
+            --project "$PROJECT" \
+            --json > "$GITHUB_WORKSPACE/unity-export-scene-audit.json"
+
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          p = json.loads(Path("unity-export-scene-audit.json").read_text(encoding="utf-8"))
+          print(json.dumps({
+              "scene_files": p["scene_files"],
+              "script_meta_guid_count": p["script_meta_guid_count"],
+              "m_script_references": p["m_script_references"],
+              "resolved_to_cs_meta": p["resolved_to_cs_meta"],
+              "placeholder_references": p["placeholder_references"],
+              "unknown_references": p["unknown_references"],
+              "unreadable_scenes": p["unreadable_scenes"],
+              "duplicate_script_guid_diagnostics": len(p["duplicate_script_guid_diagnostics"])
+          }, indent=2))
+          if p["scene_files"] == 0:
+              raise SystemExit("Export contains no Unity scenes.")
+          if p["m_script_references"] == 0:
+              raise SystemExit("Export contains no serialized MonoBehaviour script references.")
+          if p["placeholder_references"] != 0:
+              raise SystemExit("AssetRipper placeholder script GUIDs remain in the export.")
+          if p["unreadable_scenes"] != 0:
+              raise SystemExit("One or more exported scenes could not be scanned.")
+          if p["duplicate_script_guid_diagnostics"]:
+              raise SystemExit("Duplicate C# script GUIDs were found.")
+          PY
+
+          echo "Unity export size:"
+          du -sh "$PROJECT"
+          echo "Scene count:"
+          find "$PROJECT/Assets/Scenes" -type f -name '*.unity' | wc -l
+          echo "C# source count:"
+          find "$PROJECT/Assets" -type f -name '*.cs' | wc -l
+
+      - name: Upload validated Unity project
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-unity-project
+          path: FFNOVA_UNITY_EXPORT/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Upload export diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-unity-export-diagnostics
+          path: |
+            assetripper-unity-export.log
+            unity-export-scene-audit.json
+          if-no-files-found: warn
+          retention-days: 14
