@@ -185,17 +185,20 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         )
 
         plan = self.plan()
-        self.assertIn(stale_guid, plan["old_to_new"])
-        apply_plan(plan)
+        self.assertEqual(plan["export_build_settings_guid_mismatches"], 1)
+        self.assertNotIn(stale_guid, plan["old_to_new"])
+        result = apply_plan(plan)
+        self.assertEqual(result["build_settings_guid_fields_normalized"], 1)
 
-        result = settings.read_text(encoding="utf-8")
-        self.assertIn(self.source_guids[1], result)
-        self.assertNotIn(stale_guid, result)
-        self.assertNotIn(self.export_guids[1], result)
+        settings_text = settings.read_text(encoding="utf-8")
+        self.assertIn(self.source_guids[1], settings_text)
+        self.assertNotIn(stale_guid, settings_text)
+        self.assertNotIn(self.export_guids[1], settings_text)
 
-    def test_rejects_export_build_settings_guid_collision_with_unrelated_asset(self):
+    def test_preserves_unrelated_asset_guid_when_build_settings_guid_is_stale(self):
         stale_guid = "f" * 32
-        (self.export / "Assets/Prefabs/BuildGuidCollision.asset.meta").write_text(
+        unrelated_meta = self.export / "Assets/Prefabs/BuildGuidOwner.asset.meta"
+        unrelated_meta.write_text(
             "fileFormatVersion: 2\nguid: {}\n".format(stale_guid),
             encoding="utf-8",
         )
@@ -205,8 +208,12 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
             value.replace(self.export_guids[1], stale_guid, 1),
             encoding="utf-8",
         )
-        with self.assertRaisesRegex(ValueError, "assigned to an unrelated asset"):
-            self.plan()
+
+        plan = self.plan()
+        result = apply_plan(plan)
+        self.assertEqual(result["build_settings_guid_fields_normalized"], 1)
+        self.assertIn(self.source_guids[1], settings.read_text(encoding="utf-8"))
+        self.assertIn(stale_guid, unrelated_meta.read_text(encoding="utf-8"))
 
     def test_rejects_export_build_settings_path_mismatch(self):
         settings = self.export / "ProjectSettings/EditorBuildSettings.asset"
