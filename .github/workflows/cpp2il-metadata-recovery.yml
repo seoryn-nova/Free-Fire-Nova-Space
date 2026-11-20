@@ -49,6 +49,7 @@ jobs:
 
       - name: Validate exact game hashes and manual registration addresses
         run: |
+          set -o pipefail
           python tools/validate_il2cpp_registration.py \
             --binary "com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so" \
             --metadata "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat" \
@@ -67,6 +68,7 @@ jobs:
 
       - name: Generate DummyDll with validated registration addresses
         run: |
+          set -o pipefail
           python tools/run_il2cppdumper.py \
             --app-dir "$RUNNER_TEMP/Il2CppDumper" \
             --binary "$RUNNER_TEMP/libil2cpp-decoded.so" \
