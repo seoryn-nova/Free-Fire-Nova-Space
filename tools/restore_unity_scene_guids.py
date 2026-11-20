@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Restore original scene asset GUIDs and remap their serialized references.
+"""Restore scene GUID identities across a fresh AssetRipper Unity export.
 
-This operates only on a separate AssetRipper-exported Unity project. It uses
-scene build-index/path mapping plus the original project's scene .meta and
-EditorBuildSettings GUIDs as the source of truth. It never edits the source
-project. AssetRipper-generated scene GUIDs are remapped throughout Unity text
-assets before the original scene .meta sidecars are copied into the export.
+The checked-in source project uses sequential levelN scene paths; the fresh
+export restores the historical original_scene_path names. The CSV maps both
+layouts by build index. This tool validates both build-settings files and both
+sets of scene sidecars, then remaps references and restores source GUIDs only
+inside the separately downloaded export. The source project is never edited.
 """
 from __future__ import annotations
 
@@ -263,7 +263,7 @@ def build_plan(
             if len(hash_mismatches) < 10:
                 hash_mismatches.append({
                     "build_index": index,
-                    "scene": relative.as_posix(),
+                    "scene": target_relative.as_posix(),
                     "expected_sha": expected_hash,
                     "actual_sha": actual_hash,
                 })
