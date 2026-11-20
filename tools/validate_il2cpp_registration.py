@@ -1506,18 +1506,101 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
     }
 
 
+def decode_absolute_alternating_page_xor(
+    binary: bytes, offset: int, word_count: int, mask: int = GENERIC_TABLE_XOR_MASK,
+    page_size: int = 4096,
+) -> Tuple[int, ...]:
+    """XOR words on even absolute file pages; odd pages remain clear."""
+    values = struct.unpack_from("<{}I".format(word_count), binary, offset)
+    decoded = []
+    for index, value in enumerate(values):
+        file_offset = offset + index * 4
+        absolute_page = file_offset // page_size
+        decoded.append(value ^ mask if absolute_page % 2 == 0 else value)
+    return tuple(decoded)
+
+
+def read_metadata_method_definition_count(metadata: bytes) -> int:
+    """Read the v24.1 MethodDefinition count from the metadata header."""
+    if len(metadata) < 0x38:
+        raise ValueError("Metadata is too short to contain the methods header.")
+    sanity, version = struct.unpack_from("<Ii", metadata, 0)
+    if sanity != 0xFAB11BAF or version != 24:
+        raise ValueError(
+            "Expected Unity metadata v24.x, found sanity 0x{:08X}, version {}."
+            .format(sanity, version)
+        )
+    methods_offset, methods_size = struct.unpack_from("<Ii", metadata, 0x30)
+    # For Unity 24.1, Il2CppMethodDefinition has no customAttributeIndex:
+    # 12 fixed-width 32-bit fields are not present; the packed record is 52 bytes.
+    method_record_size = 52
+    if methods_size <= 0 or methods_size % method_record_size:
+        raise ValueError(
+            "Invalid v24.1 methods table size {} (not divisible by {})."
+            .format(methods_size, method_record_size)
+        )
+    if methods_offset > len(metadata) or methods_offset + methods_size > len(metadata):
+        raise ValueError("MethodDefinition table exceeds metadata bounds.")
+    return methods_size // method_record_size
+
+
+def audit_method_spec_page_xor(
+    binary: bytes,
+    method_specs_offset: int,
+    method_specs_count: int,
+    method_definition_count: int,
+    generic_inst_count: int,
+) -> dict:
+    """Validate the 4KB absolute-page XOR decoding of all Il2CppMethodSpec records."""
+    if method_specs_count <= 0:
+        raise ValueError("MethodSpec table is empty.")
+    decoded = decode_absolute_alternating_page_xor(
+        binary, method_specs_offset, method_specs_count * 3
+    )
+    invalid_method_definitions = []
+    invalid_class_indexes = []
+    invalid_method_inst_indexes = []
+    samples = []
+    for index in range(method_specs_count):
+        values = decoded[index * 3:index * 3 + 3]
+        signed = tuple(value if value < 0x80000000 else value - 0x100000000 for value in values)
+        method_definition_index, class_index_index, method_index_index = signed
+        if not 0 <= method_definition_index < method_definition_count:
+            invalid_method_definitions.append((index, method_definition_index))
+        if class_index_index != -1 and not 0 <= class_index_index < generic_inst_count:
+            invalid_class_indexes.append((index, class_index_index))
+        if method_index_index != -1 and not 0 <= method_index_index < generic_inst_count:
+            invalid_method_inst_indexes.append((index, method_index_index))
+        if len(samples) < 12:
+            samples.append({
+                "index": index,
+                "method_definition_index": method_definition_index,
+                "class_index_index": class_index_index,
+                "method_index_index": method_index_index,
+            })
+    return {
+        "record_count": method_specs_count,
+        "record_size": 12,
+        "page_size": 4096,
+        "page_xor_mask": "0x{:08X}".format(GENERIC_TABLE_XOR_MASK),
+        "absolute_even_pages_xored": True,
+        "invalid_method_definition_count": len(invalid_method_definitions),
+        "invalid_class_index_count": len(invalid_class_indexes),
+        "invalid_method_inst_index_count": len(invalid_method_inst_indexes),
+        "first_invalid_method_definitions": invalid_method_definitions[:20],
+        "first_invalid_class_indexes": invalid_class_indexes[:20],
+        "first_invalid_method_inst_indexes": invalid_method_inst_indexes[:20],
+        "decoded_samples": samples,
+    }
+
+
 def decode_alternating_page_xor(
     binary: bytes, offset: int, word_count: int, mask: int = GENERIC_TABLE_XOR_MASK,
     page_size: int = 4096,
 ) -> Tuple[int, ...]:
-    values = list(struct.unpack_from("<{}I".format(word_count), binary, offset))
-    first_page = offset // page_size
-    decoded = []
-    for index, value in enumerate(values):
-        file_offset = offset + index * 4
-        relative_page = (file_offset // page_size) - first_page
-        decoded.append(value ^ mask if relative_page % 2 == 0 else value)
-    return tuple(decoded)
+    return decode_absolute_alternating_page_xor(
+        binary, offset, word_count, mask=mask, page_size=page_size
+    )
 
 
 def decode_protected_type_words(data_word: int, bits_word: int) -> Tuple[int, int]:
@@ -1715,6 +1798,47 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     decoded = decode_alternating_page_xor(binary, offset, count * 3)
     patched = bytearray(binary)
     struct.pack_into("<{}I".format(len(decoded)), patched, offset, *decoded)
+
+    method_specs_offset = int(report["method_specs_file_offset"], 16)
+    method_specs_count = int(report["method_specs_count"])
+    method_definition_count = int(report["metadata_method_definition_count"])
+    generic_inst_count = int(report["generic_inst_count"])
+    method_specs_va = int(report["method_specs_va"], 16)
+    original_segments = parse_elf32_segments(binary)
+    mapped_method_specs_offset = map_va_to_offset(
+        method_specs_va, method_specs_count * 12, original_segments
+    )
+    if mapped_method_specs_offset != method_specs_offset:
+        raise ValueError("MethodSpec VA/file offset mapping does not match the validation report.")
+
+    method_spec_audit = audit_method_spec_page_xor(
+        binary,
+        method_specs_offset,
+        method_specs_count,
+        method_definition_count,
+        generic_inst_count,
+    )
+    if (
+        method_spec_audit["invalid_method_definition_count"]
+        or method_spec_audit["invalid_class_index_count"]
+        or method_spec_audit["invalid_method_inst_index_count"]
+    ):
+        raise ValueError(
+            "Absolute-page XOR decoding did not validate all MethodSpec records: {}"
+            .format(method_spec_audit)
+        )
+    decoded_method_specs = decode_absolute_alternating_page_xor(
+        binary, method_specs_offset, method_specs_count * 3
+    )
+    struct.pack_into(
+        "<{}I".format(len(decoded_method_specs)),
+        patched,
+        method_specs_offset,
+        *decoded_method_specs,
+    )
+    report["method_specs_page_xor_audit"] = method_spec_audit
+    report["method_specs_page_xor_decoded_count"] = method_specs_count
+
     segments = parse_elf32_segments(bytes(patched))
 
     type_entries = report.get("il2cpp_type_23_entries", [])
@@ -2236,6 +2360,15 @@ def main() -> int:
 
         generic_parameter_count = read_generic_parameter_count(metadata)
         report = validate_registration(binary, generic_parameter_count)
+        method_definition_count = read_metadata_method_definition_count(metadata)
+        report["metadata_method_definition_count"] = method_definition_count
+        report["method_specs_page_xor_audit"] = audit_method_spec_page_xor(
+            binary,
+            int(report["method_specs_file_offset"], 16),
+            int(report["method_specs_count"]),
+            method_definition_count,
+            int(report["generic_inst_count"]),
+        )
         report["type_definition_parent_audit"] = audit_type_definition_parent_indices(
             metadata, binary, report
         )
