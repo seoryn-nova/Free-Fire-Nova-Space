@@ -11,6 +11,7 @@ from validate_il2cpp_registration import (
     decode_protected_i8_words,
     decode_protected_r8_words,
     decode_protected_small_integer_words,
+    decode_protected_class_value_index,
 )
 
 
@@ -86,6 +87,26 @@ class RegistrationValidationTests(unittest.TestCase):
         )
         self.assertEqual(data, 19)
         self.assertEqual((bits >> 16) & 0xFF, 0x04)
+
+    def test_decodes_protected_class_index_without_changing_type_flags(self):
+        bits = 0x1F111F1F
+        data, decoded_bits = decode_protected_class_value_index(0x1F1F1F04, bits)
+        self.assertEqual(data, 27)
+        self.assertEqual(decoded_bits, bits)
+
+    def test_decodes_protected_valuetype_index_without_changing_type_flags(self):
+        bits = 0x1F121F1F
+        data, decoded_bits = decode_protected_class_value_index(0x1F1F1F00, bits)
+        self.assertEqual(data, 31)
+        self.assertEqual(decoded_bits, bits)
+
+    def test_rejects_unexpected_class_value_index(self):
+        with self.assertRaisesRegex(ValueError, "expected 27"):
+            decode_protected_class_value_index(0x1F1F1F05, 0x1F111F1F)
+
+    def test_rejects_unprotected_class_value_index(self):
+        with self.assertRaisesRegex(ValueError, "already in range"):
+            decode_protected_class_value_index(27, 0x1F111F1F)
 
     def test_rejects_wrong_protected_type_decode(self):
         with self.assertRaisesRegex(ValueError, "did not decode"):
