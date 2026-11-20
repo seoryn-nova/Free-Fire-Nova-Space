@@ -15,6 +15,7 @@ from validate_il2cpp_registration import (
     decode_protected_generic_parameter_index,
     read_generic_parameter_count,
     classify_szarray_element_pointer,
+    resolve_szarray_index_candidate,
 )
 
 
@@ -149,6 +150,19 @@ class RegistrationValidationTests(unittest.TestCase):
             classify_szarray_element_pointer(raw, pointer_set),
             (False, True),
         )
+
+    def test_resolves_xor_decoded_szarray_table_index(self):
+        pointers = [0x03600010, 0x03600020, 0x03600030]
+        raw = 2 ^ 0x1F1F1F1F
+        self.assertEqual(
+            resolve_szarray_index_candidate(raw, pointers),
+            (2, 0x03600030),
+        )
+
+    def test_rejects_out_of_range_szarray_table_index_candidate(self):
+        pointers = [0x03600010, 0x03600020, 0x03600030]
+        raw = 3 ^ 0x1F1F1F1F
+        self.assertEqual(resolve_szarray_index_candidate(raw, pointers), (None, None))
 
     def test_reads_v24_generic_parameter_count_from_metadata_header(self):
         metadata = bytearray(112)
