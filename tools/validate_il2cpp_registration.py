@@ -328,30 +328,22 @@ def sanitize_string_default_value_references(
 
 
 def classify_type_definition_parent_index(
-    parent_index: int, type_enum_codes: List[Optional[int]]
+    parent_index: int,
+    type_enum_codes: List[Optional[int]],
+    decoded_type_enum_codes: Optional[List[Optional[int]]] = None,
 ) -> dict:
-    """Classify a raw and XOR-decoded TypeDefinition parent type reference."""
-    raw_code = (
-        type_enum_codes[parent_index]
-        if 0 <= parent_index < len(type_enum_codes)
-        else None
-    )
-    decoded_index = (
-        parent_index ^ GENERIC_TABLE_XOR_MASK
-        if parent_index >= 0
-        else None
-    )
+    """Classify the raw and decoded enum of a parent type-table entry."""
+    in_range = 0 <= parent_index < len(type_enum_codes)
+    raw_code = type_enum_codes[parent_index] if in_range else None
     decoded_code = (
-        type_enum_codes[decoded_index]
-        if decoded_index is not None and decoded_index < len(type_enum_codes)
+        decoded_type_enum_codes[parent_index]
+        if in_range and decoded_type_enum_codes is not None
         else None
     )
     return {
-        "raw_index_in_range": raw_code is not None,
+        "index_in_range": in_range,
         "raw_type_code": raw_code,
-        "xor_index": decoded_index,
-        "xor_index_in_range": decoded_code is not None,
-        "xor_type_code": decoded_code,
+        "decoded_type_code": decoded_code,
     }
 
 
@@ -360,21 +352,28 @@ def classify_byval_type_reference(
     type_data_words: List[int],
     type_enum_codes: List[Optional[int]],
     type_definition_index: int,
+    type_bits_words: Optional[List[int]] = None,
 ) -> dict:
-    """Check whether a TypeDefinition byvalTypeIndex resolves to its own class type."""
+    """Check the byval type record and its decoded type/data words."""
     in_range = 0 <= byval_type_index < len(type_enum_codes)
     if not in_range:
         return {
             "in_range": False,
             "type_code": None,
+            "decoded_type_code": None,
             "data_word": None,
             "data_matches_type_definition": False,
             "xor_data_matches_type_definition": False,
         }
     data_word = type_data_words[byval_type_index]
+    decoded_type_code = None
+    if type_bits_words is not None:
+        decoded_bits_word = type_bits_words[byval_type_index] ^ GENERIC_TABLE_XOR_MASK
+        decoded_type_code = (decoded_bits_word >> 16) & 0xFF
     return {
         "in_range": True,
         "type_code": type_enum_codes[byval_type_index],
+        "decoded_type_code": decoded_type_code,
         "data_word": data_word,
         "data_matches_type_definition": data_word == type_definition_index,
         "xor_data_matches_type_definition": (
@@ -413,12 +412,17 @@ def audit_type_definition_parent_indices(
     type_table_offset = map_va_to_offset(types_va, types_count * 4, segments)
     type_pointers = read_u32_array(binary, type_table_offset, types_count)
     type_enum_codes = []
+    decoded_type_enum_codes = []
     type_data_words = []
+    type_bits_words = []
     for pointer in type_pointers:
         type_offset = map_va_to_offset(pointer, 8, segments)
         data_word, bits_word = read_u32_array(binary, type_offset, 2)
         type_data_words.append(data_word)
+        type_bits_words.append(bits_word)
         type_enum_codes.append((bits_word >> 16) & 0xFF)
+        decoded_bits_word = bits_word ^ GENERIC_TABLE_XOR_MASK
+        decoded_type_enum_codes.append((decoded_bits_word >> 16) & 0xFF)
 
     string_offset, string_size = struct.unpack_from("<Ii", metadata, 24)
     if (
@@ -443,13 +447,13 @@ def audit_type_definition_parent_indices(
     raw_primitive_count = 0
     raw_class_like_count = 0
     raw_parent_out_of_range = 0
-    xor_parent_class_like_count = 0
-    xor_parent_index_in_range_count = 0
-    xor_parent_candidates = 0
     parent_count = 0
+    decoded_parent_primitive_count = 0
+    decoded_parent_class_like_count = 0
     samples = []
     type_definition_count = type_definitions_size // type_definition_record_size
     byval_type_code_counts = {}
+    byval_decoded_type_code_counts = {}
     byval_type_out_of_range_count = 0
     byval_type_primitive_count = 0
     byval_type_class_like_count = 0
@@ -460,9 +464,14 @@ def audit_type_definition_parent_indices(
     for type_index in range(type_definition_count):
         record_offset = type_definitions_offset + type_index * type_definition_record_size
         name_index, namespace_index = struct.unpack_from("<II", metadata, record_offset)
-        byval_type_index, parent_index = struct.unpack_from("<ii", metadata, record_offset + 8)
+        byval_type_index = struct.unpack_from("<i", metadata, record_offset + 8)[0]
+        parent_index = struct.unpack_from("<i", metadata, record_offset + 20)[0]
         byval_result = classify_byval_type_reference(
-            byval_type_index, type_data_words, type_enum_codes, type_index
+            byval_type_index,
+            type_data_words,
+            type_enum_codes,
+            type_index,
+            type_bits_words,
         )
         if not byval_result["in_range"]:
             byval_type_out_of_range_count += 1
@@ -470,6 +479,12 @@ def audit_type_definition_parent_indices(
             byval_code = byval_result["type_code"]
             byval_key = "0x{:02X}".format(byval_code)
             byval_type_code_counts[byval_key] = byval_type_code_counts.get(byval_key, 0) + 1
+            decoded_byval_code = byval_result["decoded_type_code"]
+            if decoded_byval_code is not None:
+                decoded_key = "0x{:02X}".format(decoded_byval_code)
+                byval_decoded_type_code_counts[decoded_key] = (
+                    byval_decoded_type_code_counts.get(decoded_key, 0) + 1
+                )
             if byval_code in primitive_codes:
                 byval_type_primitive_count += 1
             if byval_code in class_like_codes:
@@ -487,6 +502,10 @@ def audit_type_definition_parent_indices(
                     "type_name": metadata_string(name_index),
                     "byval_type_index": byval_type_index,
                     "byval_type_code": "0x{:02X}".format(byval_code),
+                    "decoded_byval_type_code": (
+                        None if decoded_byval_code is None
+                        else "0x{:02X}".format(decoded_byval_code)
+                    ),
                     "byval_data_word": "0x{:08X}".format(byval_result["data_word"]),
                     "data_matches_type_definition": byval_result["data_matches_type_definition"],
                     "xor_data_matches_type_definition": byval_result["xor_data_matches_type_definition"],
@@ -494,9 +513,11 @@ def audit_type_definition_parent_indices(
         if parent_index < 0:
             continue
         parent_count += 1
-        classified = classify_type_definition_parent_index(parent_index, type_enum_codes)
+        classified = classify_type_definition_parent_index(
+            parent_index, type_enum_codes, decoded_type_enum_codes
+        )
         raw_code = classified["raw_type_code"]
-        xor_code = classified["xor_type_code"]
+        decoded_parent_code = classified["decoded_type_code"]
         if raw_code is None:
             raw_parent_out_of_range += 1
         else:
@@ -506,11 +527,10 @@ def audit_type_definition_parent_indices(
                 raw_primitive_count += 1
             if raw_code in class_like_codes:
                 raw_class_like_count += 1
-        if classified["xor_index_in_range"]:
-            xor_parent_index_in_range_count += 1
-            xor_parent_candidates += 1
-            if xor_code in class_like_codes:
-                xor_parent_class_like_count += 1
+        if decoded_parent_code in primitive_codes:
+            decoded_parent_primitive_count += 1
+        if decoded_parent_code in class_like_codes:
+            decoded_parent_class_like_count += 1
         if raw_code in primitive_codes and len(samples) < 80:
             samples.append({
                 "type_definition_index": type_index,
@@ -519,9 +539,9 @@ def audit_type_definition_parent_indices(
                 "byval_type_index": byval_type_index,
                 "raw_parent_index": parent_index,
                 "raw_parent_type_code": "0x{:02X}".format(raw_code),
-                "xor_parent_index": classified["xor_index"],
-                "xor_parent_type_code": (
-                    None if xor_code is None else "0x{:02X}".format(xor_code)
+                "decoded_parent_type_code": (
+                    None if decoded_parent_code is None
+                    else "0x{:02X}".format(decoded_parent_code)
                 ),
             })
 
@@ -529,6 +549,7 @@ def audit_type_definition_parent_indices(
         "type_definition_record_size": type_definition_record_size,
         "type_definition_count": type_definition_count,
         "byval_type_code_counts": byval_type_code_counts,
+        "byval_decoded_type_code_counts": byval_decoded_type_code_counts,
         "byval_type_out_of_range_count": byval_type_out_of_range_count,
         "byval_type_primitive_count": byval_type_primitive_count,
         "byval_type_class_like_count": byval_type_class_like_count,
@@ -540,8 +561,8 @@ def audit_type_definition_parent_indices(
         "raw_parent_primitive_count": raw_primitive_count,
         "raw_parent_out_of_range_count": raw_parent_out_of_range,
         "raw_parent_type_code_counts": raw_parent_code_counts,
-        "xor_parent_index_in_range_count": xor_parent_index_in_range_count,
-        "xor_parent_class_like_count": xor_parent_class_like_count,
+        "decoded_parent_primitive_count": decoded_parent_primitive_count,
+        "decoded_parent_class_like_count": decoded_parent_class_like_count,
         "primitive_parent_samples": samples,
     }
 
