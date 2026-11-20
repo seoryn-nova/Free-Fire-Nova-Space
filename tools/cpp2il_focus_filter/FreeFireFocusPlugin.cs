@@ -23,40 +23,51 @@ public sealed class FreeFireFocusPlugin : Cpp2IlPlugin
 
 public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
 {
-    private static readonly Dictionary<string, string[]?> TargetMethods =
-        new(StringComparer.Ordinal)
+    private sealed class TypeSelection
+    {
+        public readonly string Name;
+        public readonly string[]? Methods;
+
+        public TypeSelection(string name, string[]? methods)
         {
-            ["COW.GameStartup"] = Set(
-                "Awake", "Start", "CheckAndDownloadOBB", "WaitingForFetchingOBB",
-                "StartGame", "StartLauncher", "LaunchGame", "GetConfigServerData"
-            ),
-            ["COW.COWGameBase"] = Set(
-                "IsMatchGame", "OnAwake", "OnDestroy", "OnSceneLoaded"
-            ),
-            ["COW.MatchGame"] = Set(
-                "OnAwake", "InitGRIData", "OnSceneLoaded", "OnUnInit", "OnDestroy",
-                "RegisterRepEntity", "UnRegisterRepEntity", "GetRepEntity",
-                "OnSyncReplicationData", "OnRequestQuitMatchRes",
-                "SendQuitRequest", "RoomSpectatorRequestQuitMatch",
-                "RequestQuitMatch", "CreatePlayer", "OnAddPlayer"
-            ),
-            ["COW.GamePlay.Player"] = Set(
-                "OnOnDestroy", "OnAwake", "TakeDamage",
-                "StartPendingRevive", "StopPendingRevive", "ReviveInitState",
-                "ReviveClearDamageZone", "get_CurHP", "set_CurHP", "get_MaxHP",
-                "get_CurrentDeathCount", "GetDeathCount", "OnPlayerTotalDamageChanged"
-            ),
-            ["COW.PCMatchGameClient"] = Set(
-                "OnConnected", "OnDisconnected", "OnPingSent", "Update",
-                "Send", "HandleRecvPacket"
-            ),
-            ["COW.GameConfig"] = Set(
-                "OverrideServerAddr", "SelectServer", "UpdateServerConfigFromHTTPVerGet"
-            ),
-            // Keep this small type intact so the selected network entry points
-            // retain their local method/type references during ISIL analysis.
-            ["COW.NetworkImpl"] = null
-        };
+            Name = name;
+            Methods = methods;
+        }
+    }
+
+    private static readonly TypeSelection[] TargetMethods =
+    {
+        new TypeSelection("COW.GameStartup", Set(
+            "Awake", "Start", "CheckAndDownloadOBB", "WaitingForFetchingOBB",
+            "StartGame", "StartLauncher", "LaunchGame", "GetConfigServerData"
+        )),
+        new TypeSelection("COW.COWGameBase", Set(
+            "IsMatchGame", "OnAwake", "OnDestroy", "OnSceneLoaded"
+        )),
+        new TypeSelection("COW.MatchGame", Set(
+            "OnAwake", "InitGRIData", "OnSceneLoaded", "OnUnInit", "OnDestroy",
+            "RegisterRepEntity", "UnRegisterRepEntity", "GetRepEntity",
+            "OnSyncReplicationData", "OnRequestQuitMatchRes",
+            "SendQuitRequest", "RoomSpectatorRequestQuitMatch",
+            "RequestQuitMatch", "CreatePlayer", "OnAddPlayer"
+        )),
+        new TypeSelection("COW.GamePlay.Player", Set(
+            "OnOnDestroy", "OnAwake", "TakeDamage",
+            "StartPendingRevive", "StopPendingRevive", "ReviveInitState",
+            "ReviveClearDamageZone", "get_CurHP", "set_CurHP", "get_MaxHP",
+            "get_CurrentDeathCount", "GetDeathCount", "OnPlayerTotalDamageChanged"
+        )),
+        new TypeSelection("COW.PCMatchGameClient", Set(
+            "OnConnected", "OnDisconnected", "OnPingSent", "Update",
+            "Send", "HandleRecvPacket"
+        )),
+        new TypeSelection("COW.GameConfig", Set(
+            "OverrideServerAddr", "SelectServer", "UpdateServerConfigFromHTTPVerGet"
+        )),
+        // Keep this small type intact so the selected network entry points
+        // retain their local method/type references during ISIL analysis.
+        new TypeSelection("COW.NetworkImpl", null)
+    };
 
     private static string[] Set(params string[] names) => names;
 
@@ -92,7 +103,7 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
         var removedTypes = gameAssembly.Types.RemoveAll(type =>
         {
             var fullName = type.Definition?.FullName ?? "";
-            return !TargetMethods.Keys.Any(root => IsRootOrNested(fullName, root));
+            return !TargetMethods.Any(target => IsRootOrNested(fullName, target.Name));
         });
 
         var keptMethodCount = 0;
@@ -101,14 +112,14 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
         foreach (var type in gameAssembly.Types)
         {
             var fullName = type.Definition?.FullName ?? "";
-            var root = TargetMethods.Keys.FirstOrDefault(
-                candidate => IsRootOrNested(fullName, candidate)
+            var target = TargetMethods.FirstOrDefault(
+                candidate => IsRootOrNested(fullName, candidate.Name)
             );
 
-            if (root is null)
+            if (target is null)
                 continue;
 
-            var allowed = TargetMethods[root];
+            var allowed = target.Methods;
             if (allowed is null)
             {
                 keptMethodCount += type.Methods.Count;
