@@ -161,3 +161,17 @@ AlphaIsland restoration milestone: the 26 original `SceneSplitManager` MonoBehav
 
 
 The whole-project scene-script audit completed successfully in GitHub Actions run 44778345664. Results: 2,521 scenes scanned; 26,772 total script references; 26,733 placeholder references across 2,502 scenes; 33 references resolving to current project .cs.meta GUIDs; 6 other GUID references; 0 unreadable scenes; 0 duplicate script-meta GUID diagnostics. The workflow's unit tests, full scan, and JSON artifact upload succeeded. Details are in SCENE_SCRIPT_AUDIT_BASELINE.md (artifact 14650602748). This confirms a full AssetRipper re-import is required; scene script GUIDs must not be mass-replaced.
+
+
+## AssetRipper Android input layout correction (2026-11-20)
+
+A source-level inspection of AssetRipper's AndroidGameStructure showed that Android detection expects the input root to contain both assets/bin/Data and lib; IL2CPP detection then locates libil2cpp.so under lib and metadata under assets/bin/Data/Managed/Metadata/global-metadata.dat. The previous staging helper made a Data-only directory and did not preserve that root structure. The helper has now been corrected to stage the full extracted APK root and overlay OBB Data at assets/bin/Data, preserving native libraries at lib/armeabi-v7a/.
+
+- Updated tool: tools/prepare_assetripper_input.py
+- Default output: FFNOVA_ASSETRIPPER_ANDROID/
+- Staging unit tests: 3 passed in GitHub Actions run 44779189086.
+- Full-data preflight: workflow run 44779493588 is validating the actual APK+OBB tree and collision-free merge.
+- Updated instructions: AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md.
+- AssetRipper reference: https://github.com/AssetRipper/AssetRipper/blob/master/Source/AssetRipper.Import/Platforms/AndroidGameStructure.cs
+
+Do not use the older FFNOVA_ASSETRIPPER_INPUT/Data/ layout for the next import. The new staging path is structurally compatible with AssetRipper's Android detector, but no fresh AssetRipper export or Unity build has yet been executed.
