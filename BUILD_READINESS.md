@@ -100,11 +100,12 @@ For an isolated owner-controlled test build, configure a separate application id
 
 ## 4. Fastest safe route to a real APK test
 
-1. **Re-import OBB and APK data in AssetRipper.** Use the already committed `tools/prepare_assetripper_input.py` and `AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md`. The default hardlink mode avoids copying another 1.8 GB when source and destination are on the same volume; treat the hardlink staging folder as read-only.
-2. **Validate script restoration before scene repair.** Confirm original MonoScript identities for Scene Streaming types and check that the scene `m_Script` fields resolve to real script GUIDs, not the placeholder GUID.
-3. **Re-export into a new output folder.** Do not export over `FF NOVA SPACE/`. Compare the new scene/component data and only then bring validated files into the working project.
-4. **Complete the missing runtime implementations.** Start with scene streaming and launcher/bootstrap dependencies, then proceed to local player movement, camera, weapon presentation, and test-only match behavior. Keep each reconstructed subsystem separate and testable.
-5. **Run a Unity editor compile and Android smoke build on the target machine.** Use the exact editor version first. Fix compilation/package/ABI errors before attempting the full playable flow.
+1. **Prepare a complete Android root** with the corrected `tools/prepare_assetripper_input.py` and `AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md`. The output must preserve `assets/bin/Data` and `lib/armeabi-v7a` under one root so AssetRipper can detect IL2CPP. Do not use the older Data-only staging folder.
+2. **Verify IL2CPP detection before export.** AssetRipper should identify Android / IL2CPP and find both `global-metadata.dat` and `libil2cpp.so`. Stop if the backend is Unknown.
+3. **Re-import and validate script restoration.** Confirm original MonoScript identities and serialized fields; run the scene-script audit against the new export. The known placeholder GUID count must be zero before scene files are accepted.
+4. **Re-export into a new output folder.** Do not export over `FF NOVA SPACE/`. Compare scene/component data and only then bring validated files into a separate test copy of the working project.
+5. **Complete missing runtime implementations.** Start with scene streaming and launcher/bootstrap dependencies, then proceed to local player movement, camera, weapon presentation, and test-only match behavior. Keep each reconstructed subsystem separate and testable.
+6. **Run a Unity editor compile and Android smoke build on the target machine.** Use Unity 2018.4.11f1 first. Fix compilation/package/ABI errors before attempting the full playable flow.
 
 ## 5. Build verification status
 
@@ -150,3 +151,16 @@ The 26 original `SceneSplitManager` component payloads have now been reattached 
 ### Full-project scene-script audit result (2026-11-20)
 
 A new read-only GitHub Actions workflow scanned all 2,521 scene files. It found 26,772 m_Script references: 26,733 use the known AssetRipper placeholder GUID across 2,502 scenes; only 33 resolve to current project C# .meta GUIDs; 6 point to other GUIDs; 0 scenes were unreadable; and 0 duplicate script .meta GUIDs were found. This confirms the blocker affects almost the entire exported scene set, not just the four samples. Do not bulk-replace placeholder GUIDs. Full counts and the six unknown GUIDs are recorded in [SCENE_SCRIPT_AUDIT_BASELINE.md](SCENE_SCRIPT_AUDIT_BASELINE.md). Workflow run: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44778345664.
+
+
+## 8. Correct Android IL2CPP input layout and staging correction
+
+The previous staging utility produced a Data-only folder. After inspecting AssetRipper's Android platform detector, this was corrected: the current importer expects the root to contain `assets/bin/Data` and `lib`; it searches recursively below `lib` for `libil2cpp.so` and reads metadata from `assets/bin/Data/Managed/Metadata/global-metadata.dat`. A Data-only folder does not satisfy the Android root layout and may fail to be detected as IL2CPP.
+
+The updated utility now stages the complete extracted APK root plus OBB Data overlaid into `assets/bin/Data`, preserving the native `lib/armeabi-v7a` tree. Its default output root is `FFNOVA_ASSETRIPPER_ANDROID/`. It verifies the presence of the metadata file, `libil2cpp.so`, and `libunity.so` before staging.
+
+The CI fixture tests for the updated staging logic pass (three tests). Those tests validate layout recognition, required native inputs, and collision rejection. The full 1.8 GB repository data scan has not yet been run by this workflow; run the documented `--dry-run` command on the actual checkout before creating the hardlink staging tree.
+
+Use Script Content Level 2 initially: current AssetRipper documentation describes this as the default level that exports full methods for Mono and dummy method bodies for IL2CPP. It can still generate IL2CPP type/field declarations when the backend is recognized, but it does not restore original gameplay method bodies. Level 3 offers safe IL2CPP method recovery where available and may be Premium-only; do not make it a prerequisite for recovering script identities and serialized fields.
+
+References: [AssetRipper AndroidGameStructure](https://github.com/AssetRipper/AssetRipper/blob/master/Source/AssetRipper.Import/Platforms/AndroidGameStructure.cs), [AssetRipper common issues](https://assetripper.com/guide/common-issues.html), and [scene audit baseline](SCENE_SCRIPT_AUDIT_BASELINE.md).
