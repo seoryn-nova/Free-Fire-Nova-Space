@@ -7,6 +7,7 @@ from validate_il2cpp_registration import (
     parse_elf32_segments,
     validate_registration,
     decode_alternating_page_xor,
+    decode_protected_type_words,
 )
 
 
@@ -47,6 +48,19 @@ class RegistrationValidationTests(unittest.TestCase):
                          original[3])
         decoded = decode_alternating_page_xor(bytes(data), offset, 4)
         self.assertEqual(list(decoded), original)
+
+
+    def test_decodes_protected_type_23_as_i4(self):
+        raw_data = 0x1F1F1F1A
+        raw_bits = 0x1F171F1F
+        data, bits = decode_protected_type_words(raw_data, raw_bits)
+        self.assertEqual(data, 5)
+        self.assertEqual((bits >> 16) & 0xFF, 0x08)
+        self.assertEqual((bits >> 24) & 0x3F, 0)
+
+    def test_rejects_wrong_protected_type_decode(self):
+        with self.assertRaisesRegex(ValueError, "did not decode"):
+            decode_protected_type_words(0, 0)
 
     def test_rejects_non_arm_or_non_elf(self):
         with self.assertRaisesRegex(ValueError, "not a complete ELF"):
