@@ -18,6 +18,7 @@ from validate_il2cpp_registration import (
     classify_byval_type_reference,
     classify_typedef_type_record,
     decode_protected_type_definition_reference_words,
+    apply_protected_type_enum_overrides,
     build_type_definition_semantic_map,
     classify_szarray_element_pointer,
     resolve_szarray_index_candidate,
@@ -295,6 +296,35 @@ class RegistrationValidationTests(unittest.TestCase):
         )
         self.assertEqual(summary["samples"][0]["declared_type_code"], "0x0E")
         self.assertEqual(summary["samples"][0]["type_code"], "0x08")
+
+    def test_applies_semantic_type_enum_overrides_only_at_verified_indexes(self):
+        raw_codes = [0x12, 0x17, 0x0E, 0x15]
+        audit = {
+            "candidates": [
+                {"type_table_index": 1, "decoded_type_code": "0x08"},
+                {"type_table_index": 2, "decoded_type_code": "0x11"},
+            ]
+        }
+        self.assertEqual(
+            apply_protected_type_enum_overrides(raw_codes, audit),
+            [0x12, 0x08, 0x11, 0x15],
+        )
+        self.assertEqual(raw_codes, [0x12, 0x17, 0x0E, 0x15])
+
+    def test_rejects_duplicate_semantic_type_enum_override(self):
+        audit = {
+            "candidates": [
+                {"type_table_index": 1, "decoded_type_code": "0x08"},
+                {"type_table_index": 1, "decoded_type_code": "0x08"},
+            ]
+        }
+        with self.assertRaisesRegex(ValueError, "Duplicate protected type enum override"):
+            apply_protected_type_enum_overrides([0x12, 0x17], audit)
+
+    def test_rejects_out_of_range_semantic_type_enum_override(self):
+        audit = {"candidates": [{"type_table_index": 4, "decoded_type_code": "0x08"}]}
+        with self.assertRaisesRegex(ValueError, "index is out of range"):
+            apply_protected_type_enum_overrides([0x12, 0x17], audit)
 
     def test_decodes_complete_protected_class_type_record(self):
         expected_bits = 0x40120005  # CLASS, byref flag and attributes
