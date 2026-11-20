@@ -145,3 +145,8 @@ The final command returns a failing exit code while any known AssetRipper placeh
 ## AlphaIsland scene component restoration progress
 
 The 26 original `SceneSplitManager` component payloads have now been reattached in `level2494.unity`–`level2519.unity` using the existing script GUID and the original object/GameObject PathIDs. The restored fields (`sceneName`, `color`, `position`, `size`) were checked against `FFNOVA_ALPHAISLAND_SCENE_SPLITS.json` in two batches; all 26 passed. This removes the placeholder script reference for the AlphaIsland split component in those 26 scenes. The separate placeholder components in other scenes remain and have not been mass-replaced.
+
+
+### Full-project scene-script audit result (2026-11-20)
+
+A new read-only GitHub Actions workflow scanned all 2,521 scene files. It found 26,772 m_Script references: 26,733 use the known AssetRipper placeholder GUID across 2,502 scenes; only 33 resolve to current project C# .meta GUIDs; 6 point to other GUIDs; 0 scenes were unreadable; and 0 duplicate script .meta GUIDs were found. This confirms the blocker affects almost the entire exported scene set, not just the four samples. Do not bulk-replace placeholder GUIDs. Full counts and the six unknown GUIDs are recorded in [SCENE_SCRIPT_AUDIT_BASELINE.md](SCENE_SCRIPT_AUDIT_BASELINE.md). Workflow run: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44778345664.
