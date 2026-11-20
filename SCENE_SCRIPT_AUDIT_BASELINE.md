@@ -57,3 +57,12 @@ The first audit run failed only because the test YAML fixture used unescaped bra
 - JSON artifact upload: success.
 
 The workflow is read-only. It did not modify scenes, scripts, GUIDs, or project settings.
+
+
+## Corrected AssetRipper input layout
+
+A later source inspection found that the Android importer expects the root to contain both assets/bin/Data and lib. It locates libil2cpp.so under the root lib directory and global-metadata.dat under assets/bin/Data/Managed/Metadata. The earlier staging helper created only a Data directory and therefore did not satisfy the Android game-root detector.
+
+The helper is now corrected to preserve the full extracted APK root and overlay the OBB Data at assets/bin/Data. It retains lib/armeabi-v7a/libil2cpp.so and libunity.so. The helper's layout/collision tests passed in CI run 44779189086. The full-data preflight workflow 44779493588 checks the real repository tree before the next AssetRipper import.
+
+See AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md for the corrected command and expected layout.
