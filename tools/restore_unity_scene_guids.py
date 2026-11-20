@@ -56,6 +56,7 @@ class SceneRecord:
     target_scene: Path
     target_meta: Path
     old_guid: str
+    export_build_setting_guid: str
     original_guid: str
 
 
@@ -216,6 +217,7 @@ def build_plan(
     records: List[SceneRecord] = []
     seen_original: Dict[str, str] = {}
     seen_export: Dict[str, str] = {}
+    seen_export_settings: Dict[str, str] = {}
     hash_mismatches = []
 
     for index, row in enumerate(rows):
@@ -275,11 +277,15 @@ def build_plan(
                 .format(index, source_relative)
             )
         exported_guid = read_single_guid(target_meta)
-        if export_setting_guid != exported_guid:
+        if export_setting_guid == ZERO_GUID:
+            raise ValueError("Fresh export build-settings contains a zero GUID at index {}.".format(index))
+        previous_setting = seen_export_settings.get(export_setting_guid)
+        if previous_setting is not None:
             raise ValueError(
-                "Fresh export EditorBuildSettings GUID does not match exported scene .meta at index {} ({})."
-                .format(index, target_relative)
+                "Duplicate fresh export build-settings GUID {} at {} and {}."
+                .format(export_setting_guid, previous_setting, target_relative.as_posix())
             )
+        seen_export_settings[export_setting_guid] = target_relative.as_posix()
 
         previous = seen_original.get(original_guid)
         if previous is not None:
@@ -297,16 +303,35 @@ def build_plan(
             target_scene=target_scene,
             target_meta=target_meta,
             old_guid=exported_guid,
+            export_build_setting_guid=export_setting_guid,
             original_guid=original_guid,
         ))
 
-    old_to_new = {
-        record.old_guid: record.original_guid
+    old_to_new: Dict[str, str] = {}
+    old_guid_to_scene: Dict[str, str] = {}
+    original_guid_to_scene = {
+        record.original_guid: record.relative_path.as_posix()
         for record in records
-        if record.old_guid != record.original_guid
     }
-    old_guid_to_scene = {record.old_guid: record.relative_path.as_posix() for record in records}
-    original_guid_to_scene = {record.original_guid: record.relative_path.as_posix() for record in records}
+    for record in records:
+        scene_path = record.relative_path.as_posix()
+        for candidate in {record.old_guid, record.export_build_setting_guid}:
+            if candidate == record.original_guid:
+                continue
+            prior_scene = old_guid_to_scene.get(candidate)
+            if prior_scene is not None and prior_scene != scene_path:
+                raise ValueError(
+                    "A fresh export GUID is assigned to multiple build scenes: {} ({} and {})."
+                    .format(candidate, prior_scene, scene_path)
+                )
+            prior_target = old_to_new.get(candidate)
+            if prior_target is not None and prior_target != record.original_guid:
+                raise ValueError(
+                    "Ambiguous fresh export GUID remap: {} maps to both {} and {}."
+                    .format(candidate, prior_target, record.original_guid)
+                )
+            old_guid_to_scene[candidate] = scene_path
+            old_to_new[candidate] = record.original_guid
 
     # An original GUID may already exist in the exported project only when it
     # belongs to the corresponding scene. Otherwise remapping would collide.
@@ -325,12 +350,13 @@ def build_plan(
                     "Original scene GUID collision: {} is already assigned to {} (scene {})."
                     .format(record.original_guid, existing_path, record.relative_path)
                 )
-        for existing_path in meta_index.get(record.old_guid, []):
-            if existing_path.resolve() != record.target_meta.resolve():
-                raise ValueError(
-                    "AssetRipper scene GUID is also assigned to an unrelated asset: {} ({})."
-                    .format(record.old_guid, existing_path)
-                )
+        for candidate in {record.old_guid, record.export_build_setting_guid}:
+            for existing_path in meta_index.get(candidate, []):
+                if existing_path.resolve() != record.target_meta.resolve():
+                    raise ValueError(
+                        "Fresh export scene/build-settings GUID is also assigned to an unrelated asset: {} ({})."
+                        .format(candidate, existing_path)
+                    )
 
     # Refuse cross-scene cycles: old scene GUIDs must not also be desired
     # canonical GUIDs for a different scene.
