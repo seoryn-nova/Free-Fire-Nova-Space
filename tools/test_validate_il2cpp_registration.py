@@ -70,7 +70,7 @@ class RegistrationValidationTests(unittest.TestCase):
         )
 
         self.assertEqual(summary["record_count"], 3)
-        self.assertEqual(summary["valid_record_count"], 2)
+        self.assertEqual(summary["valid_record_count"], 1)
         self.assertEqual(summary["invalid_method_definition_count"], 1)
         self.assertEqual(summary["invalid_class_index_count"], 1)
         self.assertEqual(summary["invalid_instantiation_index_count"], 0)
