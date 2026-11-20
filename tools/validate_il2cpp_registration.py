@@ -402,7 +402,7 @@ def audit_type_definition_parent_indices(
     def metadata_string(index: int) -> str:
         if index < 0 or index >= len(string_blob):
             return ""
-        end = string_blob.find(b"\\x00", index)
+        end = string_blob.find(bytes([0]), index)
         if end < 0:
             end = len(string_blob)
         return string_blob[index:end].decode("utf-8", errors="replace")
