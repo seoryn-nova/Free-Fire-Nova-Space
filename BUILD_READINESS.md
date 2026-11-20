@@ -180,3 +180,10 @@ This is an import/processing success, not a Unity compile or playable APK. A sep
 
 
 The successful full APK+OBB import log reports 2,521 unique `levelN` names spanning `level0` through `level2520`, with no numeric gaps. Six duplicate name detections are present in the log, so actual exported scene count and GUID/order mapping remain the authoritative validation gate.
+
+
+## 10. First export quality findings
+
+The first complete AssetRipper Unity export finished its asset export, but the scene/MonoBehaviour quality gate rejected it. The old export log has 44 invalid Script ID warnings in four class names and 13 serialized MonoBehaviour layout mismatch errors in three class names. These diagnostics are not fixed by replacing scene GUIDs: AssetRipper's source defines invalid Script ID as a missing exact type match in the loaded assembly manager. See ASSET_RIPPER_IL2CPP_FAILURE_ANALYSIS.md.
+
+A narrow Cpp2IL/Il2CppDumper assembly override experiment is running to test the two game-specific DummyDll assemblies against the 44/13 baseline. A second full export is also running with reliable diagnostics upload and safe scene-order restoration.
