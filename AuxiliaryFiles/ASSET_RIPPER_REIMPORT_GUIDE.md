@@ -115,3 +115,21 @@ py tools\prepare_assetripper_input.py --mode copy
 
 **مهم:** الأداة تجهّز مدخل Android فقط؛ لا تشغّل AssetRipper تلقائياً ولا تدّعي نجاح إعادة الاستيراد. يجب تنفيذ الاستيراد والتصدير في AssetRipper على جهازك، ثم مراجعة السجل وتشغيل أداة الفحص.
 
+
+## نتيجة فحص البيانات الحقيقية على GitHub Actions
+
+تم تشغيل النسخة المصححة من الأداة على الشجرة الفعلية في المستودع باستخدام dry-run:
+
+| المصدر | الملفات | الحجم |
+|---|---:|---:|
+| جذر APK الكامل (com.dts.freefireth) | 766 | 144,723,913 bytes |
+| OBB Data | 33,181 | 1,795,730,091 bytes |
+| **الإجمالي بعد الدمج** | **33,947** | **1,940,454,004 bytes (1.81 GiB)** |
+
+- تصادمات المسارات: **0**.
+- بنية assets/bin/Data وlib/armeabi-v7a: **متحقق منها**.
+- وجود global-metadata.dat وlibil2cpp.so وlibunity.so: **متحقق منه**.
+- تشغيل GitHub Actions: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44779493588
+- لم ينشئ dry-run أي مجلدات أو ملفات، ولم يغيّر مصادر APK/OBB.
+
+الآن أصبحت الأداة مفحوصة على كامل شجرة الإدخال الحقيقية. ما لم يُختبر بعد هو إنشاء hardlinks الفعلية على جهاز المستخدم ثم تنفيذ استيراد AssetRipper نفسه.
