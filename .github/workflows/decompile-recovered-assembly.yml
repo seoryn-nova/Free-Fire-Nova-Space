@@ -1,0 +1,177 @@
+name: Decompile recovered IL2CPP assembly
+
+on:
+  workflow_run:
+    workflows: ["IL2CPP Manual Registration Recovery"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download the recovery artifact from the completed analysis run
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: il2cpp-dummy-dlls-free-fire-1.62.2
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: recovery-artifact
+
+      - name: Extract and validate the recovered Assembly-CSharp.dll
+        id: extract
+        env:
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import os
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          root = Path("recovery-artifact")
+          archives = sorted(root.rglob("Cpp2IL-Recovery-FF1622.zip")) if root.exists() else []
+          if not archives:
+              print("No Cpp2IL recovery archive was uploaded by the source run; skipping decompilation.")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("ready=false\n")
+              raise SystemExit(0)
+
+          matches = []
+          for archive_path in archives:
+              with zipfile.ZipFile(archive_path, "r") as archive:
+                  for info in archive.infolist():
+                      member = PurePosixPath(info.filename)
+                      if (
+                          not info.is_dir()
+                          and member.name.lower() == "assembly-csharp.dll"
+                          and member.parts
+                          and member.parts[0] == "DLL-IL-Recovery"
+                      ):
+                          matches.append((archive_path, info.filename))
+
+          if not matches:
+              print("The Cpp2IL archive contains no recovered Assembly-CSharp.dll; skipping decompilation.")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                  output.write("ready=false\n")
+              raise SystemExit(0)
+
+          if len(matches) != 1:
+              raise SystemExit(
+                  "Expected exactly one Cpp2IL Assembly-CSharp.dll, found {}.".format(len(matches))
+              )
+
+          archive_path, member_name = matches[0]
+          with zipfile.ZipFile(archive_path, "r") as archive:
+              data = archive.read(member_name)
+
+          if len(data) <= 1024:
+              raise SystemExit("Recovered Assembly-CSharp.dll is unexpectedly small ({} bytes).".format(len(data)))
+          if data[:2] != b"MZ":
+              raise SystemExit("Recovered Assembly-CSharp.dll does not have a PE/MZ signature.")
+
+          output_path = Path(os.environ["RUNNER_TEMP"]) / "Assembly-CSharp.dll"
+          output_path.write_bytes(data)
+          digest = hashlib.sha256(data).hexdigest()
+          print("Validated Cpp2IL output:", member_name)
+          print("Assembly size:", len(data), "bytes")
+          print("SHA-256:", digest)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("ready=true\n")
+              output.write("assembly_sha256={}\n".format(digest))
+              output.write("assembly_bytes={}\n".format(len(data)))
+          PY
+
+      - name: Set up .NET SDK for ILSpy
+        if: steps.extract.outputs.ready == 'true'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install pinned ILSpy command-line decompiler
+        if: steps.extract.outputs.ready == 'true'
+        run: |
+          dotnet tool install ilspycmd --tool-path "$RUNNER_TEMP/ilspy-tools" --version 11.2.0.10050
+          "$RUNNER_TEMP/ilspy-tools/ilspycmd" --version
+
+      - name: Decompile Assembly-CSharp into a C# project
+        if: steps.extract.outputs.ready == 'true'
+        run: |
+          "$RUNNER_TEMP/ilspy-tools/ilspycmd" \
+            --project \
+            --outputdir recovered-source \
+            "$RUNNER_TEMP/Assembly-CSharp.dll"
+
+      - name: Validate and package recovered C# source
+        if: steps.extract.outputs.ready == 'true'
+        env:
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          ASSEMBLY_SHA256: ${{ steps.extract.outputs.assembly_sha256 }}
+          ASSEMBLY_BYTES: ${{ steps.extract.outputs.assembly_bytes }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import zipfile
+          from pathlib import Path
+
+          source_root = Path("recovered-source")
+          source_files = sorted(path for path in source_root.rglob("*.cs") if path.is_file())
+          if not source_files:
+              raise SystemExit("ILSpy completed without producing any C# source files.")
+
+          project_files = sorted(path for path in source_root.rglob("*.csproj") if path.is_file())
+          if not project_files:
+              raise SystemExit("ILSpy did not produce a .csproj project file.")
+
+          source_bytes = sum(path.stat().st_size for path in source_files)
+          manifest = {
+              "artifact_kind": "decompiled-source-for-analysis",
+              "source_workflow_run_id": int(os.environ["SOURCE_RUN_ID"]),
+              "source_workflow_run_number": int(os.environ["SOURCE_RUN_NUMBER"]),
+              "source_branch": os.environ["SOURCE_BRANCH"],
+              "source_commit": os.environ["SOURCE_SHA"],
+              "source_workflow_conclusion": os.environ["SOURCE_CONCLUSION"],
+              "input_assembly": "Assembly-CSharp.dll",
+              "input_assembly_sha256": os.environ["ASSEMBLY_SHA256"],
+              "input_assembly_bytes": int(os.environ["ASSEMBLY_BYTES"]),
+              "decompiler": "ILSpy ilspycmd 11.2.0.10050",
+              "csharp_file_count": len(source_files),
+              "csharp_source_bytes": source_bytes,
+              "project_file_count": len(project_files),
+              "project_files": [str(path.relative_to(source_root)) for path in project_files],
+              "note": "Recovered C# for inspection. This is not claimed to be a build-ready Unity project.",
+          }
+          (source_root / "recovery-manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+          )
+
+          archive_path = Path("Free-Fire-1.62.2-Recovered-CSharp.zip")
+          with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+              for path in sorted(source_root.rglob("*")):
+                  if path.is_file():
+                      archive.write(path, path.relative_to(source_root).as_posix())
+
+          print(json.dumps(manifest, indent=2))
+          print("Packaged recovered source:", archive_path.stat().st_size, "bytes")
+          PY
+
+      - name: Upload recovered C# project
+        if: steps.extract.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-csharp-${{ github.event.workflow_run.run_number }}
+          path: Free-Fire-1.62.2-Recovered-CSharp.zip
+          if-no-files-found: error
+          retention-days: 90
