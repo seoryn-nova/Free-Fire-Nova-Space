@@ -125,13 +125,15 @@ jobs:
             https://github.com/SamboyCoding/Cpp2IL.git "$RUNNER_TEMP/Cpp2IL-source"
           dotnet build tools/cpp2il_focus_filter/Cpp2IlFocusFilter.csproj \
             --configuration Release \
-            --framework net9.0 \
+            --framework net6.0 \
             --output "$RUNNER_TEMP/Cpp2IlFocusFilter" \
             -p:Cpp2ILSource="$RUNNER_TEMP/Cpp2IL-source"
           mkdir -p Plugins
           cp "$RUNNER_TEMP/Cpp2IlFocusFilter/Cpp2IlFocusFilter.dll" Plugins/
           test -s Plugins/Cpp2IlFocusFilter.dll
-          echo "Installed the pinned Cpp2IL focus filter."
+          "$RUNNER_TEMP/Cpp2IL" --list-processors | tee "$RUNNER_TEMP/cpp2il-processors.txt"
+          grep -Eq "ID: ff1622-focus[[:space:]]" "$RUNNER_TEMP/cpp2il-processors.txt"
+          echo "Installed and runtime-verified the pinned Cpp2IL focus filter."
 
       - name: Build a patched analysis APK for Cpp2IL
         run: |
@@ -402,7 +404,7 @@ jobs:
         if: always()
         run: |
           mkdir -p il2cpp_artifact
-          for file in registration-validation.json registration-validation.log il2cppdumper-manifest.json il2cppdumper.log cpp2il-output-formats.txt cpp2il-isil.log cpp2il-exit-code.txt; do
+          for file in registration-validation.json registration-validation.log il2cppdumper-manifest.json il2cppdumper.log cpp2il-output-formats.txt cpp2il-isil.log cpp2il-exit-code.txt cpp2il-processors.txt; do
             if [ -f "$RUNNER_TEMP/$file" ]; then
               cp "$RUNNER_TEMP/$file" il2cpp_artifact/
             fi

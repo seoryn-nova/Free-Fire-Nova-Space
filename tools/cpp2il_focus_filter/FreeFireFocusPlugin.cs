@@ -127,7 +127,7 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
 
         Console.WriteLine(
             "[FF1622 focus] Preserved {0} assembly indexes, hid {1} dependency assemblies " +
-            "from ISIL output, kept {2} target types and {3} methods; filtered {4} game types and {5} methods.",
+            "from ISIL output, kept {2} target types and {3} methods; filtered {4} types and {5} methods.",
             context.Assemblies.Count,
             hiddenAssemblies,
             gameAssembly.Types.Count,
