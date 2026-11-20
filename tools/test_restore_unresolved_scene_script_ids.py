@@ -26,7 +26,7 @@ class RestoreUnresolvedSceneScriptIdsTests(unittest.TestCase):
             source_cs.parent.mkdir(parents=True, exist_ok=True)
             if spec["namespace"]:
                 source_text = (
-                    "using UnityEngine;\nnamespace {}\n{{ public class {} : MonoBehaviour {{ /* Dummy class. */ }} }}\n"
+                    "using UnityEngine;\nnamespace {}\n{{\n public class {} : MonoBehaviour {{ /* Dummy class. */ }}\n}}\n"
                     .format(spec["namespace"], spec["class_name"])
                 )
             else:
