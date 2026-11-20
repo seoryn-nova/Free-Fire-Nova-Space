@@ -7,6 +7,8 @@ on:
       - "tools/validate_il2cpp_registration.py"
       - "tools/test_validate_il2cpp_registration.py"
       - "tools/run_il2cppdumper.py"
+      - "tools/index_il2cpp_dump.py"
+      - "tools/test_index_il2cpp_dump.py"
       - ".github/workflows/cpp2il-metadata-recovery.yml"
       - "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat"
       - "com.dts.freefireth/assets/bin/Data/globalgamemanagers"
@@ -17,6 +19,8 @@ on:
       - "tools/validate_il2cpp_registration.py"
       - "tools/test_validate_il2cpp_registration.py"
       - "tools/run_il2cppdumper.py"
+      - "tools/index_il2cpp_dump.py"
+      - "tools/test_index_il2cpp_dump.py"
       - ".github/workflows/cpp2il-metadata-recovery.yml"
       - "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat"
       - "com.dts.freefireth/assets/bin/Data/globalgamemanagers"
@@ -38,6 +42,8 @@ jobs:
             tools/validate_il2cpp_registration.py
             tools/test_validate_il2cpp_registration.py
             tools/run_il2cppdumper.py
+            tools/index_il2cpp_dump.py
+            tools/test_index_il2cpp_dump.py
             com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
             com.dts.freefireth/assets/bin/Data/globalgamemanagers
             com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
@@ -58,6 +64,9 @@ jobs:
 
       - name: Test ELF registration validator
         run: python -m unittest discover -s tools -p "test_validate_il2cpp_registration.py" -v
+
+      - name: Test IL2CPP dump indexer
+        run: python -m unittest discover -s tools -p "test_index_il2cpp_dump.py" -v
 
       - name: Validate exact game hashes and manual registration addresses
         run: |
@@ -332,6 +341,15 @@ jobs:
           print("Packaged decoded native binary:", decoded_binary.stat().st_size, "bytes")
           print("Packaged sanitized metadata:", sanitized_metadata.stat().st_size, "bytes")
           PY
+
+      - name: Build searchable IL2CPP declaration and RVA index
+        run: |
+          set -euo pipefail
+          dump_cs="$(find "$RUNNER_TEMP/Il2CppDumper-output" -type f -name dump.cs -print -quit)"
+          test -n "$dump_cs"
+          python tools/index_il2cpp_dump.py \
+            --dump-cs "$dump_cs" \
+            --output-dir "il2cpp_artifact/symbol-index"
 
       - name: Collect validation and recovery reports
         if: always()
