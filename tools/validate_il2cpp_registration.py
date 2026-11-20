@@ -519,7 +519,10 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
                     _target_data, target_bits = read_u32_array(binary, target_offset, 2)
                     szarray_element_index_candidates.append({
                         "index": index,
+                        "type_pointer": "0x{:08X}".format(type_pointer),
+                        "type_file_offset": "0x{:08X}".format(type_offset),
                         "raw_data": "0x{:08X}".format(datapoint),
+                        "bits": "0x{:08X}".format(bits),
                         "decoded_table_index": decoded_index,
                         "resolved_type_pointer": "0x{:08X}".format(target_pointer),
                         "resolved_type_file_offset": "0x{:08X}".format(target_offset),
@@ -1319,10 +1322,18 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     szarray_element_counts = {0x1D: 0}
     decoded_szarray_samples = []
     for entry in szarray_entries:
+        type_index = int(entry["index"])
+        if type_index < 0 or type_index >= len(type_table):
+            raise ValueError("Protected SZARRAY source type index is out of range.")
+        source_type_pointer = type_table[type_index]
         type_offset = int(entry["type_file_offset"], 16)
+        if map_va_to_offset(source_type_pointer, 8, segments) != type_offset:
+            raise ValueError("Protected SZARRAY source pointer/file offset mismatch.")
         raw_data, raw_bits = struct.unpack_from("<II", patched, type_offset)
-        if raw_data != int(entry["raw_data"], 16):
-            raise ValueError("Protected SZARRAY element word changed unexpectedly.")
+        if raw_data != int(entry["raw_data"], 16) or raw_bits != int(entry["bits"], 16):
+            raise ValueError("Protected SZARRAY element record changed unexpectedly.")
+        if source_type_pointer != int(entry["type_pointer"], 16):
+            raise ValueError("Protected SZARRAY source pointer changed unexpectedly.")
         raw_type = (raw_bits >> 16) & 0xFF
         if raw_type != 0x1D:
             raise ValueError("Protected SZARRAY record no longer has raw type 0x1D.")
