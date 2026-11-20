@@ -118,6 +118,7 @@ def create_sidecars(
     source_project: Path,
     mapping_path: Path,
     apply: bool = False,
+    allow_reserialized_scenes: bool = False,
 ) -> dict:
     export_project = export_project.expanduser().resolve()
     source_project = source_project.expanduser().resolve()
@@ -136,6 +137,8 @@ def create_sidecars(
     missing = []
     already_present = []
     total_bytes = 0
+    hash_mismatch_count = 0
+    hash_mismatch_examples = []
 
     plans = []
     for index, row in enumerate(rows):
@@ -161,9 +164,25 @@ def create_sidecars(
         actual_blob_sha = git_blob_sha1(target_scene)
         expected_blob_sha = row["asset_ripper_blob_sha"].strip().lower()
         if actual_blob_sha != expected_blob_sha:
+            if not allow_reserialized_scenes:
+                raise ValueError(
+                    "Scene content hash mismatch at build index {} ({}):\n  expected: {}\n  actual:   {}"
+                    .format(index, relative_path, expected_blob_sha, actual_blob_sha)
+                )
+            hash_mismatch_count += 1
+            if len(hash_mismatch_examples) < 10:
+                hash_mismatch_examples.append({
+                    "build_index": index,
+                    "scene": relative_path.as_posix(),
+                    "expected_sha": expected_blob_sha,
+                    "actual_sha": actual_blob_sha,
+                })
+
+        mapped_scene_name = (row.get("asset_ripper_scene_name") or "").strip()
+        if mapped_scene_name and mapped_scene_name != relative_path.stem:
             raise ValueError(
-                "Scene content hash mismatch at build index {} ({}):\n  expected: {}\n  actual:   {}"
-                .format(index, relative_path, expected_blob_sha, actual_blob_sha)
+                "Mapped scene name does not match exported path at index {}: {} != {}."
+                .format(index, mapped_scene_name, relative_path.stem)
             )
 
         source_meta = source_project / relative_path
@@ -238,6 +257,8 @@ def create_sidecars(
         "already_present": len(already_present),
         "sidecars_created": created_count,
         "bytes_to_copy": total_bytes,
+        "hash_mismatch_count": hash_mismatch_count,
+        "hash_mismatch_examples": hash_mismatch_examples,
         "missing_examples": missing[:10],
     }
 
@@ -247,7 +268,12 @@ def main() -> int:
     parser.add_argument("--export-project-root", type=Path, required=True)
     parser.add_argument("--source-project-root", type=Path, required=True)
     parser.add_argument("--mapping", type=Path, required=True)
-    parser.add_argument("--apply", action="store_true", help="Create only missing, hash-verified scene .meta files.")
+    parser.add_argument("--apply", action="store_true", help="Create only missing, source-verified scene .meta files.")
+    parser.add_argument(
+        "--allow-reserialized-scenes",
+        action="store_true",
+        help="Allow scene payload Git blob hashes to differ after a fresh AssetRipper re-export, while still requiring exact path/index and original EditorBuildSettings GUID agreement.",
+    )
     args = parser.parse_args()
 
     try:
@@ -256,6 +282,7 @@ def main() -> int:
             args.source_project_root,
             args.mapping,
             apply=args.apply,
+            allow_reserialized_scenes=args.allow_reserialized_scenes,
         )
         print("Scene .meta sidecar restoration preflight")
         print("----------------------------------------")
@@ -265,6 +292,11 @@ def main() -> int:
         print("Already correct: {:,}".format(report["already_present"]))
         print("Sidecars created: {:,}".format(report["sidecars_created"]))
         print("Bytes to copy: {:,}".format(report["bytes_to_copy"]))
+        print("Scene payload hash differences: {:,}".format(report["hash_mismatch_count"]))
+        if report["hash_mismatch_examples"]:
+            print("Hash-difference examples:")
+            for example in report["hash_mismatch_examples"]:
+                print("  index {build_index}: {scene} expected={expected_sha} actual={actual_sha}".format(**example))
         if report["missing_examples"]:
             print("Missing sidecar examples:")
             for path in report["missing_examples"]:
