@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Validate manually recovered IL2CPP registration addresses for Free Fire 1.62.2.
+
+All addresses in this file are ELF virtual addresses (VAs), not raw file
+offsets. The expected hashes bind the addresses to the exact game inputs
+reviewed in the repository's analysis reports.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import struct
+import sys
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Iterable, List, Optional, Tuple
+
+EXPECTED_BINARY_SHA256 = "a9e906ffc9076272f9a7b885fcccb1c3f4cc83c6245a90b04a7db6b3fbb96f35"
+EXPECTED_METADATA_SHA256 = "072b7ce38b12a6d6f5afd6ccca0cc7740c565ee3cf3172db9fdb9c34571bfd69"
+
+CODE_REGISTRATION_VA = 0x03F76348
+METADATA_REGISTRATION_VA = 0x03F76380
+METHOD_POINTERS_VA = 0x03ECEC40
+METHOD_POINTER_COUNT = 83_651
+TYPE_DEFINITION_COUNT = 14_485
+ELF_PT_LOAD = 1
+ELF_PF_X = 1
+
+
+@dataclass(frozen=True)
+class Segment:
+    offset: int
+    virtual_address: int
+    file_size: int
+    memory_size: int
+    flags: int
+
+    @property
+    def executable(self) -> bool:
+        return bool(self.flags & ELF_PF_X)
+
+
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def parse_elf32_segments(data: bytes) -> List[Segment]:
+    if len(data) < 52 or data[:4] != b"\x7fELF":
+        raise ValueError("Input is not a complete ELF file.")
+    if data[4] != 1 or data[5] != 1:
+        raise ValueError("Expected ELF32 little-endian input.")
+    if struct.unpack_from("<H", data, 18)[0] != 40:
+        raise ValueError("Expected ARM ELF machine type (EM_ARM).")
+
+    phoff = struct.unpack_from("<I", data, 28)[0]
+    phentsize = struct.unpack_from("<H", data, 42)[0]
+    phnum = struct.unpack_from("<H", data, 44)[0]
+    if phentsize < 32 or phnum == 0 or phoff + phentsize * phnum > len(data):
+        raise ValueError("Invalid ELF program-header table.")
+
+    segments: List[Segment] = []
+    for index in range(phnum):
+        values = struct.unpack_from("<IIIIIIII", data, phoff + index * phentsize)
+        p_type, p_offset, p_vaddr, _p_paddr, p_filesz, p_memsz, p_flags, _p_align = values
+        if p_type == ELF_PT_LOAD:
+            if p_offset + p_filesz > len(data) or p_filesz > p_memsz:
+                raise ValueError("Invalid PT_LOAD segment at index {}.".format(index))
+            segments.append(
+                Segment(
+                    offset=p_offset,
+                    virtual_address=p_vaddr,
+                    file_size=p_filesz,
+                    memory_size=p_memsz,
+                    flags=p_flags,
+                )
+            )
+
+    if not segments:
+        raise ValueError("ELF contains no PT_LOAD segments.")
+    return segments
+
+
+def map_va_to_offset(
+    address: int, size: int, segments: Iterable[Segment], require_file_backed: bool = True
+) -> int:
+    for segment in segments:
+        span = segment.file_size if require_file_backed else segment.memory_size
+        if (
+            address >= segment.virtual_address
+            and address + size <= segment.virtual_address + span
+        ):
+            return segment.offset + address - segment.virtual_address
+    raise ValueError("ELF VA 0x{:08X} ({} bytes) is not mapped.".format(address, size))
+
+
+def read_u32_array(data: bytes, offset: int, count: int) -> Tuple[int, ...]:
+    size = count * 4
+    if offset < 0 or offset + size > len(data):
+        raise ValueError("Structure extends beyond ELF file.")
+    return struct.unpack_from("<{}I".format(count), data, offset)
+
+
+def is_executable_va(address: int, segments: Iterable[Segment]) -> bool:
+    # ARM Thumb entry points can carry bit zero as a state marker.
+    normalized = address & ~1
+    for segment in segments:
+        if (
+            segment.executable
+            and normalized >= segment.virtual_address
+            and normalized < segment.virtual_address + segment.memory_size
+        ):
+            return True
+    return False
+
+
+def validate_registration(binary: bytes) -> dict:
+    segments = parse_elf32_segments(binary)
+
+    code_offset = map_va_to_offset(
+        CODE_REGISTRATION_VA, 14 * 4, segments
+    )
+    code = read_u32_array(binary, code_offset, 14)
+
+    if code[0] != METHOD_POINTER_COUNT:
+        raise ValueError(
+            "CodeRegistration.methodPointersCount mismatch: expected {}, found {}."
+            .format(METHOD_POINTER_COUNT, code[0])
+        )
+    if code[1] != METHOD_POINTERS_VA:
+        raise ValueError(
+            "CodeRegistration.methodPointers mismatch: expected 0x{:08X}, found 0x{:08X}."
+            .format(METHOD_POINTERS_VA, code[1])
+        )
+
+    methods_offset = map_va_to_offset(
+        METHOD_POINTERS_VA, METHOD_POINTER_COUNT * 4, segments
+    )
+    method_pointers = read_u32_array(binary, methods_offset, METHOD_POINTER_COUNT)
+    if any(pointer == 0 for pointer in method_pointers):
+        raise ValueError("Method pointer table contains null entries.")
+    if len(set(method_pointers)) != METHOD_POINTER_COUNT:
+        raise ValueError("Method pointer table contains duplicate native pointers.")
+    invalid = [
+        pointer for pointer in method_pointers
+        if not is_executable_va(pointer, segments)
+    ]
+    if invalid:
+        raise ValueError(
+            "Method pointer table contains non-executable address 0x{:08X}."
+            .format(invalid[0])
+        )
+
+    metadata_offset = map_va_to_offset(
+        METADATA_REGISTRATION_VA, 16 * 4, segments
+    )
+    metadata = read_u32_array(binary, metadata_offset, 16)
+
+    # Il2CppMetadataRegistration for metadata v24.1, in ARM32 pointer-width words:
+    # generic classes, generic instantiations, generic method table, type list,
+    # method specs, field offsets, type-definition sizes, metadata usages.
+    counts = metadata[0::2]
+    pointers = metadata[1::2]
+    if metadata[6] < TYPE_DEFINITION_COUNT:
+        raise ValueError(
+            "MetadataRegistration.numTypes ({}) is below metadata typeDefs ({})."
+            .format(metadata[6], TYPE_DEFINITION_COUNT)
+        )
+    if metadata[12] != TYPE_DEFINITION_COUNT:
+        raise ValueError(
+            "MetadataRegistration.typeDefinitionsSizesCount mismatch: expected {}, found {}."
+            .format(TYPE_DEFINITION_COUNT, metadata[12])
+        )
+
+    for index, (count, pointer) in enumerate(zip(counts, pointers)):
+        if count > 0xA0000:
+            raise ValueError(
+                "MetadataRegistration count field {} is implausibly large: {}."
+                .format(index, count)
+            )
+        if pointer != 0 and not any(
+            pointer >= segment.virtual_address
+            and pointer < segment.virtual_address + segment.memory_size
+            for segment in segments
+        ):
+            raise ValueError(
+                "MetadataRegistration pointer field {} is unmapped: 0x{:08X}."
+                .format(index, pointer)
+            )
+        if count > 0 and pointer == 0:
+            raise ValueError(
+                "MetadataRegistration pointer field {} is null with count {}."
+                .format(index, count)
+            )
+
+    return {
+        "binary_sha256": sha256_bytes(binary),
+        "elf_class": "ELF32",
+        "endianness": "little",
+        "machine": "ARM",
+        "code_registration_va": "0x{:08X}".format(CODE_REGISTRATION_VA),
+        "metadata_registration_va": "0x{:08X}".format(METADATA_REGISTRATION_VA),
+        "method_pointers_va": "0x{:08X}".format(METHOD_POINTERS_VA),
+        "method_pointer_count": len(method_pointers),
+        "method_pointers_unique": len(set(method_pointers)),
+        "method_pointers_executable": len(method_pointers) - len(invalid),
+        "metadata_type_definitions_count": metadata[12],
+        "metadata_num_types": metadata[6],
+        "metadata_registration_counts": list(counts),
+        "metadata_registration_pointers": [
+            "0x{:08X}".format(pointer) if pointer else None for pointer in pointers
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Validate the recovered Free Fire 1.62.2 IL2CPP registration addresses."
+    )
+    parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument("--metadata", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+
+    try:
+        binary = args.binary.read_bytes()
+        metadata = args.metadata.read_bytes()
+        binary_hash = sha256_bytes(binary)
+        metadata_hash = sha256_bytes(metadata)
+        if binary_hash != EXPECTED_BINARY_SHA256:
+            raise ValueError("libil2cpp.so SHA-256 does not match the analyzed build.")
+        if metadata_hash != EXPECTED_METADATA_SHA256:
+            raise ValueError("global-metadata.dat SHA-256 does not match the analyzed build.")
+
+        report = validate_registration(binary)
+        report["metadata_sha256"] = metadata_hash
+        report["metadata_bytes"] = len(metadata)
+        report["binary_bytes"] = len(binary)
+        output = json.dumps(report, indent=2)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(output + "\n", encoding="utf-8")
+        print(output)
+        return 0
+    except Exception as exc:
+        print("ERROR: {}".format(exc), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
