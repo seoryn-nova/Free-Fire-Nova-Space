@@ -18,6 +18,7 @@ from validate_il2cpp_registration import (
     classify_byval_type_reference,
     classify_typedef_type_record,
     build_type_definition_semantic_map,
+    apply_protected_type_definition_reference_repairs,
     classify_szarray_element_pointer,
     resolve_szarray_index_candidate,
     decode_protected_szarray_element_pointer,
@@ -322,6 +323,80 @@ class RegistrationValidationTests(unittest.TestCase):
             "direct": 1, "protected": 1, "unmatched": 0
         })
         self.assertEqual(result["protected_byval_type_indexes"], {5})
+
+    def test_repairs_type_definition_anchored_records_and_skips_specialized_entries(self):
+        original = bytearray(0x100)
+        raw_data = 42 ^ 0x1F1F1F1F
+        raw_bits = 0x00120000 ^ 0x1F1F1F1F
+        struct.pack_into("<II", original, 0x20, raw_data, raw_bits)
+        struct.pack_into("<II", original, 0x40, raw_data, raw_bits)
+        report = {
+            "protected_type_definition_reference_audit": {
+                "protected_type_reference_candidate_count": 2,
+                "candidates": [
+                    {
+                        "type_table_index": 10,
+                        "type_file_offset": "0x20",
+                        "raw_data": "0x{:08X}".format(raw_data),
+                        "raw_bits": "0x{:08X}".format(raw_bits),
+                        "decoded_data": "0x0000002A",
+                        "decoded_bits": "0x00120000",
+                        "target_type_definition_index": 42,
+                        "decoded_type_code": "0x12",
+                        "is_protected_byval_record": True,
+                    },
+                    {
+                        "type_table_index": 11,
+                        "type_file_offset": "0x40",
+                        "raw_data": "0x{:08X}".format(raw_data),
+                        "raw_bits": "0x{:08X}".format(raw_bits),
+                        "decoded_data": "0x0000002A",
+                        "decoded_bits": "0x00120000",
+                        "target_type_definition_index": 42,
+                        "decoded_type_code": "0x12",
+                        "is_protected_byval_record": False,
+                    },
+                ],
+            },
+            "szarray_element_index_candidates": [{"type_file_offset": "0x40"}],
+        }
+        patched = bytearray(original)
+
+        summary = apply_protected_type_definition_reference_repairs(
+            bytes(original), patched, report
+        )
+
+        self.assertEqual(struct.unpack_from("<II", patched, 0x20), (42, 0x00120000))
+        self.assertEqual(struct.unpack_from("<II", patched, 0x40), (raw_data, raw_bits))
+        self.assertEqual(summary["candidate_count"], 2)
+        self.assertEqual(summary["patched_count"], 1)
+        self.assertEqual(summary["patched_byval_count"], 1)
+        self.assertEqual(summary["patched_duplicate_count"], 0)
+        self.assertEqual(summary["specialized_overlap_skipped_count"], 1)
+
+    def test_rejects_protected_type_definition_candidate_if_source_changed(self):
+        original = bytearray(0x40)
+        struct.pack_into("<II", original, 0x10, 1, 2)
+        report = {
+            "protected_type_definition_reference_audit": {
+                "protected_type_reference_candidate_count": 1,
+                "candidates": [{
+                    "type_table_index": 2,
+                    "type_file_offset": "0x10",
+                    "raw_data": "0x00000003",
+                    "raw_bits": "0x00000002",
+                    "decoded_data": "0x00000001",
+                    "decoded_bits": "0x00120000",
+                    "target_type_definition_index": 1,
+                    "decoded_type_code": "0x12",
+                    "is_protected_byval_record": True,
+                }],
+            }
+        }
+        with self.assertRaisesRegex(ValueError, "source record changed"):
+            apply_protected_type_definition_reference_repairs(
+                bytes(original), bytearray(original), report
+            )
 
     def test_classifies_valid_byval_type_reference(self):
         result = classify_byval_type_reference(
