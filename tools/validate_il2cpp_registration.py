@@ -1531,8 +1531,8 @@ def read_metadata_method_definition_count(metadata: bytes) -> int:
             .format(sanity, version)
         )
     methods_offset, methods_size = struct.unpack_from("<Ii", metadata, 0x30)
-    # For Unity 24.1, Il2CppMethodDefinition has no customAttributeIndex:
-    # 12 fixed-width 32-bit fields are not present; the packed record is 52 bytes.
+    # In Unity 24.1, customAttributeIndex is omitted (it exists only through 24.0).
+    # The remaining 11 32-bit fields plus four 16-bit fields occupy 52 bytes.
     method_record_size = 52
     if methods_size <= 0 or methods_size % method_record_size:
         raise ValueError(
