@@ -42,7 +42,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
                 "fileFormatVersion: 2\nguid: {}\nDefaultImporter:\n  userData: source-{}\n".format(original_guid, index),
                 encoding="utf-8",
             )
-            (target_scene.with_name(name + ".meta")).write_text(
+            (target_scene.with_name(target_scene.name + ".meta")).write_text(
                 "fileFormatVersion: 2\nguid: {}\nDefaultImporter:\n  userData: AssetRipper\n".format(export_guid),
                 encoding="utf-8",
             )
@@ -119,7 +119,8 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         self.assertEqual(result["files_rewritten"], plan["files_rewritten"])
 
         for name, expected in zip(self.names, self.source_guids):
-            meta = (self.export / self.original_paths[self.names.index(name)]).with_name(name + ".meta")
+            exported_scene = self.export / self.original_paths[self.names.index(name)]
+            meta = exported_scene.with_name(exported_scene.name + ".meta")
             self.assertIn("guid: " + expected, meta.read_text(encoding="utf-8"))
             self.assertIn("userData: source-", meta.read_text(encoding="utf-8"))
 
@@ -156,7 +157,8 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
             self.plan()
 
     def test_rejects_duplicate_asset_ripper_scene_guids(self):
-        meta = (self.export / self.original_paths[1]).with_name("level1.unity.meta")
+        exported_scene = self.export / self.original_paths[1]
+        meta = exported_scene.with_name(exported_scene.name + ".meta")
         meta.write_text(
             "fileFormatVersion: 2\nguid: {}\n".format(self.export_guids[0]),
             encoding="utf-8",
