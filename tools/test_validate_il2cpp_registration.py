@@ -17,6 +17,7 @@ from validate_il2cpp_registration import (
     classify_type_definition_parent_index,
     classify_byval_type_reference,
     classify_typedef_type_record,
+    decode_protected_type_definition_reference_words,
     build_type_definition_semantic_map,
     classify_szarray_element_pointer,
     resolve_szarray_index_candidate,
@@ -294,6 +295,30 @@ class RegistrationValidationTests(unittest.TestCase):
         )
         self.assertEqual(summary["samples"][0]["declared_type_code"], "0x0E")
         self.assertEqual(summary["samples"][0]["type_code"], "0x08")
+
+    def test_decodes_complete_protected_class_type_record(self):
+        expected_bits = 0x40120005  # CLASS, byref flag and attributes
+        raw_bits = expected_bits ^ 0x1F1F1F1F
+        raw_data = 0x1F1F1F1F ^ 14421
+        decoded_data, decoded_bits = decode_protected_type_definition_reference_words(
+            raw_data, raw_bits, 14421, 0x12
+        )
+        self.assertEqual(decoded_data, 14421)
+        self.assertEqual(decoded_bits, expected_bits)
+
+    def test_rejects_protected_type_record_with_wrong_definition_index(self):
+        raw_bits = 0x00120000 ^ 0x1F1F1F1F
+        with self.assertRaisesRegex(ValueError, "expected 14421"):
+            decode_protected_type_definition_reference_words(
+                14422 ^ 0x1F1F1F1F, raw_bits, 14421, 0x12
+            )
+
+    def test_rejects_protected_type_record_with_wrong_semantic_enum(self):
+        raw_bits = 0x000E0000 ^ 0x1F1F1F1F
+        with self.assertRaisesRegex(ValueError, "expected 0x12"):
+            decode_protected_type_definition_reference_words(
+                42 ^ 0x1F1F1F1F, raw_bits, 42, 0x12
+            )
 
     def test_classifies_protected_typedef_type_record(self):
         decoded_bits = 0x00120000
