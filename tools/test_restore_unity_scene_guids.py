@@ -163,6 +163,9 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
             "fileFormatVersion: 2\nguid: {}\n".format(self.export_guids[0]),
             encoding="utf-8",
         )
+        settings = self.export / "ProjectSettings/EditorBuildSettings.asset"
+        value = settings.read_text(encoding="utf-8")
+        settings.write_text(value.replace(self.export_guids[1], self.export_guids[0], 1), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Duplicate AssetRipper scene GUID"):
             self.plan()
 
