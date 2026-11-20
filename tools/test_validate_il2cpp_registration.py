@@ -15,6 +15,7 @@ from validate_il2cpp_registration import (
     decode_protected_generic_parameter_index,
     read_generic_parameter_count,
     classify_type_definition_parent_index,
+    classify_byval_type_reference,
     classify_szarray_element_pointer,
     resolve_szarray_index_candidate,
     decode_protected_szarray_element_pointer,
@@ -291,6 +292,19 @@ class RegistrationValidationTests(unittest.TestCase):
         )
         self.assertEqual(summary["samples"][0]["declared_type_code"], "0x0E")
         self.assertEqual(summary["samples"][0]["type_code"], "0x08")
+
+    def test_classifies_valid_byval_type_reference(self):
+        result = classify_byval_type_reference(
+            1, [0, 0, 2], [0x12, 0x12, 0x11], 2
+        )
+        self.assertTrue(result["in_range"])
+        self.assertEqual(result["type_code"], 0x12)
+        self.assertTrue(result["data_matches_type_definition"])
+
+    def test_classifies_invalid_byval_type_reference(self):
+        result = classify_byval_type_reference(8, [0], [0x12], 0)
+        self.assertFalse(result["in_range"])
+        self.assertIsNone(result["type_code"])
 
     def test_classifies_primitive_parent_and_xor_candidate(self):
         codes = [0x12, 0x03, 0x12, 0x0D, 0x11]
