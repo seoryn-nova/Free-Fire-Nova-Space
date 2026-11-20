@@ -16,8 +16,8 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         self.export = root / "export-project"
         self.source_assets = self.source / "Assets"
         self.export_assets = self.export / "Assets"
-        (self.source / "Scripts").mkdir(parents=True)
-        (self.export / "Scenes").mkdir(parents=True)
+        (self.source_assets / "Scripts").mkdir(parents=True)
+        (self.export_assets / "Scenes").mkdir(parents=True)
 
         for guid, (relative_script, _) in ALLOWLIST.items():
             source_script = self.source / relative_script
