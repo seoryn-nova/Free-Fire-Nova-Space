@@ -175,6 +175,51 @@ jobs:
           )
           print("Recovered dump.cs:", dump_cs.stat().st_size, "bytes")
           print("TypeDef markers in dump.cs:", analysis_manifest["dump_cs_typedef_markers"])
+
+          # Keep the exact native inputs needed for Ghidra analysis together.
+          # Large binaries stay in the workflow artifact, not in Git history.
+          decoded_binary = temp / "libil2cpp-decoded.so"
+          sanitized_metadata = temp / "global-metadata-sanitized.dat"
+          validation_report_path = temp / "registration-validation.json"
+          for required in (decoded_binary, sanitized_metadata, validation_report_path):
+              if not required.is_file() or required.stat().st_size == 0:
+                  raise SystemExit(f"Required native analysis input is missing: {required}")
+
+          validation_report = json.loads(
+              validation_report_path.read_text(encoding="utf-8")
+          )
+          native_manifest = {
+              "binary": {
+                  "name": decoded_binary.name,
+                  "size_bytes": decoded_binary.stat().st_size,
+                  "sha256": hashlib.sha256(decoded_binary.read_bytes()).hexdigest(),
+                  "expected_sha256": validation_report.get("decoded_file_sha256"),
+              },
+              "metadata": {
+                  "name": sanitized_metadata.name,
+                  "size_bytes": sanitized_metadata.stat().st_size,
+                  "sha256": hashlib.sha256(sanitized_metadata.read_bytes()).hexdigest(),
+                  "expected_sha256": validation_report.get("sanitized_metadata_sha256"),
+              },
+              "registration_report_sha256": hashlib.sha256(
+                  validation_report_path.read_bytes()
+              ).hexdigest(),
+          }
+          for label in ("binary", "metadata"):
+              if native_manifest[label]["sha256"] != native_manifest[label]["expected_sha256"]:
+                  raise SystemExit(f"Native analysis {label} hash does not match validation report")
+
+          native_archive_path = artifact / "Il2CppDumper-Native-Analysis-FF1622.zip"
+          with zipfile.ZipFile(native_archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
+              archive.write(decoded_binary, "libil2cpp-decoded.so")
+              archive.write(sanitized_metadata, "global-metadata-sanitized.dat")
+              archive.write(validation_report_path, "registration-validation.json")
+
+          (artifact / "native-analysis-manifest.json").write_text(
+              json.dumps(native_manifest, indent=2), encoding="utf-8"
+          )
+          print("Packaged decoded native binary:", decoded_binary.stat().st_size, "bytes")
+          print("Packaged sanitized metadata:", sanitized_metadata.stat().st_size, "bytes")
           PY
 
       - name: Collect validation and recovery reports
@@ -194,4 +239,4 @@ jobs:
           name: il2cpp-dummy-dlls-free-fire-1.62.2
           path: il2cpp_artifact/*
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 90
