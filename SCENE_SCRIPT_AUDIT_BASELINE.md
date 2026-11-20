@@ -1,6 +1,8 @@
 # Unity scene script-reference audit baseline
 
-**Date:** 2026-11-20  
+**Date:** 2026-11-20
+
+> **Historical snapshot — superseded:** this file records the first AssetRipper export audit (workflow `44778345664`) and its pre-restoration placeholder count. It is retained for provenance only. The final export audit and later verified script-identity restoration are documented in `BUILD_READINESS.md` sections 13–14. Do not use the placeholder count in this file as the current project status.  
 **Unity project:** FF NOVA SPACE/  
 **Editor:** Unity 2018.4.11f1  
 **Workflow:** https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44778345664  
