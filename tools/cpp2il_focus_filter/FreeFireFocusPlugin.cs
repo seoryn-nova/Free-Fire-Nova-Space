@@ -75,12 +75,20 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
         if (gameAssembly is null)
             throw new InvalidOperationException("Assembly-CSharp.dll was not present in the Cpp2IL model.");
 
-        // Keep the metadata dictionaries and MethodsByAddress index untouched.
-        // They still contain dependency contexts from all 37 assemblies, so
-        // instructions in the selected game methods can resolve external refs.
-        var removedAssemblies = context.Assemblies.RemoveAll(
-            assembly => !ReferenceEquals(assembly, gameAssembly)
-        );
+        // Keep every assembly and its lookup dictionaries in the model.
+        // Clear only the display lists used by the ISIL output format, preserving
+        // all dependency contexts and MethodsByAddress entries for resolution.
+        var hiddenAssemblies = 0;
+        var removedDependencyTypes = 0;
+        foreach (var assembly in context.Assemblies)
+        {
+            if (ReferenceEquals(assembly, gameAssembly))
+                continue;
+
+            hiddenAssemblies++;
+            removedDependencyTypes += assembly.Types.Count;
+            assembly.Types.Clear();
+        }
 
         var removedTypes = gameAssembly.Types.RemoveAll(type =>
         {
@@ -119,13 +127,13 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
             throw new InvalidOperationException("The focused filter removed every method.");
 
         Console.WriteLine(
-            "[FF1622 focus] Kept {0} assembly, {1} target types and {2} methods; " +
-            "removed {3} other assemblies, {4} types and {5} methods.",
+            "[FF1622 focus] Preserved {0} assembly indexes, hid {1} dependency assemblies " +
+            "from ISIL output, kept {2} target types and {3} methods; filtered {4} game types and {5} methods.",
             context.Assemblies.Count,
+            hiddenAssemblies,
             gameAssembly.Types.Count,
             keptMethodCount,
-            removedAssemblies,
-            removedTypes,
+            removedTypes + removedDependencyTypes,
             removedMethodCount
         );
     }
