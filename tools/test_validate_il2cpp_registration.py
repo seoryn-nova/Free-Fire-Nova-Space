@@ -16,6 +16,7 @@ from validate_il2cpp_registration import (
     read_generic_parameter_count,
     classify_szarray_element_pointer,
     resolve_szarray_index_candidate,
+    decode_protected_szarray_element_pointer,
 )
 
 
@@ -163,6 +164,38 @@ class RegistrationValidationTests(unittest.TestCase):
         pointers = [0x03600010, 0x03600020, 0x03600030]
         raw = 3 ^ 0x1F1F1F1F
         self.assertEqual(resolve_szarray_index_candidate(raw, pointers), (None, None))
+
+    def test_decodes_protected_szarray_element_index_to_type_pointer(self):
+        pointers = [0x03600000 + 0x10 * i for i in range(34)]
+        pointers[33] = 0x036081F0
+        raw_data = 0x1F1F1F3E
+        bits = 0x001D0001
+        pointer, decoded_bits = decode_protected_szarray_element_pointer(
+            raw_data, bits, pointers, target_type_code=0x19
+        )
+        self.assertEqual(pointer, 0x036081F0)
+        self.assertEqual(decoded_bits, bits)
+
+    def test_rejects_wrong_szarray_target_type(self):
+        pointers = [0x03600000 + 0x10 * i for i in range(34)]
+        with self.assertRaisesRegex(ValueError, "expected IL2CPP_TYPE_U"):
+            decode_protected_szarray_element_pointer(
+                0x1F1F1F3E, 0x001D0001, pointers, target_type_code=0x12
+            )
+
+    def test_rejects_unexpected_szarray_index(self):
+        pointers = [0x03600000 + 0x10 * i for i in range(34)]
+        with self.assertRaisesRegex(ValueError, "expected 33"):
+            decode_protected_szarray_element_pointer(
+                0x1F1F1F3D, 0x001D0001, pointers, target_type_code=0x19
+            )
+
+    def test_rejects_non_szarray_record(self):
+        pointers = [0x03600000 + 0x10 * i for i in range(34)]
+        with self.assertRaisesRegex(ValueError, "Expected IL2CPP_TYPE_SZARRAY"):
+            decode_protected_szarray_element_pointer(
+                0x1F1F1F3E, 0x00190001, pointers, target_type_code=0x19
+            )
 
     def test_reads_v24_generic_parameter_count_from_metadata_header(self):
         metadata = bytearray(112)
