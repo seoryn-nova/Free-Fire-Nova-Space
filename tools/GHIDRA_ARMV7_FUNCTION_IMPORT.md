@@ -22,7 +22,7 @@ This helper converts the focused Cpp2IL method index into Ghidra function entry 
 
 ## Headless procedure
 
-The repository workflow `.github/workflows/ghidra-armv7-headless-import.yml` is a **manual, resource-heavy validation**. Start it from GitHub Actions → “Ghidra ARMv7 headless function import” → “Run workflow”. It downloads the recovery artifact and the official Ghidra 12.2 release, verifies the release SHA-256 before extraction, and uses JDK 25. A successful run uploads the Ghidra project, JSON import report, and logs as `ghidra-armv7-ff1622-headless-project`. The workflow is manual because the official Ghidra archive is about 570 MB and a full binary import is not appropriate for every small code push.
+The helper tests in `.github/workflows/ghidra-armv7-import-tests.yml` are manually dispatched while the repository's GitHub-hosted jobs are failing before any job steps are created. The 10 ARMv7 parser tests and 6 IL2CPP symbol-index tests were run locally and passed. The separate headless Ghidra workflow `.github/workflows/ghidra-armv7-headless-import.yml` is a **manual, resource-heavy validation**. Start it from GitHub Actions → “Ghidra ARMv7 headless function import” → “Run workflow”. It downloads the recovery artifact and the official Ghidra 12.2 release, verifies the release SHA-256 before extraction, and uses JDK 25. A successful run uploads the Ghidra project, JSON import report, and logs as `ghidra-armv7-ff1622-headless-project`. The workflow is manual because the official Ghidra archive is about 570 MB and a full binary import is not appropriate for every small code push.
 
 For a local headless run, pass the CSV path and an optional JSON report path after the script name:
 
