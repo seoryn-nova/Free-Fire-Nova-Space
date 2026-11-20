@@ -97,7 +97,7 @@ jobs:
         if: always() && steps.export_project.outcome == 'success'
         run: |
           set +e
-          PROJECT="$GITHUB_WORKSPACE/FFNOVA_UNITY_EXPORT"
+          PROJECT="$GITHUB_WORKSPACE/FFNOVA_UNITY_EXPORT/ExportedProject"
           REPAIR_ROOT="$GITHUB_WORKSPACE/scene-repair-root"
           mkdir -p "$REPAIR_ROOT/AuxiliaryFiles"
           ln -s "$PROJECT" "$REPAIR_ROOT/FF NOVA SPACE"
@@ -133,7 +133,7 @@ jobs:
         if: always() && steps.export_project.outcome == 'success'
         run: |
           set +e
-          PROJECT="$GITHUB_WORKSPACE/FFNOVA_UNITY_EXPORT"
+          PROJECT="$GITHUB_WORKSPACE/FFNOVA_UNITY_EXPORT/ExportedProject"
           REPORT="$GITHUB_WORKSPACE/unity-export-scene-audit.json"
           STDERR="$GITHUB_WORKSPACE/unity-export-audit-stderr.txt"
           SUMMARY="$GITHUB_WORKSPACE/unity-export-verification.txt"
@@ -229,7 +229,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: free-fire-1.62.2-recovered-unity-project
-          path: FFNOVA_UNITY_EXPORT/
+          path: FFNOVA_UNITY_EXPORT/ExportedProject/
           if-no-files-found: error
           retention-days: 14
           compression-level: 1
@@ -239,7 +239,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: free-fire-1.62.2-unity-project-diagnostic
-          path: FFNOVA_UNITY_EXPORT/
+          path: FFNOVA_UNITY_EXPORT/ExportedProject/
           if-no-files-found: error
           retention-days: 7
           compression-level: 1
