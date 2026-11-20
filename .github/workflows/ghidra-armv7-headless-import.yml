@@ -18,6 +18,8 @@ jobs:
           sparse-checkout: |
             tools/armv7_function_import.py
             tools/GhidraCreateArmv7Functions.py
+            tools/GhidraImportIl2CppSymbols.py
+            tools/il2cpp_symbol_index.py
           sparse-checkout-cone-mode: false
 
       - name: Set up JDK 25
@@ -60,8 +62,10 @@ jobs:
           artifact = Path("recovery-artifact")
           native_zip = artifact / "Il2CppDumper-Native-Analysis-FF1622.zip"
           csv_path = artifact / "armv7-method-index.csv"
+          symbols_path = artifact / "symbol-index" / "ghidra_symbols.csv"
           output = Path("${{ runner.temp }}")
           elf_path = output / "libil2cpp-decoded.so"
+          symbols_output = output / "ghidra_symbols.csv"
 
           with zipfile.ZipFile(native_zip) as archive:
               info = archive.getinfo("libil2cpp-decoded.so")
@@ -79,6 +83,20 @@ jobs:
           if digest != expected_digest:
               raise SystemExit("Decoded libil2cpp.so SHA-256 mismatch: " + digest)
 
+          symbols_output.write_bytes(symbols_path.read_bytes())
+          with symbols_output.open("r", encoding="utf-8-sig", newline="") as handle:
+              symbol_rows = list(csv.DictReader(handle))
+          symbol_pairs = {
+              (row.get("address", "").strip().upper(), row.get("symbol", "").strip())
+              for row in symbol_rows
+          }
+          if len(symbol_rows) != 83651 or len(symbol_pairs) != 83651:
+              raise SystemExit(
+                  "Expected 83,651 unique IL2CPP symbols; got {} rows / {} pairs".format(
+                      len(symbol_rows), len(symbol_pairs)
+                  )
+              )
+
           with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
               rows = list(csv.DictReader(handle))
 
@@ -95,6 +113,7 @@ jobs:
               )
 
           print("Decoded ELF SHA-256 verified: " + digest)
+          print("Unique IL2CPP method labels: {}".format(len(symbol_pairs)))
           print("Unique focused ARMv7 methods: {}".format(len(addresses)))
           PY
 
@@ -109,30 +128,53 @@ jobs:
           import json
           from pathlib import Path
 
-          report_path = Path("${{ runner.temp }}") / "ghidra-import-report.json"
-          if not report_path.is_file():
-              raise SystemExit("Ghidra did not write the expected import report.")
+          temp = Path("${{ runner.temp }}")
+          symbol_report_path = temp / "ghidra-symbol-report.json"
+          method_report_path = temp / "ghidra-import-report.json"
+          if not symbol_report_path.is_file() or not method_report_path.is_file():
+              raise SystemExit("Ghidra did not write both expected import reports.")
 
-          report = json.loads(report_path.read_text(encoding="utf-8"))
-          print(json.dumps(report, indent=2))
+          symbol_report = json.loads(symbol_report_path.read_text(encoding="utf-8"))
+          method_report = json.loads(method_report_path.read_text(encoding="utf-8"))
+          print("SYMBOL REPORT")
+          print(json.dumps(symbol_report, indent=2))
+          print("METHOD REPORT")
+          print(json.dumps(method_report, indent=2))
 
-          if report.get("eligible_unique_method_entries") != 52:
+          if symbol_report.get("eligible_unique_symbols") != 83651:
+              raise SystemExit("Unexpected number of IL2CPP method labels.")
+          if not symbol_report.get("accounting_complete"):
+              raise SystemExit("Not all IL2CPP symbols were accounted for.")
+          symbol_counts = symbol_report.get("counts", {})
+          bad_symbols = {
+              key: symbol_counts.get(key, 0)
+              for key in ("unmapped", "non_executable", "failed")
+              if symbol_counts.get(key, 0)
+          }
+          if bad_symbols:
+              raise SystemExit("Ghidra label import reported failures: " + json.dumps(bad_symbols))
+
+          if method_report.get("eligible_unique_method_entries") != 52:
               raise SystemExit("Unexpected number of focused method entries.")
-          if not report.get("accounting_complete"):
-              raise SystemExit("Not all method entries were accounted for.")
-          counts = report.get("counts", {})
-          failures = ("unmapped", "non_executable", "disassembly_failed", "function_failed")
-          bad = {key: counts.get(key, 0) for key in failures if counts.get(key, 0)}
-          if bad:
-              raise SystemExit("Ghidra import reported unresolved/failed entries: " + json.dumps(bad))
-          if report.get("program_bytes_modified") is not False:
-              raise SystemExit("The importer must not modify program bytes.")
+          if not method_report.get("accounting_complete"):
+              raise SystemExit("Not all focused method entries were accounted for.")
+          method_counts = method_report.get("counts", {})
+          bad_methods = {
+              key: method_counts.get(key, 0)
+              for key in ("unmapped", "non_executable", "disassembly_failed", "function_failed")
+              if method_counts.get(key, 0)
+          }
+          if bad_methods:
+              raise SystemExit("Ghidra function import reported failures: " + json.dumps(bad_methods))
+          if symbol_report.get("program_bytes_modified") is not False or method_report.get("program_bytes_modified") is not False:
+              raise SystemExit("The importers must not modify program bytes.")
           PY
 
       - name: Package the focused Ghidra project and logs
         if: success()
         run: |
           set -euo pipefail
+          cp "$RUNNER_TEMP/ghidra-symbol-report.json" .
           cp "$RUNNER_TEMP/ghidra-import-report.json" .
           cp "$RUNNER_TEMP/ghidra-script.log" .
           cp "$RUNNER_TEMP/ghidra-analysis.log" .
@@ -145,6 +187,7 @@ jobs:
           name: ghidra-armv7-ff1622-headless-project
           path: |
             ghidra-armv7-ff1622-project.zip
+            ghidra-symbol-report.json
             ghidra-import-report.json
             ghidra-script.log
             ghidra-analysis.log
