@@ -135,6 +135,14 @@ def is_executable_va(address: int, segments: Iterable[Segment]) -> bool:
     return False
 
 
+def classify_szarray_element_pointer(data_word: int, type_pointer_set: set) -> Tuple[bool, bool]:
+    """Check whether a SZARRAY element pointer is present raw or XOR-decoded."""
+    return (
+        data_word in type_pointer_set,
+        (data_word ^ GENERIC_TABLE_XOR_MASK) in type_pointer_set,
+    )
+
+
 def read_generic_parameter_count(metadata: bytes) -> int:
     """Read the v24.1 global-metadata generic-parameter table length."""
     if len(metadata) < 112:
@@ -399,6 +407,19 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
     }
     generic_parameter_index_xor_entries = []
     generic_parameter_index_samples = []
+    type_pointer_index = {pointer: index for index, pointer in enumerate(all_type_pointers)}
+    type_pointer_set = set(type_pointer_index)
+    szarray_element_pointer_stats = {
+        "count": 0,
+        "raw_mapped": 0,
+        "raw_unmapped": 0,
+        "xor_mapped": 0,
+        "raw_unmapped_xor_mapped": 0,
+        "raw_unmapped_xor_unmapped": 0,
+        "raw_mapped_xor_unmapped": 0,
+    }
+    szarray_element_pointer_xor_entries = []
+    szarray_element_pointer_samples = []
     unmapped_type_pointer_count = 0
     for index, type_pointer in enumerate(all_type_pointers):
         try:
@@ -449,6 +470,43 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
                         "bits": "0x{:08X}".format(bits),
                         "xor_data": "0x{:08X}".format(xor_index),
                     })
+        if type_code == 0x1D:  # IL2CPP_TYPE_SZARRAY stores an Il2CppType*.
+            szarray_element_pointer_stats["count"] += 1
+            raw_mapped, xor_mapped = classify_szarray_element_pointer(
+                datapoint, type_pointer_set
+            )
+            if raw_mapped:
+                szarray_element_pointer_stats["raw_mapped"] += 1
+            else:
+                szarray_element_pointer_stats["raw_unmapped"] += 1
+            if xor_mapped:
+                szarray_element_pointer_stats["xor_mapped"] += 1
+            if raw_mapped and not xor_mapped:
+                szarray_element_pointer_stats["raw_mapped_xor_unmapped"] += 1
+            elif not raw_mapped and xor_mapped:
+                szarray_element_pointer_stats["raw_unmapped_xor_mapped"] += 1
+                szarray_element_pointer_xor_entries.append({
+                    "index": index,
+                    "type_code": "0x{:02X}".format(type_code),
+                    "type_pointer": "0x{:08X}".format(type_pointer),
+                    "type_file_offset": "0x{:08X}".format(type_offset),
+                    "data": "0x{:08X}".format(datapoint),
+                    "bits": "0x{:08X}".format(bits),
+                    "xor_data": "0x{:08X}".format(datapoint ^ GENERIC_TABLE_XOR_MASK),
+                    "element_type_index": type_pointer_index[
+                        datapoint ^ GENERIC_TABLE_XOR_MASK
+                    ],
+                })
+            elif not raw_mapped and not xor_mapped:
+                szarray_element_pointer_stats["raw_unmapped_xor_unmapped"] += 1
+            if len(szarray_element_pointer_samples) < 80:
+                szarray_element_pointer_samples.append({
+                    "index": index,
+                    "data": "0x{:08X}".format(datapoint),
+                    "xor_data": "0x{:08X}".format(datapoint ^ GENERIC_TABLE_XOR_MASK),
+                    "raw_mapped": raw_mapped,
+                    "xor_mapped": xor_mapped,
+                })
         if type_code in (0x13, 0x1E) and generic_parameter_count is not None:
             generic_parameter_data_stats["count"] += 1
             xor_index = datapoint ^ GENERIC_TABLE_XOR_MASK
@@ -733,6 +791,9 @@ def validate_registration(binary: bytes, generic_parameter_count: Optional[int] 
         "generic_parameter_data_stats": generic_parameter_data_stats,
         "generic_parameter_index_xor_entries": generic_parameter_index_xor_entries,
         "generic_parameter_index_samples": generic_parameter_index_samples,
+        "szarray_element_pointer_stats": szarray_element_pointer_stats,
+        "szarray_element_pointer_xor_entries": szarray_element_pointer_xor_entries,
+        "szarray_element_pointer_samples": szarray_element_pointer_samples,
         "il2cpp_type_enum_counts": {
             "0x{:02X}".format(key): value for key, value in sorted(type_enum_counts.items())
         },
