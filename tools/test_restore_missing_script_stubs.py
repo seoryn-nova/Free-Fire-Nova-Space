@@ -20,7 +20,7 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         (self.export_assets / "Scenes").mkdir(parents=True)
 
         for guid, (relative_script, _) in ALLOWLIST.items():
-            source_script = self.source_assets / relative_script
+            source_script = self.source / relative_script
             source_script.parent.mkdir(parents=True, exist_ok=True)
             if relative_script.as_posix().endswith("/COW/SceneHelper.cs"):
                 source_code = (
@@ -92,7 +92,7 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
             ["planned", "planned", "planned"],
         )
         for guid in ALLOWLIST:
-            target = self.export_assets / self.relative_script(guid)
+            target = self.export / self.relative_script(guid)
             self.assertFalse(target.exists())
             self.assertFalse(Path(str(target) + ".meta").exists())
 
@@ -106,7 +106,7 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         for guid in ALLOWLIST:
             relative = self.relative_script(guid)
             source_script = self.source_assets / relative
-            target_script = self.export_assets / relative
+            target_script = self.export / relative
             target_meta = Path(str(target_script) + ".meta")
             self.assertEqual(target_script.read_bytes(), source_script.read_bytes())
             self.assertTrue(target_meta.is_file())
@@ -123,8 +123,8 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         restore_missing_script_stubs(self.source, self.export, apply=True)
         before = {
             guid: (
-                (self.export_assets / self.relative_script(guid)).read_bytes(),
-                Path(str(self.export_assets / self.relative_script(guid)) + ".meta").read_bytes(),
+                (self.export / self.relative_script(guid)).read_bytes(),
+                Path(str(self.export / self.relative_script(guid)) + ".meta").read_bytes(),
             )
             for guid in ALLOWLIST
         }
@@ -134,12 +134,12 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
             ["already_present", "already_present", "already_present"],
         )
         for guid in ALLOWLIST:
-            script = self.export_assets / self.relative_script(guid)
+            script = self.export / self.relative_script(guid)
             self.assertEqual(script.read_bytes(), before[guid][0])
             self.assertEqual(Path(str(script) + ".meta").read_bytes(), before[guid][1])
 
     def test_rejects_source_script_with_added_fields_or_methods(self):
-        target = self.source_assets / self.relative_script(self.circle_guid)
+        target = self.source / self.relative_script(self.circle_guid)
         target.write_text(
             "using UnityEngine;\n"
             "public class DrawCircle : MonoBehaviour\n"
@@ -150,16 +150,16 @@ class RestoreMissingScriptStubsTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "no longer the verified empty"):
             restore_missing_script_stubs(self.source, self.export, apply=True)
-        self.assertFalse((self.export_assets / self.relative_script(self.circle_guid)).exists())
+        self.assertFalse((self.export / self.relative_script(self.circle_guid)).exists())
 
     def test_rejects_source_metadata_guid_mismatch(self):
-        target = Path(str(self.source_assets / self.relative_script(self.circle_guid)) + ".meta")
+        target = Path(str(self.source / self.relative_script(self.circle_guid)) + ".meta")
         target.write_text("fileFormatVersion: 2\nguid: {}\n".format("f" * 32), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Source GUID mismatch"):
             restore_missing_script_stubs(self.source, self.export, apply=True)
 
     def test_rejects_partial_destination_instead_of_overwriting(self):
-        target = self.export_assets / self.relative_script(self.circle_guid)
+        target = self.export / self.relative_script(self.circle_guid)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("// existing export file\n", encoding="utf-8")
         with self.assertRaises(FileExistsError):
