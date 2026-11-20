@@ -17,8 +17,8 @@ This helper converts the focused Cpp2IL method index into Ghidra function entry 
 3. Add the repository `tools` directory to Ghidra's script directory list (or place the four importer/helper files in an existing Ghidra script directory), then refresh Script Manager.
 4. Run `GhidraImportIl2CppSymbols.py` and select `ghidra_symbols.csv` to import the 83,651 recovered method labels.
 5. Run `GhidraCreateArmv7Functions.py` and select `armv7-method-index.csv` to create the 52 selected function entries.
-5. Review the completion counters. Unmapped addresses, non-executable blocks, failed disassemblies, and failed function creation/renames are reported separately.
-6. Run Ghidra analysis/decompilation over the created functions. Treat each decompilation as a hypothesis to validate against call sites, data references, and the original assembly.
+6. Review the completion counters. Unmapped addresses, non-executable blocks, failed disassemblies, and failed function creation/renames are reported separately.
+7. Run Ghidra analysis/decompilation over the created functions. Treat each decompilation as a hypothesis to validate against call sites, data references, and the original assembly.
 
 ## Headless procedure
 
