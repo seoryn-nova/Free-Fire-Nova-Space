@@ -301,6 +301,15 @@ class RegistrationValidationTests(unittest.TestCase):
         self.assertEqual(result["type_code"], 0x12)
         self.assertTrue(result["data_matches_type_definition"])
 
+    def test_decodes_protected_byval_type_enum_bits(self):
+        decoded_bits_word = 0x00120000
+        raw_bits_word = decoded_bits_word ^ 0x1F1F1F1F
+        result = classify_byval_type_reference(
+            0, [0x1F1F1F1E], [0x03], 1, [raw_bits_word]
+        )
+        self.assertEqual(result["decoded_type_code"], 0x12)
+        self.assertTrue(result["xor_data_matches_type_definition"])
+
     def test_classifies_invalid_byval_type_reference(self):
         result = classify_byval_type_reference(8, [0], [0x12], 0)
         self.assertFalse(result["in_range"])
