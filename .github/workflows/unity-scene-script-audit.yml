@@ -32,6 +32,8 @@ jobs:
           sparse-checkout: |
             tools/audit_unity_scene_scripts.py
             tools/test_audit_unity_scene_scripts.py
+            tools/prepare_assetripper_input.py
+            tools/test_prepare_assetripper_input.py
             FF NOVA SPACE/Assets/Scenes
             FF NOVA SPACE/Assets/Scripts
           sparse-checkout-cone-mode: false
@@ -42,7 +44,9 @@ jobs:
           python-version: "3.11"
 
       - name: Run audit unit tests
-        run: python -m unittest discover -s tools -p "test_audit_unity_scene_scripts.py" -v
+        run: |
+          python -m unittest discover -s tools -p "test_audit_unity_scene_scripts.py" -v
+          python -m unittest discover -s tools -p "test_prepare_assetripper_input.py" -v
 
       - name: Scan all exported scenes
         run: python tools/audit_unity_scene_scripts.py --json > scene-script-audit.json
