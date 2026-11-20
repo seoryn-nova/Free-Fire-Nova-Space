@@ -1033,6 +1033,42 @@ def decode_protected_generic_parameter_index(
     return decoded_index, bits_word
 
 
+def decode_protected_szarray_element_pointer(
+    data_word: int,
+    bits_word: int,
+    type_pointers: list,
+    target_type_code: int,
+) -> Tuple[int, int]:
+    """Resolve the protected SZARRAY element type index to its real pointer.
+
+    The pinned FF 1.62.2 input has 22 IL2CPP_TYPE_SZARRAY records whose data
+    word XOR-decodes to index 33 in MetadataRegistration.types. That table
+    entry resolves to a valid IL2CPP_TYPE_U record. Only the data word is
+    rewritten; all original attributes and type flags are preserved.
+    """
+    raw_type_code = (bits_word >> 16) & 0xFF
+    if raw_type_code != 0x1D:
+        raise ValueError(
+            "Expected IL2CPP_TYPE_SZARRAY (0x1D), found 0x{:02X}."
+            .format(raw_type_code)
+        )
+    if target_type_code != 0x19:
+        raise ValueError(
+            "SZARRAY target index 33 resolved to type 0x{:02X}, expected IL2CPP_TYPE_U (0x19)."
+            .format(target_type_code)
+        )
+    decoded_index = data_word ^ GENERIC_TABLE_XOR_MASK
+    if decoded_index != 33 or decoded_index >= len(type_pointers):
+        raise ValueError(
+            "Protected SZARRAY element index decoded to {} (expected 33; table count {})."
+            .format(decoded_index, len(type_pointers))
+        )
+    target_pointer = type_pointers[decoded_index]
+    if target_pointer <= 0:
+        raise ValueError("Resolved SZARRAY element type pointer is null.")
+    return target_pointer, bits_word
+
+
 def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: Path) -> None:
     if (
         report["generic_method_table_page_xor_invalid_method_indexes"]
@@ -1261,6 +1297,66 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     types_count = report["types_count"]
     type_table_offset = map_va_to_offset(types_va, types_count * 4, segments)
     type_table = read_u32_array(patched, type_table_offset, types_count)
+
+    # Repair the 22 protected SZARRAY element references. The encrypted word
+    # stores XOR(index 33), not a pointer. Resolve index 33 through the exact
+    # MetadataRegistration.types table and verify it targets IL2CPP_TYPE_U.
+    szarray_stats = report.get("szarray_element_pointer_stats", {})
+    szarray_entries = report.get("szarray_element_index_candidates", [])
+    expected_szarray_count = szarray_stats.get("raw_unmapped_xor_index_in_range", 0)
+    if len(szarray_entries) != expected_szarray_count:
+        raise ValueError("Protected SZARRAY candidate list/count mismatch.")
+    if expected_szarray_count != 22:
+        raise ValueError(
+            "Expected 22 protected SZARRAY element indexes for this pinned build, found {}."
+            .format(expected_szarray_count)
+        )
+    if szarray_stats.get("raw_unmapped_xor_index_out_of_range", 0) != 0:
+        raise ValueError("Unclassified out-of-range SZARRAY element references remain.")
+    if szarray_stats.get("raw_unmapped_xor_mapped", 0) != 0:
+        raise ValueError("SZARRAY records have an unexpected direct XOR-pointer mapping.")
+
+    szarray_element_counts = {0x1D: 0}
+    decoded_szarray_samples = []
+    for entry in szarray_entries:
+        type_offset = int(entry["type_file_offset"], 16)
+        raw_data, raw_bits = struct.unpack_from("<II", patched, type_offset)
+        if raw_data != int(entry["raw_data"], 16):
+            raise ValueError("Protected SZARRAY element word changed unexpectedly.")
+        raw_type = (raw_bits >> 16) & 0xFF
+        if raw_type != 0x1D:
+            raise ValueError("Protected SZARRAY record no longer has raw type 0x1D.")
+        decoded_table_index = int(entry["decoded_table_index"])
+        if decoded_table_index != 33 or decoded_table_index >= len(type_table):
+            raise ValueError("Protected SZARRAY record references an unexpected type-table index.")
+        target_pointer = type_table[decoded_table_index]
+        if target_pointer != int(entry["resolved_type_pointer"], 16):
+            raise ValueError("SZARRAY type-table target pointer differs from diagnostic evidence.")
+        target_offset = map_va_to_offset(target_pointer, 8, segments)
+        _target_data, target_bits = read_u32_array(patched, target_offset, 2)
+        target_type_code = (target_bits >> 16) & 0xFF
+        resolved_pointer, preserved_bits = decode_protected_szarray_element_pointer(
+            raw_data, raw_bits, type_table, target_type_code
+        )
+        if resolved_pointer != target_pointer or preserved_bits != raw_bits:
+            raise ValueError("SZARRAY type pointer/flags changed during protected-index decoding.")
+        struct.pack_into("<I", patched, type_offset, resolved_pointer)
+        szarray_element_counts[raw_type] += 1
+        if len(decoded_szarray_samples) < 12:
+            decoded_szarray_samples.append({
+                "index": entry["index"],
+                "before_element_word": "0x{:08X}".format(raw_data),
+                "decoded_table_index": decoded_table_index,
+                "after_element_pointer": "0x{:08X}".format(resolved_pointer),
+                "resolved_type_code": "0x{:02X}".format(target_type_code),
+            })
+
+    if szarray_element_counts != {0x1D: 22}:
+        raise ValueError(
+            "Protected SZARRAY element record count mismatch: {}."
+            .format(szarray_element_counts)
+        )
+
     residual_invalid = []
     for index, type_pointer in enumerate(type_table):
         type_offset = map_va_to_offset(type_pointer, 8, segments)
@@ -1299,6 +1395,21 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
         raise ValueError(
             "VAR/MVAR indexes remain outside the generic-parameter table: {}"
             .format(generic_parameter_index_residuals)
+        )
+
+    type_pointer_set = set(type_table)
+    szarray_pointer_residuals = []
+    for index, type_pointer in enumerate(type_table):
+        type_offset = map_va_to_offset(type_pointer, 8, segments)
+        data_word, bits_word = read_u32_array(patched, type_offset, 2)
+        if ((bits_word >> 16) & 0xFF) == 0x1D and data_word not in type_pointer_set:
+            szarray_pointer_residuals.append((index, data_word))
+            if len(szarray_pointer_residuals) >= 10:
+                break
+    if szarray_pointer_residuals:
+        raise ValueError(
+            "Unresolved SZARRAY element type pointers remain: {}"
+            .format(szarray_pointer_residuals)
         )
 
     generic_inst_unmapped_after = []
@@ -1361,6 +1472,9 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
         "0x{:02X}".format(key): value for key, value in generic_parameter_counts.items()
     }
     report["il2cpp_generic_parameter_index_decoded_samples"] = decoded_generic_parameter_samples
+    report["il2cpp_szarray_element_pointers_patched_count"] = len(szarray_entries)
+    report["il2cpp_szarray_element_pointer_decoded_samples"] = decoded_szarray_samples
+    report["il2cpp_szarray_element_pointer_residual_count"] = len(szarray_pointer_residuals)
     report["decoded_file_sha256"] = sha256_bytes(bytes(patched))
 
 
