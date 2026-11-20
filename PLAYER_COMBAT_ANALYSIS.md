@@ -242,3 +242,56 @@ The observed damage pipeline is a sequence of **conditional multipliers**, not o
 8. The guarded in-vehicle reduction factor `max(0,1-InVehicleDamageReductionRate)`.
 
 This is a list of confirmed components, not an assertion that all eight apply simultaneously. The exact order, gating conditions, and role mapping still need a complete branch-by-branch reconstruction of `AfNenhd`.
+
+
+## 11. Health and death-count replication slots
+
+A focused trace of `Player.OnUserDefineReplicationInfo()`, the Player accessors, and the ReplicationEntity lifecycle establishes the following exact data layout:
+
+| PRI variable ID | Type | Registration/default | Player access |
+|---:|---|---|---|
+| 0 | `ushort` | Registered with `GameModeSetting.PlayerMaxHP`; if the configured value is non-positive, the fallback is `200` | `get_CurHP()` reads it; `set_CurHP(int)` writes it |
+| 1 | `ushort` | Registered with the same `PlayerMaxHP` value / `200` fallback | `get_MaxHP()` reads it; `set_MaxHP(int)` writes it |
+| 29 | `byte` | Registered with initial value `0`; a byte-typed data-change handler is registered for this ID | `get_CurrentDeathCount()` and `GetDeathCount()` both read it |
+
+Evidence from the native registration routine:
+
+- `Player.GetMaxRepDataCount()` at `0x87A920` returns `86`.
+- At `0x87A9A0`, the method calls `GameFacade.CurrentGameModeSetting()`; it reads the first field at object offset `+0x08`, which matches the recovered `GameModeSetting.PlayerMaxHP` field. A non-positive value is replaced with `200`, then narrowed to 16 bits.
+- `AddData<ushort>` is called with IDs `0` and `1` at `0x87AA2C` and `0x87AA5C`, each using that configured value.
+- `AddData<byte>` is called with ID `29` and zero at `0x87B0EC`.
+- `RegisterDataChangedHanlder<byte>` is called with ID `29` at `0x87C66C`.
+
+Accessor/write confirmation:
+
+- `get_CurHP()` uses `ReplicationDataPool.GetData<ushort>(0)` at `0x1F143B4`.
+- `get_MaxHP()` uses `ReplicationDataPool.GetData<ushort>(1)` at the same generic implementation.
+- `set_CurHP(int)` forwards ID `0` and the 16-bit narrowed value to `ReplicationDataPool.SetData<ushort>` at `0x1E56A58`.
+- `set_MaxHP(int)` at `0x879D58` forwards ID `1` and the 16-bit narrowed value to that same setter.
+- `get_CurrentDeathCount()` and `GetDeathCount()` both call `ReplicationDataPool.GetData<byte>(29)` at `0x1F140C4`.
+
+### Death-count change callback
+
+The recovered dedicated method `Player.OnPlayerDeadCountChanged(byte oldValue, byte newValue)` at `0x8807F4` has the matching byte/byte signature and death-count-specific behavior:
+
+- On the spectator/creator path it calls `UIModelSpectator.OnUpdatePlayerDeadCount(playerId, oldValue, newValue)`.
+- It dispatches game event ID `0x39E`.
+- It calls `UIModelMatch.UpdateDeathInfo(playerId, newValue)`.
+
+The byte-handler registration on PRI variable ID 29 and this dedicated callback's matching signature/purpose are strong evidence that this is the death-count update path. The exact delegate method-pointer stored at the registration call site has not yet been followed to its final runtime target, so the binding is recorded as a signature-and-purpose match rather than a fully resolved pointer proof.
+
+### Replication lifecycle and what it proves
+
+- `ReplicationEntity.OnReplicationBind(uint)` creates a `PRIDataPool` using the entity's `GetMaxRepDataCount()`, stores it at `this+0x20`, calls the entity's `OnUserDefineReplicationInfo()`, then calls `RegisterEntity()`.
+- `ReplicationEntity.OnSyncReplicationData(BinaryReader)` checks the stored pool and passes the supplied reader to `PRIDataPool/ReplicationDataPool.SyncReplicationData()`.
+- Once the first-receive flag at `this+0x1C` is set, `OnSyncReplicationData` calls the virtual `OnPRIInitialized()` callback and clears that flag.
+- `Player.OnPRIInitialized()` reads the current kill count and death count, then calls `UIModelMatch.UpdateKillInfo` and `UIModelMatch.UpdateDeathInfo` to initialize the match UI from the available replicated state.
+
+This confirms that the health and death-count values live in the entity's typed replication pool and that incoming serialized replication data can update that pool and trigger registered callbacks. It does **not** establish which peer is authoritative for writes, nor whether a particular local `SetData` call is accepted by the server. The sender/authority path must be traced separately through the networking layer.
+
+## 12. Updated next targets
+
+1. Trace the network layer that creates/binds Player replication entities and feeds `BinaryReader` instances into `OnSyncReplicationData`; establish sender identity and authority rules.
+2. Resolve the exact delegate target for PRI variable ID 29, then map all adjacent count variables and callbacks (`OnKillCountChanged`, `OnPlayerAssistCountChanged`, and related handlers).
+3. Trace the health slot writers from gameplay events and the path that packages changed PRI fields for outbound replication.
+4. Continue helper-level analysis of the damage calculator only after the replication direction/authority constraints are documented.
