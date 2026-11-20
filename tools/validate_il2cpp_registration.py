@@ -830,6 +830,35 @@ def decode_alternating_page_xor_phase(
     return tuple(decoded)
 
 
+def decode_validated_method_spec_table(
+    binary: bytes,
+    offset: int,
+    record_count: int,
+    generic_inst_count: int,
+    method_definition_count: int = 86_752,
+) -> Tuple[Tuple[int, ...], dict]:
+    """Decode the proven phase-1 page XOR layout and fail unless all records validate."""
+    decoded = decode_alternating_page_xor_phase(
+        binary, offset, record_count * 3, xor_page_parity=1
+    )
+    summary = summarize_method_spec_records(
+        decoded, generic_inst_count, method_definition_count
+    )
+    if summary["record_count"] != record_count:
+        raise ValueError("Decoded MethodSpec record count mismatch.")
+    if (
+        summary["valid_record_count"] != record_count
+        or summary["invalid_method_definition_count"]
+        or summary["invalid_class_index_count"]
+        or summary["invalid_instantiation_index_count"]
+    ):
+        raise ValueError(
+            "Alternating-page MethodSpec decoding did not validate every record: {}."
+            .format(summary)
+        )
+    return decoded, summary
+
+
 def summarize_method_spec_records(
     words: Tuple[int, ...],
     generic_inst_count: int,
@@ -1804,6 +1833,32 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     decoded = decode_alternating_page_xor(binary, offset, count * 3)
     patched = bytearray(binary)
     struct.pack_into("<{}I".format(len(decoded)), patched, offset, *decoded)
+
+    # MethodSpec is independently protected with the inverse alternating-page
+    # phase: the first physical page is plaintext, the next is XOR'd, and so on.
+    # The diagnostic pass must prove all records valid before any bytes are changed.
+    method_specs_count = report["method_specs_count"]
+    method_specs_offset = int(report["method_specs_file_offset"], 16)
+    method_spec_candidate = report.get("method_specs_decode_candidates", {}).get(
+        "alternating_pages_first_page_plain", {}
+    )
+    if method_spec_candidate.get("valid_record_count") != method_specs_count:
+        raise ValueError("MethodSpec phase-1 diagnostic did not validate every record.")
+    decoded_method_specs, method_specs_verification = decode_validated_method_spec_table(
+        binary,
+        method_specs_offset,
+        method_specs_count,
+        report["generic_inst_count"],
+    )
+    struct.pack_into(
+        "<{}I".format(len(decoded_method_specs)),
+        patched,
+        method_specs_offset,
+        *decoded_method_specs,
+    )
+    report["method_specs_patched_count"] = method_specs_verification["record_count"]
+    report["method_specs_post_decode_validation"] = method_specs_verification
+
     segments = parse_elf32_segments(bytes(patched))
 
     type_entries = report.get("il2cpp_type_23_entries", [])
