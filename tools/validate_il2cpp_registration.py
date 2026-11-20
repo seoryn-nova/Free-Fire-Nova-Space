@@ -347,6 +347,37 @@ def validate_registration(binary: bytes) -> dict:
     generic_inst_pointers = read_u32_array(binary, generic_inst_offset, min(generic_inst_count, 16))
     types_offset = map_va_to_offset(types_va, types_count * 4, segments)
     type_pointers = read_u32_array(binary, types_offset, min(types_count, 16))
+    all_type_pointers = read_u32_array(binary, types_offset, types_count)
+    type_enum_counts = {}
+    invalid_type_samples = []
+    unmapped_type_pointer_count = 0
+    for index, type_pointer in enumerate(all_type_pointers):
+        try:
+            type_offset = map_va_to_offset(type_pointer, 8, segments)
+        except ValueError:
+            unmapped_type_pointer_count += 1
+            if len(invalid_type_samples) < 40:
+                invalid_type_samples.append({
+                    "index": index,
+                    "type_pointer": "0x{:08X}".format(type_pointer),
+                    "error": "unmapped type pointer",
+                })
+            continue
+        datapoint, bits = read_u32_array(binary, type_offset, 2)
+        type_code = (bits >> 16) & 0xFF
+        type_enum_counts[type_code] = type_enum_counts.get(type_code, 0) + 1
+        if type_code == 23 and len(invalid_type_samples) < 40:
+            invalid_type_samples.append({
+                "index": index,
+                "type_pointer": "0x{:08X}".format(type_pointer),
+                "type_file_offset": "0x{:08X}".format(type_offset),
+                "data": "0x{:08X}".format(datapoint),
+                "bits": "0x{:08X}".format(bits),
+                "attrs": bits & 0xFFFF,
+                "num_mods": (bits >> 24) & 0x3F,
+                "byref": (bits >> 30) & 1,
+                "pinned": (bits >> 31) & 1,
+            })
     field_offsets_offset = map_va_to_offset(field_offsets_va, field_offsets_count * 4, segments)
     field_offsets_pointers = read_u32_array(binary, field_offsets_offset, min(field_offsets_count, 16))
     metadata_usages_offset = map_va_to_offset(metadata_usages_va, metadata_usages_count * 4, segments)
@@ -447,6 +478,12 @@ def validate_registration(binary: bytes) -> dict:
         "generic_inst_pointer_table": summarize_pointers(generic_inst_pointers),
         "generic_inst_struct_samples": generic_inst_structs,
         "types_count": types_count,
+        "il2cpp_type_enum_counts": {
+            "0x{:02X}".format(key): value for key, value in sorted(type_enum_counts.items())
+        },
+        "il2cpp_type_23_count": type_enum_counts.get(23, 0),
+        "il2cpp_type_unmapped_pointer_count": unmapped_type_pointer_count,
+        "il2cpp_type_23_samples": invalid_type_samples,
         "types_va": "0x{:08X}".format(types_va),
         "type_pointer_table": summarize_pointers(type_pointers),
         "field_offsets_count": field_offsets_count,
