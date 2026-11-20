@@ -167,7 +167,7 @@ jobs:
           print("No installable package or signing data is produced.")
           PY
 
-      - name: Run Cpp2IL ARMv7 method analysis (ISIL)
+      - name: Run Cpp2IL ARMv7 native disassembly (ISIL container)
         continue-on-error: true
         run: |
           set +e
@@ -177,11 +177,15 @@ jobs:
           echo "Cpp2IL process exit code: $status"
           exit "$status"
 
-      - name: Package Cpp2IL method-analysis output
+      - name: Package Cpp2IL ARMv7 disassembly and method index
         if: always()
         run: |
           python - <<'PY'
-          import json, os, zipfile
+          import csv
+          import json
+          import os
+          import re
+          import zipfile
           from pathlib import Path
 
           temp = Path(os.environ["RUNNER_TEMP"])
@@ -189,40 +193,122 @@ jobs:
           artifact.mkdir(exist_ok=True)
           output = temp / "Cpp2IL-ISIL"
           files = sorted(path for path in output.rglob("*") if path.is_file()) if output.exists() else []
-          assembly_files = [p for p in files if "Assembly-CSharp" in p.parts]
-          methods = 0
-          isil_blocks = 0
-          missing_isil = 0
+          assembly_files = [path for path in files if "Assembly-CSharp" in path.parts]
+
+          instruction_re = re.compile(r"^\\s*0x([0-9A-Fa-f]+)\\s+(.+)$")
+          methods = []
+          native_instruction_count = 0
+
           for path in files:
               try:
-                  content = path.read_text(encoding="utf-8", errors="replace")
+                  lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
               except OSError:
                   continue
-              methods += content.count("Method: ")
-              isil_blocks += content.count("ISIL:")
-              missing_isil += content.count("No ISIL was generated")
 
-          archive_path = artifact / "Cpp2IL-ISIL-FF1622.zip"
+              type_name = ""
+              current = None
+              section = None
+
+              def flush_method():
+                  if current is not None:
+                      methods.append(current)
+
+              for line in lines:
+                  stripped = line.strip()
+                  if line.startswith("Type: "):
+                      type_name = line[len("Type: "):].strip()
+                      continue
+
+                  if line.startswith("Method: "):
+                      flush_method()
+                      current = {
+                          "assembly": "Assembly-CSharp.dll" if "Assembly-CSharp" in path.parts else "",
+                          "type": type_name,
+                          "signature": line[len("Method: "):].strip(),
+                          "source_file": path.relative_to(output).as_posix(),
+                          "start_address": "",
+                          "end_address": "",
+                          "native_instruction_count": 0,
+                          "native_disassembly_available": False,
+                          "isil_generated": False,
+                      }
+                      section = None
+                      continue
+
+                  if current is None:
+                      continue
+
+                  if stripped == "Disassembly:":
+                      section = "disassembly"
+                      continue
+                  if stripped == "ISIL:":
+                      section = "isil"
+                      continue
+
+                  if section == "disassembly":
+                      match = instruction_re.match(line)
+                      if match:
+                          address = "0x" + match.group(1).upper()
+                          if not current["start_address"]:
+                              current["start_address"] = address
+                          current["end_address"] = address
+                          current["native_instruction_count"] += 1
+                          current["native_disassembly_available"] = True
+                  elif section == "isil" and stripped and stripped != "No ISIL was generated":
+                      current["isil_generated"] = True
+
+              flush_method()
+
+          native_instruction_count = sum(item["native_instruction_count"] for item in methods)
+          methods_with_native_disassembly = sum(1 for item in methods if item["native_disassembly_available"])
+          methods_with_isil = sum(1 for item in methods if item["isil_generated"])
+          methods_without_isil = len(methods) - methods_with_isil
+
+          index_path = artifact / "armv7-method-index.csv"
+          fieldnames = [
+              "assembly", "type", "signature", "source_file",
+              "start_address", "end_address", "native_instruction_count",
+              "native_disassembly_available", "isil_generated",
+          ]
+          with index_path.open("w", newline="", encoding="utf-8-sig") as handle:
+              writer = csv.DictWriter(handle, fieldnames=fieldnames)
+              writer.writeheader()
+              writer.writerows(methods)
+
+          archive_path = artifact / "Cpp2IL-ARMv7-Disassembly-FF1622.zip"
           if files:
               with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                   for path in files:
-                      archive.write(path, path.relative_to(output))
+                      archive.write(path, path.relative_to(output).as_posix())
 
           exit_file = temp / "cpp2il-exit-code.txt"
-          exit_code = int(exit_file.read_text().strip()) if exit_file.exists() else None
+          exit_code = int(exit_file.read_text(encoding="utf-8").strip()) if exit_file.exists() else None
           manifest = {
               "tool": "Cpp2IL 2022.1.0-pre-release.21",
-              "output_format": "isil",
+              "architecture": "ARMv7",
+              "analysis_kind": "native-armv7-disassembly",
+              "requested_output_format": "isil",
               "exit_code": exit_code,
               "output_file_count": len(files),
               "assembly_csharp_file_count": len(assembly_files),
-              "method_count": methods,
-              "isil_block_count": isil_blocks,
-              "methods_without_isil_count": missing_isil,
+              "method_count": len(methods),
+              "methods_with_native_disassembly_count": methods_with_native_disassembly,
+              "native_instruction_count": native_instruction_count,
+              "isil_generated_method_count": methods_with_isil,
+              "methods_without_isil_count": methods_without_isil,
+              "isil_generation_supported_for_armv7": False,
+              "isil_limitation": (
+                  "The pinned Cpp2IL ArmV7InstructionSet.GetIsilFromMethod implementation "
+                  "returns an empty instruction list. The ISIL dump still provides raw "
+                  "ARMv7 disassembly, but no lifted ISIL for this architecture."
+              ),
+              "method_index": index_path.name,
               "archive": archive_path.name if files else None,
               "archive_bytes": archive_path.stat().st_size if files else 0,
           }
-          (artifact / "cpp2il-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          (artifact / "cpp2il-manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\\n", encoding="utf-8"
+          )
           print(json.dumps(manifest, indent=2))
           PY
 
