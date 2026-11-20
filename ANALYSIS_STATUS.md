@@ -1,0 +1,95 @@
+# Free Fire 1.62.2 — IL2CPP Analysis Status
+
+Last verified: 2026-11-20 (UTC)  
+Target: Free Fire 1.62.2, Unity IL2CPP, ARMv7 / ELF32
+
+## Verified recovery inputs
+
+The recovery workflow validates the input hashes before processing:
+
+| Input / output | Size | SHA-256 |
+|---|---:|---|
+| Decoded `libil2cpp.so` | 68,578,004 bytes | `4d4dac5bc9c447721a0f3b27b0de3c55c885dc46b997d6f3bf0d893eefb2d665` |
+| Sanitized `global-metadata.dat` | 15,392,528 bytes | `072b7ce38b12a6d6f5afd6ccca0cc7740c565ee3cf3172db9fdb9c34571bfd69` |
+
+Validated registration addresses:
+
+- CodeRegistration: `0x03F76348`
+- MetadataRegistration: `0x03F76380`
+
+The metadata validator decodes the page-XOR protected generic tables using a 4,096-byte page size and mask `0x1F1F1F1F`. The decoded GenericMethodTable has 89,944 records and zero invalid method, method-pointer, or invoker indexes. The decoded MethodSpec table has 91,178 records and zero invalid method-definition, class, or generic-instantiation indexes.
+
+## Recovered declarations and symbol index
+
+Il2CppDumper v6.7.46 completed with no manual registration prompts and produced 38 DummyDll assemblies.
+
+The recovered `dump.cs` is 26,884,538 bytes and contains 14,485 TypeDef markers. The searchable index contains:
+
+- 14,485 type records
+- 86,752 method records
+- 83,651 methods with native RVAs
+- 3,101 methods without RVAs
+- 71,165 field records
+- 83,651 Ghidra symbol labels
+- 37 assembly images
+
+For the main `Assembly-CSharp.dll`, the index contains 11,492 types, 65,896 methods, and 64,603 method RVAs.
+
+These are recovered declarations, signatures, offsets, and addresses. DummyDll and `dump.cs` do not contain the original native method implementations.
+
+## Focused ARMv7 native disassembly
+
+The Cpp2IL focus filter retained the selected startup, match, player, network, and server-configuration methods. The completed run generated:
+
+- 7 type-level disassembly files
+- 52 selected methods
+- 52 methods with native ARMv7 disassembly
+- 7,356 native ARM instructions
+- 52 methods without lifted ISIL
+
+### Important Cpp2IL limitation
+
+The pinned Cpp2IL release `2022.1.0-pre-release.21` has an `ArmV7InstructionSet.GetIsilFromMethod()` implementation that returns an empty instruction list. The CLI can still emit raw ARMv7 disassembly, but this release does not lift ARMv7 instructions into ISIL. This is an upstream architecture-support limitation, not a failed metadata decode or a failed project filter.
+
+Pinned source: https://github.com/SamboyCoding/Cpp2IL/blob/2022.1.0-pre-release.21/Cpp2IL.Core/InstructionSets/ArmV7InstructionSet.cs
+
+The CI manifest records the limitation explicitly; do not treat an `ISIL:` section marker as generated ISIL code.
+
+### Player method entry points
+
+| Method | RVA / VA shown by Cpp2IL | Native instructions |
+|---|---:|---:|
+| `OnOnDestroy` | `0x8131CC` | 190 |
+| `OnAwake` | `0x815E60` | 8 |
+| `TakeDamage(woZmHkA...)` | `0x845C44` | 109 |
+| `TakeDamage(Int32...)` | `0x845DF8` | 1,616 |
+| `StartPendingRevive` | `0x868888` | 355 |
+| `StopPendingRevive` | `0x868E14` | 588 |
+| `ReviveInitState` | `0x869744` | 205 |
+| `ReviveClearDamageZone` | `0x869A78` | 29 |
+| `get_CurHP` | `0x847738` | 30 |
+| `set_CurHP` | `0x81D27C` | 30 |
+| `get_MaxHP` | `0x8477B0` | 30 |
+| `get_CurrentDeathCount` | `0x879134` | 30 |
+| `GetDeathCount` | `0x86DE28` | 30 |
+| `OnPlayerTotalDamageChanged` | `0x880E7C` | 184 |
+
+The focused index is exported as `armv7-method-index.csv` with type, signature, source file, start/end address, instruction count, native-disassembly availability, and ISIL status.
+
+## Ghidra handoff
+
+1. Extract `Il2CppDumper-Native-Analysis-FF1622.zip` from the recovery artifact.
+2. Import `libil2cpp-decoded.so` into Ghidra as an ELF32 ARM little-endian program.
+3. Run `tools/GhidraImportIl2CppSymbols.py` from Ghidra's Script Manager.
+4. Select `symbol-index/ghidra_symbols.csv` from the same recovery artifact.
+
+The current Ghidra importer creates labels only. It does not create functions, rewrite code, or change the binary. Use the focused ARMv7 disassembly archive and CSV to prioritize function analysis after symbol import.
+
+## Latest verified CI outputs
+
+- Recovery and indexing run: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44750107222
+- Recovery artifact: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44750107222/artifacts/14635650153
+- ILSpy C# decompilation run: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44750197789
+- ILSpy C# artifact: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44750197789/artifacts/14635360672
+
+The ILSpy artifact contains a C# project generated from the Il2CppDumper DummyDll reference assemblies. It is useful for inspecting type and member declarations, not for recovering original native method bodies.
