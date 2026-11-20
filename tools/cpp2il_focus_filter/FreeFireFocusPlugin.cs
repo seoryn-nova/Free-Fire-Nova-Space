@@ -69,7 +69,7 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
         List<Cpp2IlProcessingLayer> layers)
     {
         var gameAssembly = context.Assemblies.SingleOrDefault(
-            assembly => assembly.DefaultName == "Assembly-CSharp.dll"
+            assembly => IsGameAssemblyName(assembly.DefaultName)
         );
 
         if (gameAssembly is null)
@@ -136,6 +136,10 @@ public sealed class FreeFireFocusLayer : Cpp2IlProcessingLayer
     {
         // Selection is performed in PreProcess. No method bodies are changed.
     }
+
+    private static bool IsGameAssemblyName(string name) =>
+        name.Equals("Assembly-CSharp", StringComparison.Ordinal)
+        || name.Equals("Assembly-CSharp.dll", StringComparison.Ordinal);
 
     private static bool IsRootOrNested(string fullName, string root) =>
         fullName.Equals(root, StringComparison.Ordinal)
