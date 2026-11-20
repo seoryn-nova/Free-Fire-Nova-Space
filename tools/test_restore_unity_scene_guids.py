@@ -163,9 +163,6 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
             "fileFormatVersion: 2\nguid: {}\n".format(self.export_guids[0]),
             encoding="utf-8",
         )
-        settings = self.export / "ProjectSettings/EditorBuildSettings.asset"
-        value = settings.read_text(encoding="utf-8")
-        settings.write_text(value.replace(self.export_guids[1], self.export_guids[0], 1), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Duplicate AssetRipper scene GUID"):
             self.plan()
 
@@ -176,6 +173,40 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not match source scene .meta"):
             self.plan()
 
+
+
+    def test_repairs_export_build_settings_guid_mismatch_by_scene_path(self):
+        settings = self.export / "ProjectSettings/EditorBuildSettings.asset"
+        value = settings.read_text(encoding="utf-8")
+        stale_guid = "f" * 32
+        settings.write_text(
+            value.replace(self.export_guids[1], stale_guid, 1),
+            encoding="utf-8",
+        )
+
+        plan = self.plan()
+        self.assertIn(stale_guid, plan["old_to_new"])
+        apply_plan(plan)
+
+        result = settings.read_text(encoding="utf-8")
+        self.assertIn(self.source_guids[1], result)
+        self.assertNotIn(stale_guid, result)
+        self.assertNotIn(self.export_guids[1], result)
+
+    def test_rejects_export_build_settings_guid_collision_with_unrelated_asset(self):
+        stale_guid = "f" * 32
+        (self.export / "Assets/Prefabs/BuildGuidCollision.asset.meta").write_text(
+            "fileFormatVersion: 2\nguid: {}\n".format(stale_guid),
+            encoding="utf-8",
+        )
+        settings = self.export / "ProjectSettings/EditorBuildSettings.asset"
+        value = settings.read_text(encoding="utf-8")
+        settings.write_text(
+            value.replace(self.export_guids[1], stale_guid, 1),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "assigned to an unrelated asset"):
+            self.plan()
 
     def test_rejects_export_build_settings_path_mismatch(self):
         settings = self.export / "ProjectSettings/EditorBuildSettings.asset"
