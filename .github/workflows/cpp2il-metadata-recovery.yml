@@ -9,6 +9,8 @@ on:
       - "tools/run_il2cppdumper.py"
       - "tools/index_il2cpp_dump.py"
       - "tools/test_index_il2cpp_dump.py"
+      - "tools/cpp2il_focus_filter/Cpp2IlFocusFilter.csproj"
+      - "tools/cpp2il_focus_filter/FreeFireFocusPlugin.cs"
       - ".github/workflows/cpp2il-metadata-recovery.yml"
       - "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat"
       - "com.dts.freefireth/assets/bin/Data/globalgamemanagers"
@@ -21,6 +23,8 @@ on:
       - "tools/run_il2cppdumper.py"
       - "tools/index_il2cpp_dump.py"
       - "tools/test_index_il2cpp_dump.py"
+      - "tools/cpp2il_focus_filter/Cpp2IlFocusFilter.csproj"
+      - "tools/cpp2il_focus_filter/FreeFireFocusPlugin.cs"
       - ".github/workflows/cpp2il-metadata-recovery.yml"
       - "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat"
       - "com.dts.freefireth/assets/bin/Data/globalgamemanagers"
@@ -44,6 +48,8 @@ jobs:
             tools/run_il2cppdumper.py
             tools/index_il2cpp_dump.py
             tools/test_index_il2cpp_dump.py
+            tools/cpp2il_focus_filter/Cpp2IlFocusFilter.csproj
+            tools/cpp2il_focus_filter/FreeFireFocusPlugin.cs
             tools/GhidraImportIl2CppSymbols.py
             com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
             com.dts.freefireth/assets/bin/Data/globalgamemanagers
@@ -71,14 +77,33 @@ jobs:
 
       - name: Validate exact game hashes and manual registration addresses
         run: |
-          set -o pipefail
-          python tools/validate_il2cpp_registration.py \
+          set -euo pipefail
+          if ! python tools/validate_il2cpp_registration.py \
             --binary "com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so" \
             --metadata "com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat" \
             --output "$RUNNER_TEMP/registration-validation.json" \
             --decode-page-xor-to "$RUNNER_TEMP/libil2cpp-decoded.so" \
             --sanitize-string-defaults-to "$RUNNER_TEMP/global-metadata-sanitized.dat" \
-            | tee "$RUNNER_TEMP/registration-validation.log"
+            > "$RUNNER_TEMP/registration-validation.log" 2>&1; then
+              cat "$RUNNER_TEMP/registration-validation.log"
+              exit 1
+          fi
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          report = json.loads(
+              (Path(os.environ["RUNNER_TEMP"]) / "registration-validation.json").read_text()
+          )
+          keys = [
+              "binary_bytes", "metadata_bytes", "types_count",
+              "generic_method_table_count", "method_specs_count",
+              "method_specs_page_xor_invalid_method_definitions",
+              "method_specs_page_xor_invalid_class_indexes",
+              "method_specs_page_xor_invalid_instantiation_indexes",
+          ]
+          print(json.dumps({key: report.get(key) for key in keys}, indent=2))
+          PY
 
       - name: Download and inspect Cpp2IL v2022.1.0-pre-release.21
         run: |
@@ -87,6 +112,26 @@ jobs:
           chmod +x "$RUNNER_TEMP/Cpp2IL"
           "$RUNNER_TEMP/Cpp2IL" --list-output-formats | tee "$RUNNER_TEMP/cpp2il-output-formats.txt"
           grep -Eq "ID: isil[[:space:]]" "$RUNNER_TEMP/cpp2il-output-formats.txt"
+
+      - name: Set up .NET 9 SDK for the focused Cpp2IL plugin
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Build and install the Free Fire focused ISIL filter
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --depth 1 --branch 2022.1.0-pre-release.21 \
+            https://github.com/SamboyCoding/Cpp2IL.git "$RUNNER_TEMP/Cpp2IL-source"
+          dotnet build tools/cpp2il_focus_filter/Cpp2IlFocusFilter.csproj \
+            --configuration Release \
+            --framework net9.0 \
+            --output "$RUNNER_TEMP/Cpp2IlFocusFilter" \
+            -p:Cpp2ILSource="$RUNNER_TEMP/Cpp2IL-source"
+          mkdir -p Plugins
+          cp "$RUNNER_TEMP/Cpp2IlFocusFilter/Cpp2IlFocusFilter.dll" Plugins/
+          test -s Plugins/Cpp2IlFocusFilter.dll
+          echo "Installed the pinned Cpp2IL focus filter."
 
       - name: Build a patched analysis APK for Cpp2IL
         run: |
@@ -124,7 +169,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          timeout --signal=TERM --kill-after=30s 25m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-ISIL" --output-as isil --low-memory-mode --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-isil.log"
+          timeout --signal=TERM --kill-after=30s 25m "$RUNNER_TEMP/Cpp2IL" --game-path "$RUNNER_TEMP/ff1622-analysis.apk" --output-to "$RUNNER_TEMP/Cpp2IL-ISIL" --output-as isil --use-processor ff1622-focus --verbose 2>&1 | tee "$RUNNER_TEMP/cpp2il-isil.log"
           status=${PIPESTATUS[0]}
           echo "$status" > "$RUNNER_TEMP/cpp2il-exit-code.txt"
           echo "Cpp2IL process exit code: $status"
