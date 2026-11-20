@@ -43,7 +43,7 @@ def run(app_dir: Path, binary: Path, metadata: Path, output_dir: Path) -> dict:
         "DumpMethodOffset": True,
         "DumpTypeDefIndex": True,
         "GenerateDummyDll": True,
-        "GenerateStruct": True,
+        "GenerateStruct": False,
         "DummyDllAddToken": True,
         "RequireAnyKey": False,
         "ForceIl2CppVersion": False,
