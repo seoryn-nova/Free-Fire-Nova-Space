@@ -139,16 +139,34 @@ jobs:
           assembly_csharp_dll = assembly_csharp_dlls[0] if len(assembly_csharp_dlls) == 1 else None
           assembly_csharp_dll_mz = bool(assembly_csharp_dll and assembly_csharp_dll.read_bytes()[:2] == b"MZ")
           methods = 0
-          isil_blocks = 0
+          isil_sections = 0
+          recovered_isil_methods = 0
+          isil_instructions = 0
           missing_isil = 0
+          failed_isil_methods = 0
           for path in text_files:
               try:
                   content = path.read_text(encoding="utf-8", errors="replace")
               except OSError:
                   continue
               methods += content.count("Method: ")
-              isil_blocks += content.count("ISIL:")
-              missing_isil += content.count("No ISIL was generated")
+              method_sections = content.split("ISIL:")[1:]
+              isil_sections += len(method_sections)
+              for section in method_sections:
+                  section = section.split("Method: ", 1)[0]
+                  if "No ISIL was generated" in section:
+                      missing_isil += 1
+                      failed_isil_methods += 1
+                      continue
+                  if "Method threw an exception while analyzing" in section:
+                      failed_isil_methods += 1
+                      continue
+                  instructions = [line for line in section.splitlines() if line.startswith("\\t") and line.strip()]
+                  if instructions:
+                      recovered_isil_methods += 1
+                      isil_instructions += len(instructions)
+                  else:
+                      failed_isil_methods += 1
 
           archive_path = artifact / "Cpp2IL-Recovery-FF1622.zip"
           if files:
@@ -165,8 +183,11 @@ jobs:
               "output_file_count": len(files),
               "assembly_csharp_file_count": len(assembly_files),
               "method_count": methods,
-              "isil_block_count": isil_blocks,
+              "isil_section_count": isil_sections,
+              "recovered_isil_method_count": recovered_isil_methods,
+              "isil_instruction_count": isil_instructions,
               "methods_without_isil_count": missing_isil,
+              "failed_isil_method_count": failed_isil_methods,
               "archive": archive_path.name if files else None,
               "archive_bytes": archive_path.stat().st_size if files else 0,
               "managed_assembly_count": len(managed_assemblies),
@@ -384,7 +405,7 @@ jobs:
               if actual != expected:
                   raise SystemExit(f"Cpp2IL {key} is {actual!r}; expected {expected!r}.")
 
-          for key in ("output_file_count", "assembly_csharp_file_count", "method_count", "isil_block_count", "managed_assembly_count", "assembly_csharp_dll_count"):
+          for key in ("output_file_count", "assembly_csharp_file_count", "method_count", "recovered_isil_method_count", "isil_instruction_count", "managed_assembly_count", "assembly_csharp_dll_count"):
               value = manifest.get(key)
               if not isinstance(value, int) or value <= 0:
                   raise SystemExit(f"Cpp2IL {key} is {value!r}; expected a positive count.")
@@ -394,7 +415,7 @@ jobs:
           print(
               "Cpp2IL recovery verified: "
               f"{manifest['method_count']:,} methods, "
-              f"{manifest['isil_block_count']:,} ISIL blocks, "
+              f"{manifest['recovered_isil_method_count']:,} methods with ISIL, "
               f"{manifest['managed_assembly_count']:,} managed DLLs, "
               f"{manifest['assembly_csharp_dll_bytes']:,}-byte Assembly-CSharp.dll."
           )
