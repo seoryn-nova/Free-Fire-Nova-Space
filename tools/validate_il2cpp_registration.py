@@ -327,6 +327,151 @@ def sanitize_string_default_value_references(
     return bytes(patched), summary
 
 
+def classify_type_definition_parent_index(
+    parent_index: int, type_enum_codes: List[Optional[int]]
+) -> dict:
+    """Classify a raw and XOR-decoded TypeDefinition parent type reference."""
+    raw_code = (
+        type_enum_codes[parent_index]
+        if 0 <= parent_index < len(type_enum_codes)
+        else None
+    )
+    decoded_index = (
+        parent_index ^ GENERIC_TABLE_XOR_MASK
+        if parent_index >= 0
+        else None
+    )
+    decoded_code = (
+        type_enum_codes[decoded_index]
+        if decoded_index is not None and decoded_index < len(type_enum_codes)
+        else None
+    )
+    return {
+        "raw_index_in_range": raw_code is not None,
+        "raw_type_code": raw_code,
+        "xor_index": decoded_index,
+        "xor_index_in_range": decoded_code is not None,
+        "xor_type_code": decoded_code,
+    }
+
+
+def audit_type_definition_parent_indices(
+    metadata: bytes, binary: bytes, registration_report: dict
+) -> dict:
+    """Audit v24.1 TypeDefinition parent references against MetadataRegistration.types."""
+    if len(metadata) < 168:
+        raise ValueError("Metadata is too short to contain typeDefinitionsSize.")
+    sanity, version = struct.unpack_from("<Ii", metadata, 0)
+    if sanity != 0xFAB11BAF or version != 24:
+        raise ValueError("Expected the pinned Unity metadata v24.x header.")
+
+    type_definitions_offset, type_definitions_size = struct.unpack_from(
+        "<Ii", metadata, 160
+    )
+    type_definition_record_size = 100  # v24.1 Il2CppTypeDefinition
+    if type_definitions_size < 0 or type_definitions_size % type_definition_record_size:
+        raise ValueError(
+            "Invalid v24.1 typeDefinitionsSize: {}.".format(type_definitions_size)
+        )
+    if (
+        type_definitions_offset > len(metadata)
+        or type_definitions_offset + type_definitions_size > len(metadata)
+    ):
+        raise ValueError("TypeDefinition table exceeds metadata bounds.")
+
+    types_count = int(registration_report["types_count"])
+    types_va = int(registration_report["types_va"], 16)
+    segments = parse_elf32_segments(binary)
+    type_table_offset = map_va_to_offset(types_va, types_count * 4, segments)
+    type_pointers = read_u32_array(binary, type_table_offset, types_count)
+    type_enum_codes = []
+    for pointer in type_pointers:
+        type_offset = map_va_to_offset(pointer, 8, segments)
+        _data_word, bits_word = read_u32_array(binary, type_offset, 2)
+        type_enum_codes.append((bits_word >> 16) & 0xFF)
+
+    string_offset, string_size = struct.unpack_from("<Ii", metadata, 24)
+    if (
+        string_size < 0
+        or string_offset > len(metadata)
+        or string_offset + string_size > len(metadata)
+    ):
+        raise ValueError("Metadata string table exceeds file bounds.")
+    string_blob = metadata[string_offset:string_offset + string_size]
+
+    def metadata_string(index: int) -> str:
+        if index < 0 or index >= len(string_blob):
+            return ""
+        end = string_blob.find(bytes([0]), index)
+        if end < 0:
+            end = len(string_blob)
+        return string_blob[index:end].decode("utf-8", errors="replace")
+
+    primitive_codes = set(range(0x02, 0x0F)) | {0x18, 0x19}
+    class_like_codes = {0x11, 0x12, 0x15}
+    raw_parent_code_counts = {}
+    raw_primitive_count = 0
+    raw_class_like_count = 0
+    raw_parent_out_of_range = 0
+    xor_parent_class_like_count = 0
+    xor_parent_index_in_range_count = 0
+    xor_parent_candidates = 0
+    parent_count = 0
+    samples = []
+    type_definition_count = type_definitions_size // type_definition_record_size
+
+    for type_index in range(type_definition_count):
+        record_offset = type_definitions_offset + type_index * type_definition_record_size
+        name_index, namespace_index = struct.unpack_from("<II", metadata, record_offset)
+        byval_type_index, parent_index = struct.unpack_from("<ii", metadata, record_offset + 8)
+        if parent_index < 0:
+            continue
+        parent_count += 1
+        classified = classify_type_definition_parent_index(parent_index, type_enum_codes)
+        raw_code = classified["raw_type_code"]
+        xor_code = classified["xor_type_code"]
+        if raw_code is None:
+            raw_parent_out_of_range += 1
+        else:
+            key = "0x{:02X}".format(raw_code)
+            raw_parent_code_counts[key] = raw_parent_code_counts.get(key, 0) + 1
+            if raw_code in primitive_codes:
+                raw_primitive_count += 1
+            if raw_code in class_like_codes:
+                raw_class_like_count += 1
+        if classified["xor_index_in_range"]:
+            xor_parent_index_in_range_count += 1
+            xor_parent_candidates += 1
+            if xor_code in class_like_codes:
+                xor_parent_class_like_count += 1
+        if raw_code in primitive_codes and len(samples) < 80:
+            samples.append({
+                "type_definition_index": type_index,
+                "type_name": metadata_string(name_index),
+                "namespace": metadata_string(namespace_index),
+                "byval_type_index": byval_type_index,
+                "raw_parent_index": parent_index,
+                "raw_parent_type_code": "0x{:02X}".format(raw_code),
+                "xor_parent_index": classified["xor_index"],
+                "xor_parent_type_code": (
+                    None if xor_code is None else "0x{:02X}".format(xor_code)
+                ),
+            })
+
+    return {
+        "type_definition_record_size": type_definition_record_size,
+        "type_definition_count": type_definition_count,
+        "parent_references_scanned": parent_count,
+        "raw_parent_class_like_count": raw_class_like_count,
+        "raw_parent_primitive_count": raw_primitive_count,
+        "raw_parent_out_of_range_count": raw_parent_out_of_range,
+        "raw_parent_type_code_counts": raw_parent_code_counts,
+        "xor_parent_index_in_range_count": xor_parent_index_in_range_count,
+        "xor_parent_class_like_count": xor_parent_class_like_count,
+        "primitive_parent_samples": samples,
+    }
+
+
 def read_generic_parameter_count(metadata: bytes) -> int:
     """Read the v24.1 global-metadata generic-parameter table length."""
     if len(metadata) < 112:
@@ -1705,6 +1850,9 @@ def main() -> int:
 
         generic_parameter_count = read_generic_parameter_count(metadata)
         report = validate_registration(binary, generic_parameter_count)
+        report["type_definition_parent_audit"] = audit_type_definition_parent_indices(
+            metadata, binary, report
+        )
         report["metadata_sha256"] = metadata_hash
         if args.decode_generic_table_to:
             write_decoded_generic_table(binary, report, args.decode_generic_table_to)

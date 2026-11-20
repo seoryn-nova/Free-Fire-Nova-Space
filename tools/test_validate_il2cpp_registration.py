@@ -14,6 +14,7 @@ from validate_il2cpp_registration import (
     decode_protected_class_value_index,
     decode_protected_generic_parameter_index,
     read_generic_parameter_count,
+    classify_type_definition_parent_index,
     classify_szarray_element_pointer,
     resolve_szarray_index_candidate,
     decode_protected_szarray_element_pointer,
@@ -290,6 +291,20 @@ class RegistrationValidationTests(unittest.TestCase):
         )
         self.assertEqual(summary["samples"][0]["declared_type_code"], "0x0E")
         self.assertEqual(summary["samples"][0]["type_code"], "0x08")
+
+    def test_classifies_primitive_parent_and_xor_candidate(self):
+        codes = [0x12, 0x03, 0x12, 0x0D, 0x11]
+        result = classify_type_definition_parent_index(1, codes)
+        self.assertTrue(result["raw_index_in_range"])
+        self.assertEqual(result["raw_type_code"], 0x03)
+        self.assertEqual(result["xor_index"], 0x1F1F1F1E)
+        self.assertFalse(result["xor_index_in_range"])
+        self.assertIsNone(result["xor_type_code"])
+
+    def test_classifies_parent_index_outside_type_table(self):
+        result = classify_type_definition_parent_index(99, [0x12, 0x11])
+        self.assertFalse(result["raw_index_in_range"])
+        self.assertIsNone(result["raw_type_code"])
 
     def test_reads_v24_generic_parameter_count_from_metadata_header(self):
         metadata = bytearray(112)
