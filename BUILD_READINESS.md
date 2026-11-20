@@ -170,3 +170,10 @@ References: [AssetRipper AndroidGameStructure](https://github.com/AssetRipper/As
 ### Full APK/OBB Android-root preflight result
 
 The corrected staging tool was run in dry-run mode against the actual repository trees in GitHub Actions run 44779493588. It scanned the complete extracted APK root (766 files, 144,723,913 bytes) and OBB Data (33,181 files, 1,795,730,091 bytes), found zero path collisions, and verified the Android layout and the required IL2CPP inputs. The expected staged root contains 33,947 files and totals 1,940,454,004 bytes (1.81 GiB). Dry-run created no files. This validates the source tree and merge plan; the hardlink-creation mode and actual AssetRipper import still need to be run.
+
+
+## 9. Recovered IL2CPP import gate passed
+
+The full APK+OBB validation workflow succeeded: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44785305499. The recovered binary and sanitized metadata were verified by SHA-256, overlaid only into the staging tree, and AssetRipper successfully initialized IL2CPP with metadata 24.1. The log confirms `Initialized Binary in 57ms`, `Processed 86752 OK`, application model creation, and successful asset processing. No Unknown-backend fallback or MethodSpec error remained.
+
+This is an import/processing success, not a Unity compile or playable APK. A separate export workflow is now running: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44785947853. It will deliver the Unity export only if the scene-script audit confirms there are no known placeholder script GUIDs.
