@@ -175,11 +175,25 @@ jobs:
           method_counts = method_report.get("counts", {})
           bad_methods = {
               key: method_counts.get(key, 0)
-              for key in ("unmapped", "non_executable", "disassembly_failed", "function_failed")
+              for key in (
+                  "inside_existing_function", "unmapped", "non_executable",
+                  "disassembly_failed", "function_failed"
+              )
               if method_counts.get(key, 0)
           }
+          accounted_functions = (
+              method_counts.get("created", 0)
+              + method_counts.get("renamed_existing", 0)
+              + method_counts.get("already_present", 0)
+          )
           if bad_methods:
               raise SystemExit("Ghidra function import reported failures: " + json.dumps(bad_methods))
+          if accounted_functions != 52:
+              raise SystemExit(
+                  "Expected all 52 selected method entries to be function entries; got {}".format(
+                      accounted_functions
+                  )
+              )
           if symbol_report.get("program_bytes_modified") is not False or method_report.get("program_bytes_modified") is not False:
               raise SystemExit("The importers must not modify program bytes.")
           PY
