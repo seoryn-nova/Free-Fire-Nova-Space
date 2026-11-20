@@ -68,22 +68,24 @@ jobs:
           python -m unittest discover -s source/tools \
             -p "test_restore_scene_meta_sidecars.py" -v
 
-      - name: Validate all scene payload hashes and original GUID sources
+      - name: Validate scene paths and original GUID sources (allow AssetRipper YAML reserialization)
         run: |
           set -euo pipefail
           python source/tools/restore_scene_meta_sidecars.py \
             --export-project-root "$UNITY_PROJECT_ROOT" \
             --source-project-root "$GITHUB_WORKSPACE/source/FF NOVA SPACE" \
             --mapping "$GITHUB_WORKSPACE/source/AuxiliaryFiles/scene_order_mapping.csv" \
+            --allow-reserialized-scenes \
             | tee scene-meta-sidecar-preflight.txt
 
-      - name: Restore only missing hash-verified scene meta sidecars
+      - name: Restore only missing source-verified scene meta sidecars
         run: |
           set -euo pipefail
           python source/tools/restore_scene_meta_sidecars.py \
             --export-project-root "$UNITY_PROJECT_ROOT" \
             --source-project-root "$GITHUB_WORKSPACE/source/FF NOVA SPACE" \
             --mapping "$GITHUB_WORKSPACE/source/AuxiliaryFiles/scene_order_mapping.csv" \
+            --allow-reserialized-scenes \
             --apply | tee scene-meta-sidecar-apply.txt
 
       - name: Restore canonical 2,521-entry EditorBuildSettings
