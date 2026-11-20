@@ -30,7 +30,8 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
             zip(self.names, self.source_guids, self.export_guids)
         ):
             source_scene = self.source / "Assets" / "Scenes" / name
-            target_scene = self.export / "Assets" / "Scenes" / name
+            target_scene = self.export / self.original_paths[index]
+            target_scene.parent.mkdir(parents=True, exist_ok=True)
             source_scene.write_text("original source scene {}\n".format(index), encoding="utf-8")
             target_scene.write_text(
                 "--- !u!1 &{}\nMonoBehaviourRef: {{fileID: 1, guid: {}, type: 3}}\n"
@@ -65,10 +66,10 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         )
 
         export_settings = ["EditorBuildSettings:", "  m_Scenes:"]
-        for name, guid in zip(self.names, self.export_guids):
+        for original_path, guid in zip(self.original_paths, self.export_guids):
             export_settings.extend([
                 "  - enabled: 1",
-                "    path: Assets/Scenes/{}".format(name),
+                "    path: {}".format(original_path),
                 "    guid: {}".format(guid),
             ])
         (self.export / "ProjectSettings/EditorBuildSettings.asset").write_text(
@@ -107,7 +108,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         self.assertEqual(plan["remapped_scene_guids"], 2)
         self.assertGreaterEqual(plan["guid_reference_occurrences"], 6)
         self.assertEqual(
-            (self.export / "Assets/Scenes/Launcher.unity.meta").read_text(encoding="utf-8").split("guid: ")[1][:32],
+            (self.export / self.original_paths[0]).with_name("Launcher.unity.meta").read_text(encoding="utf-8").split("guid: ")[1][:32],
             self.export_guids[0],
         )
 
@@ -118,7 +119,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
         self.assertEqual(result["files_rewritten"], plan["files_rewritten"])
 
         for name, expected in zip(self.names, self.source_guids):
-            meta = self.export / "Assets/Scenes" / (name + ".meta")
+            meta = (self.export / self.original_paths[self.names.index(name)]).with_name(name + ".meta")
             self.assertIn("guid: " + expected, meta.read_text(encoding="utf-8"))
             self.assertIn("userData: source-", meta.read_text(encoding="utf-8"))
 
@@ -155,7 +156,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
             self.plan()
 
     def test_rejects_duplicate_asset_ripper_scene_guids(self):
-        meta = self.export / "Assets/Scenes/level1.unity.meta"
+        meta = (self.export / self.original_paths[1]).with_name("level1.unity.meta")
         meta.write_text(
             "fileFormatVersion: 2\nguid: {}\n".format(self.export_guids[0]),
             encoding="utf-8",
@@ -171,7 +172,7 @@ class RestoreUnitySceneGuidsTests(unittest.TestCase):
             self.plan()
 
     def test_reserialized_scene_bytes_require_explicit_opt_in(self):
-        target = self.export / "Assets/Scenes/Launcher.unity"
+        target = self.export / self.original_paths[0]
         target.write_text("reserialized scene\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "content hash mismatch"):
             self.plan()
