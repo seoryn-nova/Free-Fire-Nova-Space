@@ -1,4 +1,4 @@
-name: Restore verified Unity scene metadata and build order
+name: Restore source-verified Unity scene identities and build order
 
 on:
   push:
