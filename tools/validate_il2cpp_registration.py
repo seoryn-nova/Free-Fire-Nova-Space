@@ -151,23 +151,44 @@ def resolve_szarray_index_candidate(data_word: int, type_pointers: list) -> Tupl
     return None, None
 
 
+def apply_protected_type_enum_overrides(
+    raw_type_enum_codes: List[Optional[int]], protected_type_audit: dict
+) -> List[Optional[int]]:
+    """Apply semantic enum codes only for independently verified TypeDefinition references."""
+    semantic_codes = list(raw_type_enum_codes)
+    seen_indexes = set()
+    for entry in protected_type_audit.get("candidates", []):
+        table_index = int(entry["type_table_index"])
+        decoded_code = int(entry["decoded_type_code"], 16)
+        if table_index < 0 or table_index >= len(semantic_codes):
+            raise ValueError("Protected type enum override index is out of range.")
+        if decoded_code <= 0 or decoded_code > 0x1F:
+            raise ValueError("Protected type enum override has an invalid IL2CPP enum.")
+        if table_index in seen_indexes:
+            raise ValueError("Duplicate protected type enum override index.")
+        seen_indexes.add(table_index)
+        semantic_codes[table_index] = decoded_code
+    return semantic_codes
+
+
 def read_il2cpp_type_enum_codes(binary: bytes, report: dict) -> List[Optional[int]]:
-    """Read the raw IL2CPP type enum for each MetadataRegistration.types entry."""
+    """Read Il2CppType enum codes and restore proven TypeDefinition-backed codes."""
     segments = parse_elf32_segments(binary)
     types_va = int(report["types_va"], 16)
     types_count = int(report["types_count"])
     table_offset = map_va_to_offset(types_va, types_count * 4, segments)
     type_pointers = read_u32_array(binary, table_offset, types_count)
-    type_codes: List[Optional[int]] = []
+    raw_type_codes: List[Optional[int]] = []
     for pointer in type_pointers:
         try:
             type_offset = map_va_to_offset(pointer, 8, segments)
         except ValueError:
-            type_codes.append(None)
+            raw_type_codes.append(None)
             continue
         _data_word, bits_word = read_u32_array(binary, type_offset, 2)
-        type_codes.append((bits_word >> 16) & 0xFF)
-    return type_codes
+        raw_type_codes.append((bits_word >> 16) & 0xFF)
+    protected_audit = report.get("protected_type_definition_reference_audit", {})
+    return apply_protected_type_enum_overrides(raw_type_codes, protected_audit)
 
 
 def sanitize_string_default_value_references(
