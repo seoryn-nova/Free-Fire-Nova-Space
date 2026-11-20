@@ -195,6 +195,8 @@ def sanitize_string_default_value_references(
     parameter_offset, parameter_size = struct.unpack_from("<Ii", metadata, 56)
     field_offset, field_size = struct.unpack_from("<Ii", metadata, 64)
     data_offset, data_size = struct.unpack_from("<Ii", metadata, 72)
+    parameter_defs_offset, parameter_defs_size = struct.unpack_from("<Ii", metadata, 88)
+    field_defs_offset, field_defs_size = struct.unpack_from("<Ii", metadata, 96)
     tables = (
         ("parameter", parameter_offset, parameter_size),
         ("field", field_offset, field_size),
@@ -204,6 +206,14 @@ def sanitize_string_default_value_references(
             raise ValueError("Invalid {} default-value table size: {}.".format(label, table_size))
         if table_offset > len(metadata) or table_offset + table_size > len(metadata):
             raise ValueError("{} default-value table exceeds metadata bounds.".format(label))
+    for label, table_offset, table_size in (
+        ("parameter definition", parameter_defs_offset, parameter_defs_size),
+        ("field definition", field_defs_offset, field_defs_size),
+    ):
+        if table_size < 0 or table_size % 16:
+            raise ValueError("Invalid {} table size: {}.".format(label, table_size))
+        if table_offset > len(metadata) or table_offset + table_size > len(metadata):
+            raise ValueError("{} table exceeds metadata bounds.".format(label))
     if data_size < 0 or data_offset > len(metadata) or data_offset + data_size > len(metadata):
         raise ValueError("Default-value data blob exceeds metadata bounds.")
 
@@ -227,15 +237,42 @@ def sanitize_string_default_value_references(
 
             reason = None
             type_code = None
+            declared_type_code = None
+            declared_type_index = None
             string_length = None
-            if data_index < 0:
-                reason = "invalid negative data index"
-            elif type_index < 0 or type_index >= len(type_enum_codes):
-                reason = "type index outside IL2CPP type table"
+            if label == "field":
+                definition_count = field_defs_size // 16
+                definition_offset = field_defs_offset
+                declared_type_member_offset = 4
             else:
+                definition_count = parameter_defs_size // 16
+                definition_offset = parameter_defs_offset
+                declared_type_member_offset = 12
+            if member_index < 0 or member_index >= definition_count:
+                reason = "member index outside definition table"
+            else:
+                declared_type_index = struct.unpack_from(
+                    "<i",
+                    patched,
+                    definition_offset + member_index * 16 + declared_type_member_offset,
+                )[0]
+                if declared_type_index < 0 or declared_type_index >= len(type_enum_codes):
+                    reason = "declared member type index outside IL2CPP type table"
+                else:
+                    declared_type_code = type_enum_codes[declared_type_index]
+                    if declared_type_code is None:
+                        reason = "declared member type pointer is not mapped"
+
+            if reason is None and data_index < 0:
+                reason = "invalid negative data index"
+            elif reason is None and (type_index < 0 or type_index >= len(type_enum_codes)):
+                reason = "default type index outside IL2CPP type table"
+            elif reason is None:
                 type_code = type_enum_codes[type_index]
                 if type_code is None:
-                    reason = "type pointer is not mapped"
+                    reason = "default type pointer is not mapped"
+                elif (declared_type_code == 0x0E) != (type_code == 0x0E):
+                    reason = "default type disagrees with declared string member type"
                 elif type_code == 0x0E:
                     if data_index + 4 > data_size:
                         reason = "string length word outside default-value data blob"
@@ -271,6 +308,11 @@ def sanitize_string_default_value_references(
                     "member_index": member_index,
                     "type_index": type_index,
                     "type_code": None if type_code is None else "0x{:02X}".format(type_code),
+                    "declared_type_index": declared_type_index,
+                    "declared_type_code": (
+                        None if declared_type_code is None
+                        else "0x{:02X}".format(declared_type_code)
+                    ),
                     "data_index": data_index,
                     "string_length": string_length,
                     "reason": reason,
