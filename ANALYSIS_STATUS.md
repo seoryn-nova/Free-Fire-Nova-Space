@@ -186,3 +186,10 @@ The corrected Android staging utility passed a full-data dry-run against the act
 The first AssetRipper APK import detected Android, IL2CPP, Unity 2018.4.11f1, and metadata 24.1, but Cpp2IL failed with GetMethodSpec: index 522130956 >= length 91178 and AssetRipper fell back to the Unknown backend. A new report records the exact log evidence and recovery-pair provenance: ASSET_RIPPER_IL2CPP_FAILURE_ANALYSIS.md.
 
 A second workflow now tests the already validated libil2cpp-decoded.so and global-metadata-sanitized.dat from recovery artifact 14635650153 against the full APK+OBB Android root. It validates both SHA-256 hashes, overlays the files only into the separate hardlink staging root, and fails if the Unknown-backend fallback or MethodSpec exception remains. Workflow run: 44785305499. The first attempt failed before extraction because its GitHub token expression was escaped incorrectly; that expression has been corrected in the current run. No Unity export or APK build has been performed yet.
+
+
+## Recovered IL2CPP import succeeded (2026-11-20)
+
+The full Android APK+OBB import passed in GitHub Actions run 44785305499. It used the verified decoded native binary and sanitized metadata from recovery artifact 14635650153, preserved original source files, and initialized the IL2CPP model successfully. Log highlights: Unity 2018.4.11f1, metadata 24.1, code registration 0x03F76348, metadata registration 0x03F76380, Initialized Binary in 57ms, 86,752 method definitions mapped, and asset processing completed. The previous GetMethodSpec exception and Unknown-backend fallback are absent. Log artifact: 14654286753.
+
+A separate isolated Unity export workflow is now running: 44785947853. It exports to FFNOVA_UNITY_EXPORT and validates ProjectSettings, Packages, scene files, and MonoBehaviour script references before uploading a Unity project artifact. Level2 remains a stub/declaration export; a Unity compile, device test, and playable flow have not yet been established.
