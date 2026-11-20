@@ -196,3 +196,12 @@ A separate isolated Unity export workflow is now running: 44785947853. It export
 
 
 The successful full-input import log contains 2,521 unique level file names spanning level0–level2520 with no missing numeric index. Six repeated level-name detections are present and will be checked against the original 2,521-row scene-order mapping during post-export validation. This is file-discovery coverage, not yet a claim that all scenes are fully restored.
+
+
+## First Unity export diagnostics and follow-up
+
+The first complete AssetRipper export finished all 43,791 export items, but its quality gate rejected the result. Log analysis established 44 invalid script-ID warnings involving four types (DrawCircle 37, COW.SceneHelper 4, DrawRectangle 2, NGUIDebugLabel 1), plus 13 MonoBehaviour layout errors (SceneGraphics 8, FrontEndClickEffect 4, InGameClickEffect 1) and 4 C# decompilation failures. Detailed counts and type names are in ASSET_RIPPER_IL2CPP_FAILURE_ANALYSIS.md.
+
+AssetRipper source shows invalid Script IDs are failed assembly/namespace/class lookups, not scene GUID mistakes. A controlled experiment now replaces only Assembly-CSharp and Assembly-CSharp-firstpass in the AssetRipper IL2CPP manager with verified Il2CppDumper DummyDlls after Cpp2IL initializes, retaining Cpp2IL's Unity/system assemblies. Workflow 44787891735 measures whether this reduces MonoScript and layout failures.
+
+The improved export workflow 44787168844 also writes an unconditional JSON audit report, attempts the original 2,521-scene mapping on the export via a symlinked test root, and uploads an unvalidated project artifact for diagnostics if the gate fails. No build-ready project or APK has been established yet.
