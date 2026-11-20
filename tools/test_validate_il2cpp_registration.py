@@ -17,6 +17,7 @@ from validate_il2cpp_registration import (
     classify_szarray_element_pointer,
     resolve_szarray_index_candidate,
     decode_protected_szarray_element_pointer,
+    sanitize_string_default_value_references,
 )
 
 
@@ -196,6 +197,57 @@ class RegistrationValidationTests(unittest.TestCase):
             decode_protected_szarray_element_pointer(
                 0x1F1F1F3E, 0x00190001, pointers, target_type_code=0x19
             )
+
+    def _build_default_value_metadata(self, parameters, fields, data):
+        metadata = bytearray(256 + len(data))
+        struct.pack_into("<Ii", metadata, 0, 0xFAB11BAF, 24)
+        parameter_offset = 128
+        field_offset = parameter_offset + len(parameters) * 12
+        data_offset = field_offset + len(fields) * 12
+        struct.pack_into("<Ii", metadata, 56, parameter_offset, len(parameters) * 12)
+        struct.pack_into("<Ii", metadata, 64, field_offset, len(fields) * 12)
+        struct.pack_into("<Ii", metadata, 72, data_offset, len(data))
+        for index, row in enumerate(parameters):
+            struct.pack_into("<iii", metadata, parameter_offset + index * 12, *row)
+        for index, row in enumerate(fields):
+            struct.pack_into("<iii", metadata, field_offset + index * 12, *row)
+        metadata[data_offset:data_offset + len(data)] = data
+        return bytes(metadata), parameter_offset, field_offset
+
+    def test_disables_only_field_default_with_negative_string_length(self):
+        metadata, _, field_offset = self._build_default_value_metadata(
+            [], [(12, 0, 0)], struct.pack("<i", -5)
+        )
+        patched, summary = sanitize_string_default_value_references(metadata, [0x0E])
+        self.assertEqual(struct.unpack_from("<i", patched, field_offset + 8)[0], -1)
+        self.assertEqual(summary["field_defaults_disabled"], 1)
+        self.assertEqual(summary["total_defaults_disabled"], 1)
+        self.assertEqual(summary["samples"][0]["reason"], "negative string length")
+
+    def test_disables_only_parameter_default_with_negative_string_length(self):
+        metadata, parameter_offset, _ = self._build_default_value_metadata(
+            [(4, 0, 0)], [], struct.pack("<i", -1)
+        )
+        patched, summary = sanitize_string_default_value_references(metadata, [0x0E])
+        self.assertEqual(struct.unpack_from("<i", patched, parameter_offset + 8)[0], -1)
+        self.assertEqual(summary["parameter_defaults_disabled"], 1)
+        self.assertEqual(summary["field_defaults_disabled"], 0)
+
+    def test_preserves_valid_string_default_value(self):
+        metadata, _, field_offset = self._build_default_value_metadata(
+            [], [(12, 0, 0)], struct.pack("<i", 3) + b"abc"
+        )
+        patched, summary = sanitize_string_default_value_references(metadata, [0x0E])
+        self.assertEqual(struct.unpack_from("<i", patched, field_offset + 8)[0], 0)
+        self.assertEqual(summary["total_defaults_disabled"], 0)
+
+    def test_disables_string_default_with_out_of_range_payload(self):
+        metadata, _, field_offset = self._build_default_value_metadata(
+            [], [(12, 0, 8)], struct.pack("<i", 3) + b"abc"
+        )
+        patched, summary = sanitize_string_default_value_references(metadata, [0x0E])
+        self.assertEqual(struct.unpack_from("<i", patched, field_offset + 8)[0], -1)
+        self.assertEqual(summary["field_defaults_disabled"], 1)
 
     def test_reads_v24_generic_parameter_count_from_metadata_header(self):
         metadata = bytearray(112)
