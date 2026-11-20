@@ -164,3 +164,9 @@ The CI fixture tests for the updated staging logic pass (three tests). Those tes
 Use Script Content Level 2 initially: current AssetRipper documentation describes this as the default level that exports full methods for Mono and dummy method bodies for IL2CPP. It can still generate IL2CPP type/field declarations when the backend is recognized, but it does not restore original gameplay method bodies. Level 3 offers safe IL2CPP method recovery where available and may be Premium-only; do not make it a prerequisite for recovering script identities and serialized fields.
 
 References: [AssetRipper AndroidGameStructure](https://github.com/AssetRipper/AssetRipper/blob/master/Source/AssetRipper.Import/Platforms/AndroidGameStructure.cs), [AssetRipper common issues](https://assetripper.com/guide/common-issues.html), and [scene audit baseline](SCENE_SCRIPT_AUDIT_BASELINE.md).
+
+
+
+### Full APK/OBB Android-root preflight result
+
+The corrected staging tool was run in dry-run mode against the actual repository trees in GitHub Actions run 44779493588. It scanned the complete extracted APK root (766 files, 144,723,913 bytes) and OBB Data (33,181 files, 1,795,730,091 bytes), found zero path collisions, and verified the Android layout and the required IL2CPP inputs. The expected staged root contains 33,947 files and totals 1,940,454,004 bytes (1.81 GiB). Dry-run created no files. This validates the source tree and merge plan; the hardlink-creation mode and actual AssetRipper import still need to be run.
