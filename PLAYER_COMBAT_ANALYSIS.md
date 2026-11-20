@@ -1,0 +1,125 @@
+# Free Fire 1.62.2 — Player Combat and Revive Static Analysis
+
+**Analysis date:** 2026-11-20  
+**Target:** Free Fire 1.62.2 · Unity IL2CPP · ARMv7 / ELF32  
+**Scope:** Static analysis of the recovered Player combat, health, revive, and damage-replication paths.
+
+## Evidence and limits
+
+This report is based on the repository's verified recovery artifact and its exact ARMv7 disassembly, not on guessed C# reconstruction.
+
+- Recovery artifact: `il2cpp-dummy-dlls-free-fire-1.62.2` (GitHub artifact ID `14635650153`).
+- Native library: `libil2cpp-decoded.so`, 68,578,004 bytes, SHA-256 `4d4dac5bc9c447721a0f3b27b0de3c55c885dc46b997d6f3bf0d893eefb2d665`.
+- Focused index: `armv7-method-index.csv`.
+- Focused native listing: `Cpp2IL-ARMv7-Disassembly-FF1622.zip`, under `IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt`.
+
+The selected disassembly contains 52 methods and 7,356 ARM instructions. It contains **zero lifted ISIL methods**: the pinned Cpp2IL ARMv7 backend emits native disassembly but does not lift ARMv7 instructions to ISIL. This report therefore distinguishes observed instructions/calls from semantic interpretations that still need helper-level tracing.
+
+## 1. Damage entry points
+
+### Structured damage overload
+
+`COW.GamePlay.Player.TakeDamage(woZmHkA, ohSG[ek, List<float>, uint)`  
+**Address range:** `0x845C44–0x845DF4`
+
+This overload is an adapter around the structured hit payload. When the `woZmHkA` object is non-null, it copies its data members from offsets `+0x08` through `+0x44` into the outgoing argument area, then dispatches through the Player virtual table (function pointer loaded from vtable offset `+0x438`). When the payload is null, it fills the corresponding arguments from default/static values before making the same virtual dispatch.
+
+**Interpretation:** this overload converts a structured hit description into the lower-level damage call; it is not itself the main damage-resolution routine.
+
+### Integer damage overload
+
+`COW.GamePlay.Player.TakeDamage(int, {QAb…}, woZmHkA, int, Vector3, Vector3, List<float>, ohSG[ek, uint)`  
+**Address range:** `0x845DF8–0x847734`
+
+Observed execution landmarks:
+
+1. It calls `AttackableEntity.get_IsDead()` at `0x845EA4` (callee `0xFD7E8C`). A non-zero result branches to the method's early-exit path at `0x84769C`; damage processing does not continue for an already-dead entity.
+2. It resolves the current local player and current match context, then calls `woZmHkA.AfNenhd` at `0x8460AC` (callee `0x11FB8A0`).
+3. The recovered declaration of `AfNenhd` confirms that it accepts the base integer damage, hit payload, attacker Player, target Player, weapon-data ID, weapon-dynamic data, active weapon, and two output values (`YCyVjyh` and `bool`), and returns an integer.
+4. `YCyVjyh` is recovered as the enum `None=0`, `SkillBuff=1`, `BackAttack=2`, `HighAttack=3`. This proves the calculation returns a damage classification output in addition to its integer result; the exact meaning of each branch inside the calculator is not yet fully traced.
+5. The routine reads `CurHP` and `MaxHP` (calls at `0x8462B8` and `0x8462C4`) and calls `set_CurHP` at `0x846310`. Additional guarded paths call `UIModelMatch.OnKill`, `SparkEventManager.RecordDamgeTaken`, `SparkEventManager.RecordDamageEnemy`, and the game event dispatcher.
+
+**Interpretation:** damage processing is not a simple subtraction. A separate calculator resolves the integer damage using hit/weapon/player context; the Player method then applies state changes and performs mode-dependent event, kill, and statistics work. The exact damage formula and every conditional branch still require tracing the calculator and its helper calls.
+
+## 2. Health and death-count accessors
+
+| Method | Address | Observed behavior |
+|---|---:|---|
+| `get_CurHP()` | `0x847738` | Reads the component pointer at `this+0x20`; returns zero if absent; otherwise queries attribute key `0` through helper `0x1F143B4`. |
+| `get_MaxHP()` | `0x8477B0` | Same component check; queries attribute key `1` through helper `0x1F143B4`. |
+| `set_CurHP(int)` | `0x81D27C` | Checks the same component pointer; zero-extends the supplied value to 16 bits (`UXTH`); forwards it with key `0` to helper `0x1E56A58`. |
+| `get_CurrentDeathCount()` | `0x879134` | Queries helper `0x1F140C4` with key `0x1D` (29); returns zero if the component pointer is absent. |
+| `GetDeathCount()` | `0x86DE28` | Uses the same helper and the same key `0x1D` (29) as `get_CurrentDeathCount()`. |
+
+The observed keys are confirmed by immediate constants in the instructions. The helper implementations at `0x1F143B4`, `0x1F140C4`, and `0x1E56A58` have not yet been semantically identified; do not infer the underlying storage format or attribute enum names from these call sites alone.
+
+## 3. Pending-revive lifecycle
+
+### StartPendingRevive(uint)
+
+**Address range:** `0x868888–0x868E10`
+
+Confirmed operations:
+
+- Sets a byte-sized state field at `this+0x321` to `1`.
+- Reads `GameFacade.CurrentGameTimer().GameTime`, scales it by a floating-point constant, converts the result to an integer, adds the supplied `uint` parameter, and stores the resulting value at `this+0x324`. The time unit and the constant's gameplay meaning remain to be confirmed.
+- Branches on the game modes `IsHyakkiMode`, `IsSkyDivingRevive`, `IsBattleRoyale`, and `IsRebornMode`, and on local-player/observer state.
+- In guarded local-player paths, updates match/UI state, activates a UI group, plays audio, changes the camera, and dispatches game event ID `0x4E`.
+
+### StopPendingRevive(bool)
+
+**Address range:** `0x868E14–0x869740`
+
+Confirmed operations:
+
+- If the argument is `false`, the method branches directly to its exit path.
+- If the argument is `true`, it clears the stored timer at `this+0x324` and the pending-revive flag at `this+0x321`.
+- It calls `AttackableEntity.set_IsDead(false)` at `0x86900C`.
+- Further guarded paths update match/physics state, local-player camera and audio state, reborn-mode effects, UI/event state, and dispatch event ID `0x50`.
+
+**Interpretation:** the true path is a completion/cleanup transition, not just a visual notification: it clears the pending state and explicitly clears the entity's dead flag.
+
+### ReviveInitState(Vector3, Quaternion, uint)
+
+**Address range:** `0x869744–0x869A74`
+
+Observed behavior:
+
+- Invokes four virtual state operations using masks `1`, `2`, `8`, and `0x10`, each with the enable argument set to `1`.
+- Passes the method's vector/quaternion-related arguments through virtual methods loaded from vtable offsets `+0x530` and `+0x528`.
+- Calls Player helper `0x815324` with `true`.
+- Continues with mode/attribute-dependent state updates, calls `ReviveClearDamageZone()`, then calls additional Player routines at `0x869AEC` and `0x866020`.
+
+The vtable targets and the two trailing Player helpers still need symbol-level identification; this report does not assign them speculative names.
+
+### ReviveClearDamageZone()
+
+**Address range:** `0x869A78–0x869AD8`
+
+- If the reference at `this+0x2AC` is non-null, it calls helper `0xBBED3C`.
+- It then writes IEEE-754 `1.0f` to `this+0x2A8` unconditionally.
+
+The call and field write are confirmed; the exact component/effect represented by those fields is unresolved.
+
+## 4. Total-damage replication
+
+`Player.OnPlayerTotalDamageChanged(uint oldValue, uint newValue)`  
+**Address range:** `0x880E7C–0x881158`
+
+- The method receives two 32-bit values, consistent with an old/new replicated-value callback.
+- When `GameFacade.IsSpectatorOrCreator()` is true, it calls `UIModelSpectator.OnUpdatePlayerTotalDamage` with the player identifier and the two values.
+- It also builds event data and dispatches game event ID `0x3A1` through the current game event dispatcher.
+
+**Interpretation:** total-damage changes feed the spectator UI path and a separate game event path.
+
+## 5. Confirmed gaps and next reverse-engineering targets
+
+1. **Attribute storage:** disassemble and identify `0x1F143B4`, `0x1F140C4`, and `0x1E56A58`; establish what keys 0, 1, and 29 represent and how updates propagate.
+2. **Damage formula:** trace `woZmHkA.AfNenhd` (`0x11FB8A0`) and its helpers `FQJXP}{` (`0x11FB384`) and `K[B~PGL` (`0x11FB770`). Verify weapon, hit-part, mode, buff, and head/back-attack modifiers before writing any pseudocode.
+3. **Revive state:** resolve the virtual methods at vtable offsets `+0x528`, `+0x530`, `+0x398`, and `+0x648`, then identify Player helpers `0x869AEC` and `0x866020`.
+4. **Replication authority:** trace where the health/death attributes are written and how those writes connect to the server replication layer; the current Player call sites alone do not establish client/server authority.
+5. **Wider project recovery:** only after these paths are understood, expand the same method-index/disassembly workflow to movement, weapons, and scene/bootstrap code.
+
+## 6. Important boundary
+
+The recovered `dump.cs` and DummyDll assemblies contain declarations, signatures, and offsets—not the original native C# method bodies. This document is therefore a static-analysis map, not a reconstructed source implementation. No game logic or binary has been modified by this analysis.
