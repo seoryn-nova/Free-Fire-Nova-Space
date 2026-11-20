@@ -630,6 +630,7 @@ def write_page_decoded_generic_table(binary: bytes, report: dict, output_path: P
     decoded = decode_alternating_page_xor(binary, offset, count * 3)
     patched = bytearray(binary)
     struct.pack_into("<{}I".format(len(decoded)), patched, offset, *decoded)
+    segments = parse_elf32_segments(bytes(patched))
 
     type_entries = report.get("il2cpp_type_23_entries", [])
     if len(type_entries) != report.get("il2cpp_type_23_count", 0):
