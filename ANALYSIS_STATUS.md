@@ -101,3 +101,6 @@ Initial static-analysis findings for the recovered Player combat, health, revive
 
 
 The second analysis pass also traced conditional damage modifiers in `woZmHkA.AfNenhd`: hit-category lookup, limb damage increase, headshot damage decrease, front-facing damage reduction, Free Symbols Mode weapon-type adjustment, and an additional damage-reduction helper. See section 7–8 in `PLAYER_COMBAT_ANALYSIS.md`; several helper/data semantics remain explicitly unresolved.
+
+
+Further tracing resolved two damage helpers: `0x2917944` is a floating-point max operation, making the damage-reduction factor `max(0, 1-rate)`; the FS-mode weapon-type lookup veneer at `0x138A9F4` resolves to generic dictionary lookup code at `0x328ED0C`, consistent with `Dictionary<uint,float>.TryGetValue`. The caller applies `1 + matchedRate` when a key is found.
