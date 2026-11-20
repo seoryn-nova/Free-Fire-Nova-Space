@@ -123,3 +123,69 @@ The call and field write are confirmed; the exact component/effect represented b
 ## 6. Important boundary
 
 The recovered `dump.cs` and DummyDll assemblies contain declarations, signatures, and offsets—not the original native C# method bodies. This document is therefore a static-analysis map, not a reconstructed source implementation. No game logic or binary has been modified by this analysis.
+
+
+## 7. Follow-up trace: damage scaling factors
+
+A second pass traced the principal scale-factor calls inside `woZmHkA.AfNenhd` and matched several call addresses against the recovered `methods.csv` and `dump.cs`. These findings narrow the damage pipeline considerably, while leaving helper semantics explicitly bounded.
+
+### Hit-location factor: FQJXP
+
+`woZmHkA.FQJXP(TNugLVg hitType, int weaponDataID, float extra)` at `0x11FB384–0x11FB76C`:
+
+- The call site at `0x11FC384` passes a hit type loaded from the hit record, the weapon data ID, and a float parameter.
+- The return value is added to the floating-point accumulator at `0x11FC390`.
+- `TNugLVg` is recovered as a hit/object category enum: `Head=1`, `Body=2`, `Limb=3`, `Vehicle=4`, `Shield=12`, `ShootingTarget=15`, `ShootingTargetHead=16`, plus the other values listed in `dump.cs`.
+- The native switch handles category values 1 through 18. Different branches read weapon/profile data and/or values from a global configuration object. The exact semantic label and units of every configuration slot are not established yet.
+
+### Conditional Player/weapon factor: K[B~PGL
+
+`woZmHkA.K[B~PGL(Player, int weaponDataID)` at `0x11FB770–0x11FB898`:
+
+- Called from `AfNenhd` at `0x11FC178`.
+- Looks up a data record through `BmTOvZI.WUQcMI(uint)` (callee `0xD36098`).
+- Checks a nested record field at offset `+0x58` against integer category `12`.
+- On the matching path, it obtains a Player virtual-interface result and may call `ytMNhlw.K[qqKy()` (callee `0x15ED478`) to obtain a float.
+- It returns `1.0f` on the default/nonmatching paths.
+- `AfNenhd` multiplies the current integer-derived damage value by this returned float at `0x11FC1B4`.
+
+The precise gameplay meaning of category 12 and the returned Player/weapon factor still requires tracing the associated data record and virtual method.
+
+### Limb damage increase
+
+The code checks that the hit category equals `TNugLVg.Limb` (value 3), then calls `PlayerAttributes.get_LimbDamageIncreaseScale()` at `0xC2F568`.
+
+The returned value is divided by `100.0f`, added to `1.0f`, and multiplied into the accumulated factor. This is directly visible in the instructions at `0x11FC488–0x11FC4A0`.
+
+### Front-facing damage reduction
+
+For a guarded target-attribute path, `AfNenhd` calls:
+
+- `PlayerAttributes.get_FrontDamageReductionAngleMax()` at `0xC2F0FC`.
+- `PlayerAttributes.get_FrontDamageReductionRate()` at `0xC2F0EC`.
+
+The routine computes an angle from the hit/position-related data, compares it with the configured maximum angle, and only applies the rate when the computed angle is below that threshold. The rate is divided by `-100.0f`, one is added, and the resulting factor multiplies the damage accumulator. This is equivalent to `1 - rate/100` for positive rate values.
+
+### Headshot damage decrease
+
+The routine checks for hit categories `Head` (1) or `ShootingTargetHead` (16), then calls `PlayerAttributes.get_HeadShotDamageDecreaseScale()` at `0xC2F558`.
+
+It applies the returned percentage using `1 - scale/100` to the damage accumulator. This branch is conditional; it is not a universal modifier for every hit.
+
+### Free-symbols mode weapon-type adjustment
+
+The code obtains `PlayerAttributes.GetFSModeWeaponTypeDamageRate()` at `0xC2EF94`, then passes the resulting map and a weapon/type key into a helper at `0x138A9F4`. When that helper reports a matching entry, the returned value is added to one and multiplied into the current damage value.
+
+The helper at `0x138A9F4` is not mapped to a recovered named method in the current symbol index; its exact dictionary lookup and parameter semantics remain pending.
+
+### Additional damage-reduction attribute
+
+A later branch calls `PlayerAttributes.GetDamageReductionRate()` at `0xC2F10C`. The returned rate is converted to `1 - rate`, passed to helper `0x2917944`, and the helper's returned float is multiplied into the current damage value.
+
+The helper's behavior at `0x2917944` remains unresolved, so this is documented as an observed transformation rather than a fully reconstructed formula.
+
+## 8. Current damage-formula status
+
+The disassembly confirms a **conditional composition of multiple factors**, including hit category, weapon/player data, limb scale, headshot reduction, front-facing reduction, Free Symbols Mode weapon-type rate, and another damage-reduction path. The final behavior depends on branch conditions and configuration/player state.
+
+It would be inaccurate to publish one universal closed-form damage equation at this stage. The next required traces are the data lookup at `0x138A9F4`, the reduction helper at `0x2917944`, and the data/virtual path used by `K[B~PGL`.
