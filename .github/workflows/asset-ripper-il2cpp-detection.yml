@@ -35,7 +35,7 @@ jobs:
         with:
           name: il2cpp-dummy-dlls-free-fire-1.62.2
           run-id: 44750107222
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: recovery
 
       - name: Extract the decoded native binary and sanitized metadata
