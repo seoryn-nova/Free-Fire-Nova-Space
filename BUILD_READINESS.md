@@ -140,3 +140,8 @@ py tools\audit_unity_scene_scripts.py --fail-on-placeholder
 ```
 
 The final command returns a failing exit code while any known AssetRipper placeholder references or unreadable scenes remain. Unknown GUIDs are reported separately and are not automatically treated as failures because some references can belong to Unity or external plugins.
+
+
+## AlphaIsland scene component restoration progress
+
+The 26 original `SceneSplitManager` component payloads have now been reattached in `level2494.unity`–`level2519.unity` using the existing script GUID and the original object/GameObject PathIDs. The restored fields (`sceneName`, `color`, `position`, `size`) were checked against `FFNOVA_ALPHAISLAND_SCENE_SPLITS.json` in two batches; all 26 passed. This removes the placeholder script reference for the AlphaIsland split component in those 26 scenes. The separate placeholder components in other scenes remain and have not been mass-replaced.
