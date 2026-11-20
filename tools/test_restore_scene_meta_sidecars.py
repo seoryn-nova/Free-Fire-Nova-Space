@@ -88,6 +88,42 @@ class RestoreSceneMetaSidecarsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "content hash mismatch"):
             create_sidecars(self.export, self.source, self.mapping)
 
+    def test_reserialized_export_requires_explicit_opt_in(self):
+        target_scene = self.export / "Assets/Scenes/level1.unity"
+        target_scene.write_text("AssetRipper reserialized this scene\\n", encoding="utf-8")
+
+        with self.assertRaisesRegex(ValueError, "content hash mismatch"):
+            create_sidecars(self.export, self.source, self.mapping)
+
+        result = create_sidecars(
+            self.export,
+            self.source,
+            self.mapping,
+            allow_reserialized_scenes=True,
+        )
+        self.assertEqual(result["hash_mismatch_count"], 1)
+        self.assertEqual(result["missing_sidecars"], 2)
+        self.assertEqual(result["sidecars_created"], 0)
+
+    def test_reserialized_opt_in_does_not_bypass_original_guid_checks(self):
+        target_scene = self.export / "Assets/Scenes/level1.unity"
+        target_scene.write_text("AssetRipper reserialized this scene\\n", encoding="utf-8")
+
+        settings = self.source / "ProjectSettings" / "EditorBuildSettings.asset"
+        settings_text = settings.read_text(encoding="utf-8")
+        settings.write_text(
+            settings_text.replace(self.guids[1], "c" * 32, 1),
+            encoding="utf-8",
+        )
+
+        with self.assertRaisesRegex(ValueError, "does not match source scene meta"):
+            create_sidecars(
+                self.export,
+                self.source,
+                self.mapping,
+                allow_reserialized_scenes=True,
+            )
+
     def test_rejects_duplicate_original_scene_guids(self):
         second_meta = self.source / "Assets/Scenes/level1.unity.meta"
         second_meta.write_text(
