@@ -152,3 +152,6 @@ See `SCENE_STREAMING_LAYOUT.md` for the exact fields, script GUIDs, sample refer
 - No Unity Editor compile or Android APK build has been run in this environment. This status is distinct from the successful IL2CPP recovery/decompilation CI jobs.
 
 See `BUILD_READINESS.md`, `SCENE_STREAMING_LAYOUT.md`, and `AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md`. The correct next operation is to stage the existing APK/OBB Data, re-import into AssetRipper using a separate output directory, and validate restored MonoScript references before merging any re-export into `FF NOVA SPACE/`.
+
+
+A read-only scene-script reference audit was added: `tools/audit_unity_scene_scripts.py`, with unit tests in `tools/test_audit_unity_scene_scripts.py`. After a fresh AssetRipper re-import, it scans all exported scenes, reports project `.cs.meta` matches, placeholder `m_Script` GUID counts, unknown references, and duplicate script GUID diagnostics. It never edits project files. Run the test and audit commands documented in `BUILD_READINESS.md` before accepting re-exported scene files.
