@@ -344,3 +344,58 @@ One additional clue must not be over-interpreted: `Player` inherits from `Attack
 1. Find the outbound replication serializer/dirty-slot collector and its caller in the UDP send path.
 2. Establish whether local `SetData<ushort>(0/1)` calls mark fields dirty, trigger immediate sends, or merely update the local pool.
 3. Trace the remote peer/connection role and the server-side validation or authoritative update path. The client library alone may not contain server implementation code; if so, report that limitation rather than infer server behavior.
+
+
+## 14. Revive timer origin: UDP message to Player.StartPendingRevive
+
+A further caller-level trace identified an incoming message field that supplies the value added to the pending-revive timer.
+
+### Message schema
+
+Recovered type `message.Vp]Ln|a` (TypeDefIndex 5765) derives from `UDPClientMessageBase`. Its fields include:
+
+| Offset | Recovered field | Type |
+|---:|---|---|
+| `+0x0C` | `[dq[eI` | `uint` |
+| `+0x10` | `{nm~xAK` | `bool` |
+| `+0x14` | `TlID|R}` | `uint` |
+| `+0x18` | `l|{XpI` | `uint` |
+| `+0x1C` | `qbxLCsS` | `uint` |
+| `+0x20` | `ifKdFS` | `uint` |
+| `+0x24` | `N}[iLG` | `uint` |
+
+Its `UnSerialize(BinaryReader)` implementation at `0x2413590` reads and stores these fields in order. In particular, the value stored at object offset `+0x14` is read from the incoming `BinaryReader`; it is not a locally computed constant.
+
+### Message handler to Player
+
+The recovered manager class `COW.GamePlay.`ZtmgF` contains `dtyCvcl(Vp]Ln|a)` at `0xA05424`. In this method:
+
+1. The handler reads the message's uint field at `message+0x14`.
+2. It calls the manager's `WN|l`r(...)` routine at `0xA02B7C`.
+3. The message field value is passed through the caller's stack argument area to `WN|l`r`.
+4. In the state-`2` branch of `WN|l`r`, that same value is loaded and passed as the uint argument to `Player.StartPendingRevive(uint)` at `0x868888`.
+
+This gives a concrete data-flow chain:
+
+`UDPClientMessageBase.UnSerialize(BinaryReader)`  
+→ `Vp]Ln|a.TlID|R}` at `+0x14`  
+→ `COW.GamePlay.`ZtmgF.dtyCvcl(Vp]Ln|a)`  
+→ `WN|l`r` state `2`  
+→ `Player.StartPendingRevive(uint)`.
+
+The timer code converts `GameTimer.GameTime` to milliseconds using the literal `1000.0f`, then adds this message-provided uint and stores the result at `Player+0x324`. Therefore, the value is used as a millisecond-relative interval in the resulting deadline arithmetic. The field's original protocol-level name/meaning is obfuscated; this analysis does not rename it or assert its business meaning beyond the observed timer use.
+
+### State transitions observed in WN|l`r
+
+The routine contains a switch-like branch on its state argument:
+
+- State `2`: performs the player lookup/guards and calls `StartPendingRevive(value)`.
+- State `0`: reaches `StopPendingRevive(true)`.
+- State `3`: reaches `StopPendingRevive(false)`.
+- Other state values leave through a different path without these two calls.
+
+The state-`2` value is directly supplied as constant `2` by the observed `dtyCvcl(Vp]Ln|a)` caller. The separate `vgRt|u^(^esuYr)` handler also calls `WN|l`r`, but its full state/value mapping has not yet been resolved.
+
+### What this establishes, and what it does not
+
+This is strong evidence that the pending-revive timer is driven by a field parsed from a UDP client-message payload, rather than being calculated solely inside the Player class. It does not establish who authored/sent the message (server, relay, or another peer), nor prove that the client is authoritative for the revive state. Sender identity and server-side validation remain open network questions.
