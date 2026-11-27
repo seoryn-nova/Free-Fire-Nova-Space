@@ -9,6 +9,9 @@ on:
       - "tools/test_validate_player_movement_metadata.py"
       - "tools/validate_player_movement_metadata.py"
       - "tools/TssSdtSmokeTests/**"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtLongSlot.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs"
       - ".github/workflows/ffnova-recovery-model-tests.yml"
   pull_request:
     branches:
