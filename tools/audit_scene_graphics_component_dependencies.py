@@ -96,6 +96,19 @@ EXPECTED_FIELDS = {
 }
 
 SOURCE_CONTRACTS = {
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs": (
+        r"private\s+Dictionary<string,\s*TextureOverride>\s+z_007DGA_007FMi\s*;\s*//\s*\+0x1C4",
+        r"private\s+HashSet<RbVxQ_007CA\._0080eVf_007EbK>\s+d_0060eYdd_005B\s*;\s*//\s*\+0x1C8",
+        r"z_007DGA_007FMi\s*=\s*new\s+Dictionary<string,\s*TextureOverride>\(\)",
+        r"d_0060eYdd_005B\s*=\s*new\s+HashSet<RbVxQ_007CA\._0080eVf_007EbK>\(\)",
+        r"if\s*\(!z_007DGA_007FMi\.ContainsKey\(key\)\)\s*z_007DGA_007FMi\.Add\(key,\s*value\)",
+        r"mesh\.QnXUicc\s*=\s*false",
+        r"if\s*\(!d_0060eYdd_005B\.Contains\(mesh\)\)\s*d_0060eYdd_005B\.Add\(mesh\)",
+        r"RefreshDynamicPrefabMeshVisible\(\);\s*ApplyTextureOverrideType\(\);\s*ApplyBillboardCDNUrl\(\);",
+        r"if\s*\(z_007DGA_007FMi\.Count\s*<\s*1\)\s*return",
+        r"foreach\s*\(KeyValuePair<string,\s*TextureOverride>\s+entry\s+in\s+z_007DGA_007FMi\)",
+        r"if\s*\(textureOverride\s*!=\s*null\)\s*textureOverride\.ApplyOverrideTextures\(\)",
+    ),
     "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs": (
         r"class\s+ObjectPoolCallbackBase\s*:\s*IObjectPoolCallback",
         r"private\s+bool\s+m_IsInPool\s*;\s*//\s*\+0x08",
@@ -355,6 +368,7 @@ SOURCE_CONTRACTS = {
 }
 
 EXPECTED_GUIDS = {
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs.meta": "c1a4a3073e06b7333cf5290b058b8d66",
     "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs.meta": "71d90de6c0a4534fbc93d74f8913c263",
     "Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs.meta": "5eb6f1936882696fe8229442abdc6ddc",
     "Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs.meta": "98f6e9b87cf433d3ac7cbddade0c3143",
