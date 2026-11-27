@@ -824,7 +824,7 @@ Native `TextureOverride.Awake()` at RVA `0x17B56C8` initializes the cached `Mesh
 | Snow | 0 | 2 |
 | RegionActivity | 3 | 3 |
 
-The native comparator at RVA `0x17B5E74` uses `OverrideMode.type.CompareTo` semantics: when the two enum values are equal, it returns `first.sub_type.CompareTo(second.sub_type)`. When the enum values differ, it looks up both priorities and compares the integer values; an unrecognized type receives priority 4. `List<OverrideMode>.Sort(Comparison<OverrideMode>)` therefore orders lower-priority-number entries first.
+The native comparator at RVA `0x17B5E74` uses `OverrideMode.type.CompareTo` semantics: when the two enum values are equal, it returns `first.sub_type.CompareTo(second.sub_type)`. When the enum values differ, it looks up both priorities and compares the integer values; if either dictionary lookup fails, that item receives priority 4. The C# source uses explicit failed-lookup branches because `Dictionary.TryGetValue` assigns `default(TValue)` to its out parameter on failure. `List<OverrideMode>.Sort(Comparison<OverrideMode>)` therefore orders lower-priority-number entries first.
 
 This ordering is significant because `ApplyOverrideTextures()` iterates the sorted list and later matching modes overwrite earlier texture-path slots. RegionActivity consequently sorts after HD/RTShadow/Snow; type-specific duplicate entries are secondarily ordered by `sub_type`.
 
