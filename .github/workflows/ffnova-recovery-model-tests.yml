@@ -11,6 +11,8 @@ on:
       - "tools/test_audit_spine_runtime_source.py"
       - "tools/audit_recovered_click_effect_types.py"
       - "tools/test_audit_recovered_click_effect_types.py"
+      - "tools/audit_scene_graphics_field_layout.py"
+      - "tools/test_audit_scene_graphics_field_layout.py"
       - "tools/validate_player_movement_metadata.py"
       - "tools/TssSdtSmokeTests/**"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs"
@@ -19,6 +21,8 @@ on:
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/MonoSingleton.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/FrontEndClickEffect.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/InGameClickEffect.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs"
       - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/UICamera.cs"
       - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/Unity/SpineMesh.cs"
       - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/SkeletonExtensions.cs"
@@ -55,6 +59,8 @@ jobs:
           python -m py_compile tools/test_audit_spine_runtime_source.py
           python -m py_compile tools/audit_recovered_click_effect_types.py
           python -m py_compile tools/test_audit_recovered_click_effect_types.py
+          python -m py_compile tools/audit_scene_graphics_field_layout.py
+          python -m py_compile tools/test_audit_scene_graphics_field_layout.py
 
       - name: Test TssSdt storage reference model
         run: python -m unittest discover -s tools -p "test_tss_sdt_storage_model.py" -v
@@ -71,6 +77,11 @@ jobs:
         run: |
           python -m unittest discover -s tools -p "test_audit_recovered_click_effect_types.py" -v
           python tools/audit_recovered_click_effect_types.py
+
+      - name: Audit SceneGraphics serialized field layout
+        run: |
+          python -m unittest discover -s tools -p "test_audit_scene_graphics_field_layout.py" -v
+          python tools/audit_scene_graphics_field_layout.py
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
