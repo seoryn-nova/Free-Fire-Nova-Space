@@ -135,6 +135,17 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
             ))
         )
 
+    def test_game_engine_fixed_frame_forwarder_is_required(self):
+        patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs"
+        ]
+        required = (
+            r"BaseGame\s+currentGame\s*=\s*m_CurrentGame",
+            r"if\s*\(currentGame\s*==\s*null\)\s*return",
+            r"currentGame\.FixedRunOneFrame\(\)",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_game_engine_field_layout_and_direct_accessors_are_required(self):
         expected = EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs"]
         self.assertEqual(len(expected), 17)
