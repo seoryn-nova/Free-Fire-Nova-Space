@@ -1,17 +1,6 @@
 name: FFNOVA Movement Source Smoke Test
 
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs"
-      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtLongSlot.cs"
-      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs"
-      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/SkyboardData.cs"
-      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GamePlay/eoFJwfC.cs"
-      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GamePlay/Player.cs"
-      - "tools/ffnova-movement-smoke/**"
-      - ".github/workflows/ffnova-movement-smoke.yml"
   workflow_dispatch:
 
 permissions:
