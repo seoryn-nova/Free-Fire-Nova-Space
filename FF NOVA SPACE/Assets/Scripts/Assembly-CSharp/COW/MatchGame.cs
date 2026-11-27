@@ -1,66 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using COW.GamePlay;
+using GCommon;
+using message;
 using UnityEngine;
 
 namespace COW
 {
-	public class MatchGame : MonoBehaviour
-	{
-		/*
-		Dummy class. This could have happened for several reasons:
+    /// <summary>
+    /// Recovered match-game base type for Free Fire 1.62.2.
+    /// Native GetMatch() is a direct read of m_Match at instance offset +0x38.
+    /// Other gameplay methods retain declaration-level compatibility stubs.
+    /// </summary>
+    internal abstract class MatchGame : COWGameBase
+    {
+        protected _0060Z_0082tmgF m_Match;                 // +0x38
+        protected GameModeSetting m_GameModeSetting;       // +0x3C
+        protected uint m_ReturnToLobbyRequest;             // +0x40
+        protected Y_0060VP_007Cmd m_LevelObjectManager;     // +0x44
+        protected Dictionary<uint, ReplicationEntity> m_ReplicationEntitis; // +0x48
+        protected GRIDataPool m_GRIDataPool;                // +0x4C
+        protected CameraControllerManager m_CameraControllerManager; // +0x50
+        protected uint m_QuitMatchRequest;                 // +0x54
+        protected ContainerDatas m_ContainerDatas;         // +0x58
+        protected bool mUseAB;                             // +0x5C
+        protected bool m_isSendMsg;                        // +0x5D
+        protected string mSceneABPath;                     // +0x60
+        protected string mStreamSceneAbPath;               // +0x64
+        protected InGameCutsceneManager m_InGameCutsceneManager; // +0x68
+        protected AssetBundle m_streamSceneAB;             // +0x6C
+        protected GameObject m_UmaDcs;                     // +0x70
+        protected WolfTrapManager m_WolfTrapManager;       // +0x74
 
-		1. No dll files were provided to AssetRipper.
+        protected MatchGame() { }
 
-			Unity asset bundles and serialized files do not contain script information to decompile.
-				* For Mono games, that information is contained in .NET dll files.
-				* For Il2Cpp games, that information is contained in compiled C++ assemblies and the global metadata.
-				
-			AssetRipper usually expects games to conform to a normal file structure for Unity games of that platform.
-			A unexpected file structure could cause AssetRipper to not find the required files.
+        public _0060Z_0082tmgF GetMatch()
+        {
+            // Native RVA 0x102A7B0: LDR r0, [r0, #0x38]; BX lr.
+            return m_Match;
+        }
 
-		2. Incorrect dll files were provided to AssetRipper.
-
-			Any of the following could cause this:
-				* Il2CppInterop assemblies
-				* Deobfuscated assemblies
-				* Older assemblies (compared to when the bundle was built)
-				* Newer assemblies (compared to when the bundle was built)
-
-			Note: Although assembly publicizing is bad, it alone cannot cause empty scripts. See: https://github.com/AssetRipper/AssetRipper/issues/653
-
-		3. Assembly Reconstruction has not been implemented.
-
-			Asset bundles contain a small amount of information about the script content.
-			This information can be used to recover the serializable fields of a script.
-
-			See: https://github.com/AssetRipper/AssetRipper/issues/655
-	
-		4. This script is unnecessary.
-
-			If this script has no asset or script references, it can be deleted.
-			Be sure to resolve any compile errors before deleting because they can hide references.
-
-		5. Script Content Level 0
-
-			AssetRipper was set to not load any script information.
-
-		6. Cpp2IL failed to decompile Il2Cpp data
-
-			If this happened, there will be errors in the AssetRipper.log indicating that it happened.
-			This is an upstream problem, and the AssetRipper developer has very little control over it.
-			Please post a GitHub issue at: https://github.com/SamboyCoding/Cpp2IL/issues
-
-		7. An incorrect path was provided to AssetRipper.
-
-			This is characterized by "Mixed game structure has been found at" in the AssetRipper.log file.
-			AssetRipper expects games to conform to a normal file structure for Unity games of that platform.
-			An unexpected file structure could cause AssetRipper to not find the required files for script decompilation.
-			Generally, AssetRipper expects users to provide the root folder of the game. For example:
-				* Windows: the folder containing the game's .exe file
-				* Mac: the .app file/folder
-				* Linux: the folder containing the game's executable file
-				* Android: the apk file
-				* iOS: the ipa file
-				* Switch: the folder containing exefs and romfs
-
-		*/
-	}
+        public virtual bool IsOnlineGame() { return false; }
+        public override bool NotUsingAB() { return false; }
+        public override void SetSceneABInfo(AssetBundle ab, bool useAB, string abPath, string streamABPath) { }
+        public override string GetSceneStreamABPath() { return mStreamSceneAbPath; }
+        public override AssetBundle GetStreamSceneAB() { return m_streamSceneAB; }
+        public override byte[] GetStreamSceneABTexRefInfo() { return null; }
+        public override Type GetUISceneType() { return null; }
+        protected override void OnAwake() { }
+        protected virtual void InitGRIData() { }
+        protected override void OnSceneLoaded() { }
+        protected override void OnUnInit() { }
+        protected override void OnDestroy() { }
+        public bool ShowGameOpeingAnimation() { return false; }
+        public bool GameOpeningMovieAnimationEnable() { return false; }
+        private void OnReturnToLobby(params object[] data) { }
+        protected virtual void OnLeaveMatchGame() { }
+        public Y_0060VP_007Cmd GetLevelObjectManager() { return m_LevelObjectManager; }
+        public WolfTrapManager GetWolfTrapManager() { return m_WolfTrapManager; }
+        public virtual GameModeSetting GetGameModeSetting() { return m_GameModeSetting; }
+        public virtual ContainerDatas GetContainerDatas() { return m_ContainerDatas; }
+        public CameraControllerManager GetCameraControllerManager() { return m_CameraControllerManager; }
+        public void RegisterRepEntity(ReplicationEntity entity) { }
+        public void UnRegisterRepEntity(ReplicationEntity entity) { }
+        public ReplicationEntity GetRepEntity(uint id) { return null; }
+        public void OnSyncReplicationData(BinaryReader reader) { }
+        protected virtual void OnAlivePlayerCountChanged(byte oldValue, byte newValue) { }
+        protected void AddUmaDC() { }
+        public void ReleaseUmaDc() { }
+        public void EnsureUmaDc() { }
+        public void OnRequestQuitMatchRes(qunw_007CDp msg) { }
+        public bool IsLocalPlayerAlive() { return false; }
+        public bool IsLocalPlayerPendingRevive() { return false; }
+        public bool IsLocalObserverFinishedMatch() { return false; }
+        public bool IsLocalPlayerFinishedMatch() { return false; }
+        public void EndObserver() { }
+        public void SendQuitRequest(EQuitGameReason reason = EQuitGameReason.Normal) { }
+        public virtual void SendQuitFakeBotRequest() { }
+        public void RequestShowMatchResult() { }
+        public void RoomSpectatorRequestQuitMatch() { }
+        public void RequestQuitMatch(EQuitGameReason reason = EQuitGameReason.Normal) { }
+        public void OnQuitMatchToLobby() { }
+        public override bool ShouldClearPreloadAssets(Type nextGameType) { return false; }
+        public InGameCutsceneManager GetInGameCutsceneManager() { return m_InGameCutsceneManager; }
+        public void RegisterInGameCutsceneManager(InGameCutsceneManager manager) { }
+        protected override void OnInputUpdate() { }
+        public virtual Player CreatePlayer(Transform container, ulong userID, ulong serviceGroupID, _007BQAb_0082_007Eu playerID, bool isAI = false, object syncInfo = null) { return null; }
+        public virtual void OnAddPlayer(Player player) { }
+    }
 }
