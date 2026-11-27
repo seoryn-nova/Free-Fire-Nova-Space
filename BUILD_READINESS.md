@@ -490,3 +490,35 @@ The component-dependency audit now checks for these two recovered behaviors so t
 ### Remaining SceneGraphics behavior not yet restored
 
 `TextureOverride.ApplyOverrideTextures`, `DynamicMeshVisibleHelper.NeedShowWithType`, and the mesh/vegetation generation methods remain incomplete. The ARMv7 trace establishes that `NeedShowWithType` obtains the current match through `GameFacade.CurrentMatch()`, reads a string returned by `COW.GamePlay.`Z...v]IEDjy()` from backing offset `+0x138`, lowercases it, then tests it against the `ShowWithType` array using case-insensitive string comparison. The owning match class remains an AssetRipper shell, so the helper is not yet wired to an invented substitute API.
+## 23. Native TreeSystem lookups and SceneGraphics helper behavior — 27 November 2026
+
+Two additional methods have been reconstructed from focused ARMv7 disassembly.
+
+### TreeSystem.GetTreeMaterial — RVA 0x17BE748
+
+The native code:
+1. Reads the List<WQ_005Efvaa> group list from TreeSystem +0x60.
+2. Uses e_007Frosuy +0x10 as the outer group-list index.
+3. Reads WQ_005Efvaa.G_0080NEAfE at nested object offset +0x10 (the material list).
+4. Uses e_007Frosuy +0x0C as the material-list index.
+5. Returns that Material.
+
+### TreeSystem.GetTreeMaterialPropBlock — RVA 0x17BE824
+
+This follows the same outer and inner indexes, but reads WQ_005Efvaa.kNvuNjC at nested object offset +0x14 (the material-property-block list), then returns the selected MaterialPropertyBlock.
+
+Both C# methods now use direct list indexing, preserving null/index exceptions instead of silently returning a guessed fallback.
+
+### Helper algorithm confirmed, implementation still blocked
+
+DynamicMeshVisibleHelper.NeedShowWithType at RVA 0x13B6790 was traced further:
+- It obtains GameFacade.CurrentMatch().
+- The returned match type's v]IEDjy() accessor at RVA 0x9E8BDC is a direct field load from the match object at +0x138.
+- The method rejects a null match or empty string.
+- It iterates the ShowWithType string array and compares each entry to the current match string after lowercasing both strings.
+
+The backing match object is still an AssetRipper dummy shell, and its type has obfuscated identifiers. The helper therefore remains a stub until the actual match owner type and its accessor are reconstructed; no substitute API has been fabricated.
+
+### Native prefab resource lookup is under analysis
+
+GrassSystem.CombinePrefabResName at RVA 0x13BF58C uppercases the map name and combines it with the resource name and a static string input. GrassSystem.GetPrefabByResName at RVA 0x13BF64C validates the name, resolves a typed ResourceID, and calls ResourceManager.GetResource before checking the returned Unity object type. The static prefix/sentinel string and several shared generic helper targets still need exact symbol resolution, so these two methods remain stubs for now.
