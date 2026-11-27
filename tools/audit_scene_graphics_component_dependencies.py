@@ -62,12 +62,6 @@ SOURCE_CONTRACTS = {
         r"class\s+SceneGraphicsQuality\s*:\s*MonoBehaviour",
         r"public\s+static\s+BNSo_007CW_007E\s+shadowType",
     ),
-    "Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs": (
-        r"enum\s+BNSo_007CW_007E",
-        r"None\s*=\s*0",
-        r"DummyShadow\s*=\s*1",
-        r"RTShadow\s*=\s*2",
-    ),
     "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs": (
         r"class\s+TextureOverride\s*:\s*MonoBehaviour",
         r"\[ExecuteInEditMode\]",
@@ -124,6 +118,10 @@ SOURCE_CONTRACTS = {
         r"public\s+bool\s+NeedShowWithType\s*\(",
     ),
     "Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs": (
+        r"enum\s+BNSo_007CW_007E",
+        r"None\s*=\s*0",
+        r"DummyShadow\s*=\s*1",
+        r"RTShadow\s*=\s*2",
         r"class\s+RbVxQ_007CA",
         r"class\s+DistributionData",
         r"class\s+DynamicPrefabInfo",
