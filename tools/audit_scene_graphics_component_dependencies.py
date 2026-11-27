@@ -2,8 +2,8 @@
 """Audit serialized helper types and recovered source contracts for SceneGraphics.
 
 Checks source declarations, field offsets, support data types, Unity MonoScript GUIDs,
-and the ARMv7-backed TextureOverride texture assignment helper. It does not execute
-Unity rendering or the unresolved mode-selection / reflection / dynamic-mesh logic.
+and ARMv7-backed TextureOverride resource loading and mode-selection logic. It does not
+execute Unity rendering or the still-unresolved reflection / dynamic-mesh algorithms.
 """
 from __future__ import annotations
 
@@ -215,7 +215,7 @@ def main() -> int:
     print("PASS: TextureOverride, CameraReflection, DynamicGenerator, DynamicGeneratorGroup and DynamicMeshVisibleHelper layouts match.")
     print("PASS: dynamic prefab support types and original Unity GUIDs are present.")
     print("PASS: TextureOverride resource loading and indexed Material.SetTexture assignment match the recovered ARMv7 source contract.")
-    print("LIMIT: ApplyOverrideTextures mode predicates, reflection and dynamic-mesh method bodies remain incomplete.")
+    print("LIMIT: CameraReflection rendering and DynamicMeshVisibleHelper match-type integration remain incomplete.")
     return 0
 
 
