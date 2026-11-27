@@ -42,9 +42,11 @@ namespace COW.GamePlay
         private int _extraHP;                                // +0x3C
         private float _grenadeDamageScale = 1.0f;           // +0xA0
         private float _grenadeRangeScale = 1.0f;            // +0xA4
-        private float _nativeFloatA8 = 1.0f;                // +0xA8, semantic name unresolved
-        private int _skillDamageLimitedScaleMin;             // +0xAC
-        private int _skillDamageLimitedScaleMax;             // +0xB0
+        private float _extraLimitedTimeDamageRate = 1.0f;  // +0xA8
+        private int _damageLimitedTimes;                      // +0xAC
+        private int _damageEffectTimes;                       // +0xB0
+        private int _skillDamageLimitedScaleMin;              // recovered semantic mapping to verify
+        private int _skillDamageLimitedScaleMax;              // recovered semantic mapping to verify
         private float _scatterSpeedClientScale = 1.0f;      // +0xB4
         private float _skillStreetBoyScatterMaxScale = 1.0f;// +0xB8
         private float _scatterMaxClientScale = 1.0f;        // +0xBC
@@ -229,6 +231,104 @@ namespace COW.GamePlay
             }
 
             _fsModeWeaponTypeDamageRates.Remove(weaponType);
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2F480 adds the supplied delta to field +0xA8.
+        /// </summary>
+        public void UpdateExtraLimitedTimeDamageRate(float delta)
+        {
+            _extraLimitedTimeDamageRate += delta;
+        }
+
+        /// <summary>Native RVA 0xC2F494 returns field +0xA8.</summary>
+        public float GetExtraLimitedTimesDamageRate()
+        {
+            return _extraLimitedTimeDamageRate;
+        }
+
+        /// <summary>Native RVA 0xC2F49C adds to the limited-damage counter at +0xAC.</summary>
+        public void UpdateExtraDamageLimitedTimes(int delta)
+        {
+            _damageLimitedTimes += delta;
+        }
+
+        /// <summary>Native RVA 0xC2F4AC returns the limited-damage counter at +0xAC.</summary>
+        public int GetDamageLimitedTimes()
+        {
+            return _damageLimitedTimes;
+        }
+
+        /// <summary>Native RVA 0xC2F4B4 adds to the damage-effect counter at +0xB0.</summary>
+        public void UpdateDamageEffectTimes(int delta)
+        {
+            _damageEffectTimes += delta;
+        }
+
+        /// <summary>Native RVA 0xC2F4C4 returns the damage-effect counter at +0xB0.</summary>
+        public int GetDamageEffectTimes()
+        {
+            return _damageEffectTimes;
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2F4CC returns true only when the allowed limited-damage
+        /// count is at least one and the consumed damage-effect count is lower.
+        /// </summary>
+        public bool HasUnusedLimitedTimesDamage()
+        {
+            if (_damageLimitedTimes < 1)
+                return false;
+
+            return _damageEffectTimes < _damageLimitedTimes;
+        }
+
+        /// <summary>
+        /// Weapon categories recovered from ytMNhlw.Utan}] in dump.cs.
+        /// The numeric values are preserved; the clean enum name is a reconstruction.
+        /// </summary>
+        public enum DamageLimitedWeaponType
+        {
+            Rifle = 0,
+            Sniper = 1,
+            HandGun = 2,
+            Knife = 3,
+            ShotGun = 4,
+            Grenade = 5,
+            SubMachineGun = 6,
+            GrenandeLauncher = 7,
+            CrossBow = 8,
+            BuildingGun = 9,
+            ExternalMachineGun = 10,
+            HealingGun = 11,
+            ChargeGun = 12,
+            HeavyWeapon = 13,
+            SpawnGun = 14,
+            GrapplingHookGun = 15,
+            HandCannon = 16,
+            PaintSprayer = 17,
+            ThrowingKnife = 18,
+            HandCannonIceWall = 19,
+            VerticalManeuveringEquipment = 20,
+            SprayWeapon = 21,
+            ThrowingKnifeBR = 22,
+            NB = 23,
+            FakeWeaponRedEnvelope = 24,
+            FakeWeaponPersonalUAV = 25,
+            ForAll = 255
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2F4F0 checks the fixed allow-list bitmask 0x3857
+        /// for weapon enum values 0 through 13. Values above 13 are rejected.
+        /// </summary>
+        public bool IsLimitedTimesDamageValidWeapon(DamageLimitedWeaponType weaponType)
+        {
+            int value = (int)weaponType;
+            if (value > 13 || value < 0)
+                return false;
+
+            return (0x3857 & (1 << value)) != 0;
         }
 
         // ARMv7-confirmed direct field accessors (single load/store at the listed offset).
