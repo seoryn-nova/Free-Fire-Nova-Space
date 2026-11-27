@@ -108,6 +108,12 @@ SOURCE_CONTRACTS = {
         r"if\s*\(z_007DGA_007FMi\.Count\s*<\s*1\)\s*return",
         r"foreach\s*\(KeyValuePair<string,\s*TextureOverride>\s+entry\s+in\s+z_007DGA_007FMi\)",
         r"if\s*\(textureOverride\s*!=\s*null\)\s*textureOverride\.ApplyOverrideTextures\(\)",
+        r"public\\s+void\\s+RefreshDynamicPrefabMeshVisible\\(\\)",
+        r"foreach\\s*\\(RbVxQ_007CA\\._0080eVf_007EbK\\s+mesh\\s+in\\s+d_0060eYdd_005B\\)",
+        r"DynamicMeshVisibleHelper\\s+helper\\s*=\\s*mesh\\.AKGXkBM",
+        r"if\\s*\\(helper\\s*==\\s*null\\)\\s*continue",
+        r"mesh\\.QnXUicc\\s*=\\s*helper\\.NeedShowWithType\\(\\)",
+
     ),
     "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs": (
         r"class\s+ObjectPoolCallbackBase\s*:\s*IObjectPoolCallback",
