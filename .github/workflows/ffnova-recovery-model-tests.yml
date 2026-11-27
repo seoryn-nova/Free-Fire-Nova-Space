@@ -22,6 +22,7 @@ on:
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/MaterialLODManager.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/DrawLineManager.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/DrawLineManager.cs.meta"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/MonoSingleton.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/FrontEndClickEffect.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/InGameClickEffect.cs"
