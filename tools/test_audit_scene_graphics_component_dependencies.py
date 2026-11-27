@@ -32,6 +32,24 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_texture_override_mode_selection_contract_is_required(self):
+        patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"
+        ]
+        required = (
+            r"GameFacade\.LevelVisualStyle\s*&\s*0x02u",
+            r"SceneGraphicsQuality\.shadowType\s*==\s*BNSo_007CW_007E\.RTShadow",
+            r"GameFacade\.GetCurrentMatchTypeName\(\)",
+            r"currentMatchType\.ToLower\(\)\s*==\s*mode\.sub_type\.ToLower\(\)",
+            r"for\s*\(int\s+pathIndex\s*=\s*4;\s*pathIndex\s*<\s*pathCount",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
+    def test_facade_and_shadow_enum_contracts_are_audited(self):
+        self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs", SOURCE_CONTRACTS)
+        self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GamePlay/SceneGraphicsQuality.cs", SOURCE_CONTRACTS)
+        self.assertIn("Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs", SOURCE_CONTRACTS)
+
     def test_expected_helper_field_manifests_are_complete(self):
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]), 7)
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/CameraReflection.cs"]), 4)
