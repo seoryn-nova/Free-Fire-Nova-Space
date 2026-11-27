@@ -122,3 +122,15 @@ The validator checks the six TypeDef identities, protected field-offset decoding
 ## Next recovery step
 
 Recover and test the native behavior of `TssSdtLongSlot.NewSlot`, `GetValue`, `SetValue` and `CollectSlot`, then reconstruct `TssSdtSmallFloat` around that verified storage contract. Only after that should the `SkyboardData`/`eoFJwfC` source declarations be wired into the Unity project. The larger `Player` class and the rest of the movement shared tail remain separate recovery tasks.
+
+## 27 November 2026 update — TssSdt backing storage recovered
+
+The native ARMv7 bodies for the storage wrappers have now been traced further. Source reconstruction files were added on the Spine integration branch:
+
+- `TssSdtDataTypeFactory.cs`: three-slot array constant and lazy long XOR-key generation via a fresh `System.Random` / `Random.Next(0, 65535)`.
+- `TssSdtLongSlot.cs`: XOR read/write and three-element ring-index rotation.
+- `TssSdtSmallFloat.cs`: lazy slot creation, 1000.0f scale, and implicit conversions.
+
+The decoded native bodies establish those contracts, including the no-op `CollectSlot` and allocation-only `NewSlot`. Two points remain deliberately approximate: the initial slot-index source in the native constructor is not fully resolved (the reconstructed constructor starts at zero, which is neutral for an untouched zero-filled slot), and the exact edge-case conversion behavior of the native float-to-Int64 helper is not yet proven. See [TSS_SDT_STORAGE_RECOVERY_20261127.md](TSS_SDT_STORAGE_RECOVERY_20261127.md).
+
+A four-case Python reference-model test was run successfully for initial zero reads, XOR reversibility, three-slot rotation/wraparound, and thousand-scale float conversion. This is a reference-model test only; it is not a C# compile or Unity runtime test. The `Player.cs` class remains a separate AssetRipper shell, so these types alone do not complete Player movement or make gameplay playable.
