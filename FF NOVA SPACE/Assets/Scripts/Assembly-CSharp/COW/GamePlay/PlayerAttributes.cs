@@ -1,66 +1,169 @@
+using System.Collections.Generic;
+using GCommon.Obfuscate;
 using UnityEngine;
 
 namespace COW.GamePlay
 {
-	public class PlayerAttributes : MonoBehaviour
-	{
-		/*
-		Dummy class. This could have happened for several reasons:
+    /// <summary>
+    /// Partial FFNOVA reconstruction of Free Fire 1.62.2 PlayerAttributes.
+    ///
+    /// The original MonoBehaviour GUID is preserved in the existing .meta file.
+    /// Only members backed by recovered ARMv7 code and IL2CPP metadata are
+    /// implemented here. This is not yet the complete original PlayerAttributes API.
+    /// </summary>
+    public class PlayerAttributes : MonoBehaviour
+    {
+        // Recovered original members:
+        // +0x50 Dictionary<uint,float> FS-mode weapon type damage rates.
+        // +0x9C Dictionary<int,dlaSAEu> per-scale-type multiplier maps.
+        private Dictionary<uint, float> _fsModeWeaponTypeDamageRates =
+            new Dictionary<uint, float>();
 
-		1. No dll files were provided to AssetRipper.
+        private Dictionary<int, dlaSAEu> _scaleMaps =
+            new Dictionary<int, dlaSAEu>();
 
-			Unity asset bundles and serialized files do not contain script information to decompile.
-				* For Mono games, that information is contained in .NET dll files.
-				* For Il2Cpp games, that information is contained in compiled C++ assemblies and the global metadata.
-				
-			AssetRipper usually expects games to conform to a normal file structure for Unity games of that platform.
-			A unexpected file structure could cause AssetRipper to not find the required files.
+        // Recovered by native field offsets / direct getter and setter bodies.
+        private float _skillBiteArmorRate;                 // +0x40
+        private float _fsModeBitArmorRate;                 // +0x44
+        private float _fsModeHeadShotDamageRate;           // +0x4C
+        private float _inVehicleDamageReductionRate;       // +0x60
+        private float _frontDamageReductionRate;           // +0x64
+        private float _frontDamageReductionAngleMax;      // +0x68
+        private float _buffDamageRate = 1.0f;              // +0x6C, native ctor sets 1.0
+        private float _headShotDamageDecreaseScale;        // +0xD0
+        private float _limbDamageIncreaseScale;            // +0xD4
 
-		2. Incorrect dll files were provided to AssetRipper.
+        /// <summary>
+        /// Recovered GetScaleMapByScaleType behavior.
+        /// The enum's original obfuscated identifier is not a legal C# identifier;
+        /// its underlying integer value is used as the dictionary key.
+        /// A map is constructed, initialized, and inserted on first access.
+        /// </summary>
+        public dlaSAEu GetScaleMapByScaleType(int scaleType)
+        {
+            EnsureScaleMaps();
 
-			Any of the following could cause this:
-				* Il2CppInterop assemblies
-				* Deobfuscated assemblies
-				* Older assemblies (compared to when the bundle was built)
-				* Newer assemblies (compared to when the bundle was built)
+            dlaSAEu map;
+            if (_scaleMaps.TryGetValue(scaleType, out map))
+                return map;
 
-			Note: Although assembly publicizing is bad, it alone cannot cause empty scripts. See: https://github.com/AssetRipper/AssetRipper/issues/653
+            map = new dlaSAEu();
+            map.Initialize();
+            _scaleMaps.Add(scaleType, map);
+            return map;
+        }
 
-		3. Assembly Reconstruction has not been implemented.
+        /// <summary>
+        /// Returns the recovered FS-mode weapon damage-rate dictionary.
+        /// The native constructor creates this dictionary eagerly.
+        /// </summary>
+        public Dictionary<uint, float> GetFSModeWeaponTypeDamageRate()
+        {
+            EnsureWeaponTypeRates();
+            return _fsModeWeaponTypeDamageRates;
+        }
 
-			Asset bundles contain a small amount of information about the script content.
-			This information can be used to recover the serializable fields of a script.
+        /// <summary>
+        /// Recovered native update semantics:
+        /// add=true inserts only if the key is absent; add=false removes the key.
+        /// Existing entries are not overwritten by the add path.
+        /// </summary>
+        public void UpFSModeWeaponTypeDamageRate(bool add, uint weaponType, float rate)
+        {
+            EnsureWeaponTypeRates();
 
-			See: https://github.com/AssetRipper/AssetRipper/issues/655
-	
-		4. This script is unnecessary.
+            if (add)
+            {
+                if (!_fsModeWeaponTypeDamageRates.ContainsKey(weaponType))
+                    _fsModeWeaponTypeDamageRates.Add(weaponType, rate);
+                return;
+            }
 
-			If this script has no asset or script references, it can be deleted.
-			Be sure to resolve any compile errors before deleting because they can hide references.
+            _fsModeWeaponTypeDamageRates.Remove(weaponType);
+        }
 
-		5. Script Content Level 0
+        public float SkillBiteArmorRate
+        {
+            get { return _skillBiteArmorRate; }
+            set { _skillBiteArmorRate = value; }
+        }
 
-			AssetRipper was set to not load any script information.
+        public float FSModeBitArmorRate
+        {
+            get { return _fsModeBitArmorRate; }
+            set { _fsModeBitArmorRate = value; }
+        }
 
-		6. Cpp2IL failed to decompile Il2Cpp data
+        public float FSModeHeadShotDamageRate
+        {
+            get { return _fsModeHeadShotDamageRate; }
+            set { _fsModeHeadShotDamageRate = value; }
+        }
 
-			If this happened, there will be errors in the AssetRipper.log indicating that it happened.
-			This is an upstream problem, and the AssetRipper developer has very little control over it.
-			Please post a GitHub issue at: https://github.com/SamboyCoding/Cpp2IL/issues
+        public float InVehicleDamageReductionRate
+        {
+            get { return _inVehicleDamageReductionRate; }
+            set { _inVehicleDamageReductionRate = value; }
+        }
 
-		7. An incorrect path was provided to AssetRipper.
+        public float FrontDamageReductionRate
+        {
+            get { return _frontDamageReductionRate; }
+            set { _frontDamageReductionRate = value; }
+        }
 
-			This is characterized by "Mixed game structure has been found at" in the AssetRipper.log file.
-			AssetRipper expects games to conform to a normal file structure for Unity games of that platform.
-			An unexpected file structure could cause AssetRipper to not find the required files for script decompilation.
-			Generally, AssetRipper expects users to provide the root folder of the game. For example:
-				* Windows: the folder containing the game's .exe file
-				* Mac: the .app file/folder
-				* Linux: the folder containing the game's executable file
-				* Android: the apk file
-				* iOS: the ipa file
-				* Switch: the folder containing exefs and romfs
+        public float FrontDamageReductionAngleMax
+        {
+            get { return _frontDamageReductionAngleMax; }
+            set { _frontDamageReductionAngleMax = value; }
+        }
 
-		*/
-	}
+        public float BuffDamageRate
+        {
+            get { return _buffDamageRate; }
+            set { _buffDamageRate = value; }
+        }
+
+        public float HeadShotDamageDecreaseScale
+        {
+            get { return _headShotDamageDecreaseScale; }
+            set { _headShotDamageDecreaseScale = value; }
+        }
+
+        public float LimbDamageIncreaseScale
+        {
+            get { return _limbDamageIncreaseScale; }
+            set { _limbDamageIncreaseScale = value; }
+        }
+
+        // Native GetBiteArmorRate reads the same field as SkillBiteArmorRate.
+        public float GetBiteArmorRate()
+        {
+            return _skillBiteArmorRate;
+        }
+
+        // Native GetDamageReductionRate reads field +0x60.
+        public float GetDamageReductionRate()
+        {
+            return _inVehicleDamageReductionRate;
+        }
+
+        // Native GetDamageRate reads field +0x6C.
+        public float GetDamageRate()
+        {
+            return _buffDamageRate;
+        }
+
+        private void EnsureScaleMaps()
+        {
+            if (_scaleMaps == null)
+                _scaleMaps = new Dictionary<int, dlaSAEu>();
+        }
+
+        private void EnsureWeaponTypeRates()
+        {
+            if (_fsModeWeaponTypeDamageRates == null)
+                _fsModeWeaponTypeDamageRates = new Dictionary<uint, float>();
+        }
+    }
 }
