@@ -37,6 +37,14 @@ The method does more than select a scalar:
 
 The `GetSpecialRunSpeedScale(int)` helper is separately recovered at `0xC2EDFC`: key `-999` returns `-1.0f`; otherwise it performs a dictionary lookup and defaults missing entries to `1.0f`.
 
+## First-pass Unity resolver now added
+
+`PlayerAttributes.GetBaseMovementSpeedInput(MovementSpeedType)` is now implemented in the Unity source. It reproduces the selected base scalar for the twelve valid selectors, reads the current skyboard/jet-pack movement data, and applies the explicitly identified base factors for crouch and swimming dash.
+
+**Important distinction:** this helper is not named `GetSpeedByType` and is not claimed to be a complete clone of the native method. The native Dash branch recursively calls the full Run calculation; this helper can only return the Run base contribution multiplied by the Dash and Basic factors. The common item/weapon, active-skill, game-mode, and effect-scale pipeline remains separate and unfinished.
+
+The isolated .NET smoke project now includes the actual `PlayerAttributes`, `dlaSAEu`, and `GameVarDef` source files and contains assertions for all twelve selector inputs, the skyboard fallback, the crouch scale aggregate, and the protected float storage. Its GitHub Actions workflow is configured for manual dispatch. The previous automatic run was unable to acquire a runner (GitHub reported `runner_id: 0` and no executed steps), so no C# compile/test result is claimed yet.
+
 ## Movement data files added
 
 - `COW/SkyboardData.cs`: movement-relevant CSV fields, including `swimSurfingSpeed`.
@@ -49,5 +57,5 @@ These are movement-slice data models, not full restorations of the original CSV 
 
 - The selector jump table and each target branch were checked against the native ARMv7 disassembly.
 - The data selectors and field order were cross-checked against the 1.62.2 `dump.cs` metadata.
-- The source has not been compiled by Unity 2018.4.11f1. The original player/equipment shared modifier pipeline is not yet wired into this source.
+- The source has not been compiled by Unity 2018.4.11f1, and the isolated .NET smoke test has not yet executed. The original player/equipment shared modifier pipeline is not yet wired into this source.
 - This does not demonstrate a complete movement controller, online synchronization, matchmaking, or an online playable build.
