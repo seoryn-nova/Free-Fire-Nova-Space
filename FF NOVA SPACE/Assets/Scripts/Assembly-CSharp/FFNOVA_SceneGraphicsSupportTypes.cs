@@ -10,6 +10,16 @@ namespace COW
         Vivid = 2,
         Tbd = 3
     }
+
+    /// <summary>Recovered MapEditorType values from Free Fire 1.62.2 TypeDef metadata.</summary>
+    public enum MapEditorType
+    {
+        None = 0,
+        Draw = 1,
+        Arrow = 2,
+        Line = 3,
+        Circle = 4
+    }
 }
 
 namespace COW.GamePlay
