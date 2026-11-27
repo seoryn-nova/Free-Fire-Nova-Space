@@ -199,6 +199,22 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
             },
         )
 
+    def test_object_pool_callback_base_native_state_transitions_are_required(self):
+        expected = EXPECTED_FIELDS[
+            "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs"
+        ]
+        self.assertEqual(expected, {"m_IsInPool": 0x08})
+        patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs"
+        ]
+        required = (
+            r"public\\s+ObjectPoolCallbackBase\\(\\)[\\s\\S]*?m_IsInPool\\s*=\\s*true",
+            r"OnAllocated\\(\\)[\\s\\S]*?m_IsInPool\\s*=\\s*false",
+            r"OnCollected\\(\\)[\\s\\S]*?m_IsInPool\\s*=\\s*true",
+            r"IsInPool\\(\\)[\\s\\S]*?return\\s+m_IsInPool",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_timer_field_layout_and_expiry_contract_is_required(self):
         expected = EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs"]
         self.assertEqual(expected, {"m_ExpiredTime": 0x08})
