@@ -113,11 +113,11 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         self.assertEqual(len(expected), 7)
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs"]
         required = (
-            r"m_TickCount\\s*=\\s*m_TickCount\\s*==\\s*uint\\.MaxValue",
-            r"m_DeltaTime\\s*\\+=\\s*m_FixedDeltaTime",
-            r"m_DeltaTime\\s*=\\s*Time\\.deltaTime",
-            r"m_LastGameTime\\s*=\\s*m_GameTime",
-            r"m_GameTime\\s*\\+=\\s*Time\\.deltaTime",
+            r"m_TickCount\s*=\s*m_TickCount\s*==\s*uint\.MaxValue",
+            r"m_DeltaTime\s*\+=\s*m_FixedDeltaTime",
+            r"m_DeltaTime\s*=\s*Time\.deltaTime",
+            r"m_LastGameTime\s*=\s*m_GameTime",
+            r"m_GameTime\s*\+=\s*Time\.deltaTime",
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
