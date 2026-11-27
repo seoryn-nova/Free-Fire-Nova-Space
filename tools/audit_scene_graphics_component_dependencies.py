@@ -126,6 +126,7 @@ SOURCE_CONTRACTS = {
         r"match\.JQ_007Dcw_005DN",
     ),
     "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs": (
+        r"ShouldClearPreloadAssets\(Type\s+nextGameType\)\s*\{\s*return\s+true;\s*\}",
         r"NeedPreloadBeforeLoadScene\(\)\s*\{\s*return\s+true;\s*\}",
         r"SkipFixedUpdate\(\)\s*\{\s*return\s+true;\s*\}",
         r"GetGameType\(\)\s*\{\s*return\s+-1;\s*\}",
@@ -144,6 +145,8 @@ SOURCE_CONTRACTS = {
         r"protected\s+override\s+void\s+OnAwake\(\)",
     ),
     "Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs": (
+        r"if\s*\(nextGameType\s*==\s*null\)\s*return\s+true",
+        r"return\s+!nextGameType\.IsAssignableFrom\(GameFacade\.CurrentGame\.GetType\(\)\)",
         r"public\\s+virtual\\s+bool\\s+IsOnlineGame\\(\\)\\s*\\{\\s*return\\s+false;\\s*\\}",
         r"public\\s+override\\s+bool\\s+NotUsingAB\\(\\)\\s*\\{\\s*return\\s+!mUseAB;\\s*\\}",
         r"mUseAB\\s*=\\s*useAB",
