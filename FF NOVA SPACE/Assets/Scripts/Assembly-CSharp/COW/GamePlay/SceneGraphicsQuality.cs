@@ -4,6 +4,8 @@ namespace COW.GamePlay
 {
 	public class SceneGraphicsQuality : MonoBehaviour
 	{
+		// Native static field offset +0x2C.
+		public static BNSo_007CW_007E shadowType;
 		/*
 		Dummy class. This could have happened for several reasons:
 

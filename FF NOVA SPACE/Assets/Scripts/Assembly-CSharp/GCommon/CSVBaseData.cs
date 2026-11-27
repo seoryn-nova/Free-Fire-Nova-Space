@@ -1,66 +1,131 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace GCommon
 {
-	public class CSVBaseData : MonoBehaviour
-	{
-		/*
-		Dummy class. This could have happened for several reasons:
+    /// <summary>
+    /// Native CSVBaseData is an abstract non-MonoBehaviour data base.
+    /// This is a source-compatible partial recovery; common-string compression
+    /// and indexed IIndexString parsing remain unimplemented.
+    /// </summary>
+    public abstract class CSVBaseData
+    {
+        private static readonly Dictionary<string, string> s_CommonStrings =
+            new Dictionary<string, string>(StringComparer.Ordinal);
 
-		1. No dll files were provided to AssetRipper.
+        protected CSVBaseData() { }
+        public virtual bool UsingIndexedParseData { get { return false; } }
+        public virtual string[] GetHeadColNames() { return new string[0]; }
+        public virtual void ParseData(long index, int fieldCount, string[] headers, string[] values) { }
+        public virtual string GetPrimaryKey() { return string.Empty; }
+        public T As<T>() where T : class { return this as T; }
 
-			Unity asset bundles and serialized files do not contain script information to decompile.
-				* For Mono games, that information is contained in .NET dll files.
-				* For Il2Cpp games, that information is contained in compiled C++ assemblies and the global metadata.
-				
-			AssetRipper usually expects games to conform to a normal file structure for Unity games of that platform.
-			A unexpected file structure could cause AssetRipper to not find the required files.
+        protected static string GetFieldValueWithFieldName(string fieldName, string[] headers, string[] values, string defaultValue)
+        {
+            if (string.IsNullOrEmpty(fieldName) || headers == null || values == null) return defaultValue;
+            int count = Math.Min(headers.Length, values.Length);
+            for (int i = 0; i < count; i++)
+                if (string.Equals(headers[i], fieldName, StringComparison.Ordinal)) return values[i] ?? defaultValue;
+            for (int i = 0; i < count; i++)
+                if (string.Equals(headers[i], fieldName, StringComparison.OrdinalIgnoreCase)) return values[i] ?? defaultValue;
+            return defaultValue;
+        }
 
-		2. Incorrect dll files were provided to AssetRipper.
+        protected static float ReadFloat(string fieldName, string[] headers, string[] values, float defaultValue = 0.0f)
+        {
+            float n; string raw = GetFieldValueWithFieldName(fieldName, headers, values, null);
+            return float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out n) ? n : defaultValue;
+        }
 
-			Any of the following could cause this:
-				* Il2CppInterop assemblies
-				* Deobfuscated assemblies
-				* Older assemblies (compared to when the bundle was built)
-				* Newer assemblies (compared to when the bundle was built)
+        protected static int ReadInt(string value, int defaultValue = 0)
+        {
+            int n; return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) ? n : defaultValue;
+        }
 
-			Note: Although assembly publicizing is bad, it alone cannot cause empty scripts. See: https://github.com/AssetRipper/AssetRipper/issues/653
+        protected static int ReadInt(string fieldName, string[] headers, string[] values, int defaultValue = 0)
+        {
+            return ReadInt(GetFieldValueWithFieldName(fieldName, headers, values, null), defaultValue);
+        }
 
-		3. Assembly Reconstruction has not been implemented.
+        protected static uint ReadUInt(string value, uint defaultValue)
+        {
+            uint n; return uint.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) ? n : defaultValue;
+        }
+        protected static uint ReadUInt(string value) { return ReadUInt(value, 0u); }
+        protected static uint ReadUInt(string fieldName, string[] headers, string[] values, uint defaultValue = 0u)
+        {
+            return ReadUInt(GetFieldValueWithFieldName(fieldName, headers, values, null), defaultValue);
+        }
 
-			Asset bundles contain a small amount of information about the script content.
-			This information can be used to recover the serializable fields of a script.
+        protected static byte ReadByte(string value)
+        {
+            byte n; return byte.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out n) ? n : (byte)0;
+        }
 
-			See: https://github.com/AssetRipper/AssetRipper/issues/655
-	
-		4. This script is unnecessary.
+        public static void ClearCommonStrings() { s_CommonStrings.Clear(); }
+        protected static string ReadCommonString(string value)
+        {
+            string result;
+            return !string.IsNullOrEmpty(value) && s_CommonStrings.TryGetValue(value, out result) ? result : value;
+        }
+        protected static string ReadCommonString(string fieldName, string[] headers, string[] values, string defaultValue)
+        {
+            return ReadCommonString(GetFieldValueWithFieldName(fieldName, headers, values, defaultValue));
+        }
+        protected static string ReadString(string fieldName, string[] headers, string[] values, string defaultValue)
+        {
+            return GetFieldValueWithFieldName(fieldName, headers, values, defaultValue);
+        }
 
-			If this script has no asset or script references, it can be deleted.
-			Be sure to resolve any compile errors before deleting because they can hide references.
+        protected static bool ReadBoolean(string value)
+        {
+            if (value == "1") return true;
+            if (value == "0") return false;
+            bool n; return bool.TryParse(value, out n) && n;
+        }
+        protected static bool ReadBoolean(string fieldName, string[] headers, string[] values, bool defaultValue = false)
+        {
+            string raw = GetFieldValueWithFieldName(fieldName, headers, values, null);
+            return string.IsNullOrEmpty(raw) ? defaultValue : ReadBoolean(raw);
+        }
 
-		5. Script Content Level 0
+        protected static GCommon.ResourceID ReadResourceID(string raw, Type resourceVariableType)
+        {
+            uint n;
+            return uint.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)
+                ? (GCommon.ResourceID)n : GCommon.ResourceID.INVALID;
+        }
+        protected static GCommon.ResourceID ReadResourceID(string fieldName, string[] headers, string[] values, Type resourceVariableType)
+        {
+            return ReadResourceID(GetFieldValueWithFieldName(fieldName, headers, values, null), resourceVariableType);
+        }
 
-			AssetRipper was set to not load any script information.
+        protected static Color ReadColor(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return Color.clear;
+            Color color;
+            if (ColorUtility.TryParseHtmlString(value, out color)) return color;
+            string[] p = value.Split(',');
+            if (p.Length >= 3)
+            {
+                float r, g, b, a = 1.0f;
+                if (float.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out r)
+                    && float.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out g)
+                    && float.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out b))
+                {
+                    if (p.Length > 3) float.TryParse(p[3], NumberStyles.Float, CultureInfo.InvariantCulture, out a);
+                    return new Color(r, g, b, a);
+                }
+            }
+            return Color.clear;
+        }
+        protected static Color ReadColor(string fieldName, string[] headers, string[] values)
+        {
+            return ReadColor(GetFieldValueWithFieldName(fieldName, headers, values, null));
+        }
 
-		6. Cpp2IL failed to decompile Il2Cpp data
-
-			If this happened, there will be errors in the AssetRipper.log indicating that it happened.
-			This is an upstream problem, and the AssetRipper developer has very little control over it.
-			Please post a GitHub issue at: https://github.com/SamboyCoding/Cpp2IL/issues
-
-		7. An incorrect path was provided to AssetRipper.
-
-			This is characterized by "Mixed game structure has been found at" in the AssetRipper.log file.
-			AssetRipper expects games to conform to a normal file structure for Unity games of that platform.
-			An unexpected file structure could cause AssetRipper to not find the required files for script decompilation.
-			Generally, AssetRipper expects users to provide the root folder of the game. For example:
-				* Windows: the folder containing the game's .exe file
-				* Mac: the .app file/folder
-				* Linux: the folder containing the game's executable file
-				* Android: the apk file
-				* iOS: the ipa file
-				* Switch: the folder containing exefs and romfs
-
-		*/
-	}
+        public static implicit operator bool(CSVBaseData value) { return !ReferenceEquals(value, null); }
+    }
 }

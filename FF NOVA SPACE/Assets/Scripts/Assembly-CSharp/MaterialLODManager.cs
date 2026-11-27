@@ -1,63 +1,66 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-public class MaterialLODManager : MonoBehaviour
+/// <summary>
+/// Free Fire 1.62.2 MaterialLODManager declaration recovery.
+/// Field layouts and API signatures are restored from the matching IL2CPP
+/// declaration artifact. Original resource-loading and reference-counting
+/// method bodies remain unresolved and are intentionally not fabricated.
+/// </summary>
+public class MaterialLODManager : MonoSingleton<MaterialLODManager>
 {
-	/*
-	Dummy class. This could have happened for several reasons:
+    [Serializable]
+    public class TextureLODInfoManager
+    {
+        public string m_matName;           // +0x08
+        public List<string> m_texNameList; // +0x0C
+        public List<string> m_texPathList; // +0x10
+    }
 
-	1. No dll files were provided to AssetRipper.
+    public class MaterialLODInfoManager
+    {
+        public Material m_material; // +0x08
+        public int m_refCount;      // +0x0C
+    }
 
-		Unity asset bundles and serialized files do not contain script information to decompile.
-			* For Mono games, that information is contained in .NET dll files.
-			* For Il2Cpp games, that information is contained in compiled C++ assemblies and the global metadata.
-			
-		AssetRipper usually expects games to conform to a normal file structure for Unity games of that platform.
-		A unexpected file structure could cause AssetRipper to not find the required files.
+    public List<TextureLODInfoManager> m_TextureLODList; // +0x0C
+    private Dictionary<string, TextureLODInfoManager> m_textureLODDict; // +0x10
+    private Dictionary<string, int> m_loadedMatDict; // +0x14
+    private Dictionary<string, MaterialLODInfoManager> m_materialLOD; // +0x18
+    private string m_materialLODResPath; // +0x1C
 
-	2. Incorrect dll files were provided to AssetRipper.
+    public MaterialLODManager()
+    {
+    }
 
-		Any of the following could cause this:
-			* Il2CppInterop assemblies
-			* Deobfuscated assemblies
-			* Older assemblies (compared to when the bundle was built)
-			* Newer assemblies (compared to when the bundle was built)
+    private void Start()
+    {
+    }
 
-		Note: Although assembly publicizing is bad, it alone cannot cause empty scripts. See: https://github.com/AssetRipper/AssetRipper/issues/653
+    public void ApplyMaterial(Renderer render, List<int> matIDList, List<string> matNameList)
+    {
+        // TODO: recover native material-ID selection and reference-count behavior.
+    }
 
-	3. Assembly Reconstruction has not been implemented.
+    private Material CreateMaterial(string matName)
+    {
+        // The original resource path and instantiation behavior are unresolved.
+        return null;
+    }
 
-		Asset bundles contain a small amount of information about the script content.
-		This information can be used to recover the serializable fields of a script.
+    public void ApplyTexture(List<Material> matList)
+    {
+        // TODO: recover original texture LOD binding and caching behavior.
+    }
 
-		See: https://github.com/AssetRipper/AssetRipper/issues/655
+    public void UnloadMaterial(string matName)
+    {
+        // TODO: recover native reference-count and destruction behavior.
+    }
 
-	4. This script is unnecessary.
-
-		If this script has no asset or script references, it can be deleted.
-		Be sure to resolve any compile errors before deleting because they can hide references.
-
-	5. Script Content Level 0
-
-		AssetRipper was set to not load any script information.
-
-	6. Cpp2IL failed to decompile Il2Cpp data
-
-		If this happened, there will be errors in the AssetRipper.log indicating that it happened.
-		This is an upstream problem, and the AssetRipper developer has very little control over it.
-		Please post a GitHub issue at: https://github.com/SamboyCoding/Cpp2IL/issues
-
-	7. An incorrect path was provided to AssetRipper.
-
-		This is characterized by "Mixed game structure has been found at" in the AssetRipper.log file.
-		AssetRipper expects games to conform to a normal file structure for Unity games of that platform.
-		An unexpected file structure could cause AssetRipper to not find the required files for script decompilation.
-		Generally, AssetRipper expects users to provide the root folder of the game. For example:
-			* Windows: the folder containing the game's .exe file
-			* Mac: the .app file/folder
-			* Linux: the folder containing the game's executable file
-			* Android: the apk file
-			* iOS: the ipa file
-			* Switch: the folder containing exefs and romfs
-
-	*/
+    public void UnloadTexture(List<Material> matList)
+    {
+        // TODO: recover original texture unload and cache behavior.
+    }
 }

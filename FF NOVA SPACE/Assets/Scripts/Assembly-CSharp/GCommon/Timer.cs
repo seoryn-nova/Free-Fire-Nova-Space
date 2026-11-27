@@ -1,66 +1,41 @@
-using UnityEngine;
-
 namespace GCommon
 {
-	public class Timer : MonoBehaviour
-	{
-		/*
-		Dummy class. This could have happened for several reasons:
+    /// <summary>
+    /// Free Fire 1.62.2 timer value object. Native ARMv7 methods use the
+    /// single expiry field at instance offset +0x08.
+    /// </summary>
+    public class Timer
+    {
+        protected float m_ExpiredTime; // +0x08
 
-		1. No dll files were provided to AssetRipper.
+        public Timer()
+        {
+            // Native RVA 0x1E6FE18 branches to an immediate return.
+        }
 
-			Unity asset bundles and serialized files do not contain script information to decompile.
-				* For Mono games, that information is contained in .NET dll files.
-				* For Il2Cpp games, that information is contained in compiled C++ assemblies and the global metadata.
-				
-			AssetRipper usually expects games to conform to a normal file structure for Unity games of that platform.
-			A unexpected file structure could cause AssetRipper to not find the required files.
+        public void Reset()
+        {
+            // Native RVA 0x1E6FE20 stores the -1.0f sentinel at +0x08.
+            m_ExpiredTime = -1.0f;
+        }
 
-		2. Incorrect dll files were provided to AssetRipper.
+        public void SetExpiredTime(float expiredTime)
+        {
+            // Native RVA 0x1E6FE30: STR r1, [r0, #0x08].
+            m_ExpiredTime = expiredTime;
+        }
 
-			Any of the following could cause this:
-				* Il2CppInterop assemblies
-				* Deobfuscated assemblies
-				* Older assemblies (compared to when the bundle was built)
-				* Newer assemblies (compared to when the bundle was built)
+        public bool IsExpired(float gameTime)
+        {
+            // Native RVA 0x1E6FE38:
+            // expiry <= current game time AND expiry >= 0.
+            return m_ExpiredTime <= gameTime && m_ExpiredTime >= 0.0f;
+        }
 
-			Note: Although assembly publicizing is bad, it alone cannot cause empty scripts. See: https://github.com/AssetRipper/AssetRipper/issues/653
-
-		3. Assembly Reconstruction has not been implemented.
-
-			Asset bundles contain a small amount of information about the script content.
-			This information can be used to recover the serializable fields of a script.
-
-			See: https://github.com/AssetRipper/AssetRipper/issues/655
-	
-		4. This script is unnecessary.
-
-			If this script has no asset or script references, it can be deleted.
-			Be sure to resolve any compile errors before deleting because they can hide references.
-
-		5. Script Content Level 0
-
-			AssetRipper was set to not load any script information.
-
-		6. Cpp2IL failed to decompile Il2Cpp data
-
-			If this happened, there will be errors in the AssetRipper.log indicating that it happened.
-			This is an upstream problem, and the AssetRipper developer has very little control over it.
-			Please post a GitHub issue at: https://github.com/SamboyCoding/Cpp2IL/issues
-
-		7. An incorrect path was provided to AssetRipper.
-
-			This is characterized by "Mixed game structure has been found at" in the AssetRipper.log file.
-			AssetRipper expects games to conform to a normal file structure for Unity games of that platform.
-			An unexpected file structure could cause AssetRipper to not find the required files for script decompilation.
-			Generally, AssetRipper expects users to provide the root folder of the game. For example:
-				* Windows: the folder containing the game's .exe file
-				* Mac: the .app file/folder
-				* Linux: the folder containing the game's executable file
-				* Android: the apk file
-				* iOS: the ipa file
-				* Switch: the folder containing exefs and romfs
-
-		*/
-	}
+        public void Copy(Timer timer)
+        {
+            // Native RVA 0x1E6FE68 copies only the inherited expiry field.
+            m_ExpiredTime = timer.m_ExpiredTime;
+        }
+    }
 }

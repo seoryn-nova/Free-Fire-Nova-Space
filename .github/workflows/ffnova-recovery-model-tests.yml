@@ -1,0 +1,166 @@
+name: FFNOVA Recovery Model Tests
+
+on:
+  push:
+    branches:
+      - integration/spine-runtime-3.7-20261127
+    paths:
+      - "tools/test_tss_sdt_storage_model.py"
+      - "tools/test_validate_player_movement_metadata.py"
+      - "tools/audit_spine_runtime_source.py"
+      - "tools/test_audit_spine_runtime_source.py"
+      - "tools/audit_recovered_click_effect_types.py"
+      - "tools/test_audit_recovered_click_effect_types.py"
+      - "tools/audit_scene_graphics_field_layout.py"
+      - "tools/test_audit_scene_graphics_field_layout.py"
+      - "tools/audit_singleton_derived_types.py"
+      - "tools/test_audit_singleton_derived_types.py"
+      - "tools/audit_scene_graphics_component_dependencies.py"
+      - "tools/test_audit_scene_graphics_component_dependencies.py"
+      - "tools/audit_vegetation_system_field_layout.py"
+      - "tools/test_audit_vegetation_system_field_layout.py"
+      - "tools/validate_player_movement_metadata.py"
+      - "tools/TssSdtSmokeTests/**"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtLongSlot.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/MaterialLODManager.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/DrawLineManager.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/DrawLineManager.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/CameraReflection.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGenerator.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGeneratorGroup.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicMeshVisibleHelper.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/TreeSystem.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/GrassSystem.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/GrassInstListObject.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/GrassCellObject.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/VegColorComponent.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/VegColorComponent.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/GrassCellObject.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/GrassInstListObject.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/GrassSystem.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/TreeSystem.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/FFNOVA_VegetationDataTypes.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/FFNOVA_VegetationDataTypes.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/TimerAction.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/TimerAction.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/IObjectPoolCallback.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/COWGameBase.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/COWGameBase.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/MonoSingleton.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/FrontEndClickEffect.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/InGameClickEffect.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/CameraReflection.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGenerator.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGeneratorGroup.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicMeshVisibleHelper.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/UICamera.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/Unity/SpineMesh.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/SkeletonExtensions.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/Unity/SkeletonRenderer.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/Unity/SkeletonDataAsset.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/SpineAttributes.cs"
+      - ".github/workflows/ffnova-recovery-model-tests.yml"
+  pull_request:
+    branches:
+      - integration/spine-runtime-3.7-20261127
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recovery-model-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile recovery utilities
+        run: |
+          python -m py_compile tools/validate_player_movement_metadata.py
+          python -m py_compile tools/test_validate_player_movement_metadata.py
+          python -m py_compile tools/test_tss_sdt_storage_model.py
+          python -m py_compile tools/audit_spine_runtime_source.py
+          python -m py_compile tools/test_audit_spine_runtime_source.py
+          python -m py_compile tools/audit_recovered_click_effect_types.py
+          python -m py_compile tools/test_audit_recovered_click_effect_types.py
+          python -m py_compile tools/audit_scene_graphics_field_layout.py
+          python -m py_compile tools/test_audit_scene_graphics_field_layout.py
+          python -m py_compile tools/audit_singleton_derived_types.py
+          python -m py_compile tools/test_audit_singleton_derived_types.py
+          python -m py_compile tools/audit_scene_graphics_component_dependencies.py
+          python -m py_compile tools/test_audit_scene_graphics_component_dependencies.py
+          python -m py_compile tools/audit_vegetation_system_field_layout.py
+          python -m py_compile tools/test_audit_vegetation_system_field_layout.py
+
+      - name: Test TssSdt storage reference model
+        run: python -m unittest discover -s tools -p "test_tss_sdt_storage_model.py" -v
+
+      - name: Test IL2CPP movement metadata validator
+        run: python -m unittest discover -s tools -p "test_validate_player_movement_metadata.py" -v
+
+      - name: Audit restored Spine 3.7 source contracts
+        run: |
+          python -m unittest discover -s tools -p "test_audit_spine_runtime_source.py" -v
+          python tools/audit_spine_runtime_source.py
+
+      - name: Audit recovered singleton and click-effect source contracts
+        run: |
+          python -m unittest discover -s tools -p "test_audit_recovered_click_effect_types.py" -v
+          python tools/audit_recovered_click_effect_types.py
+
+      - name: Audit SceneGraphics serialized field layout
+        run: |
+          python -m unittest discover -s tools -p "test_audit_scene_graphics_field_layout.py" -v
+          python tools/audit_scene_graphics_field_layout.py
+
+      - name: Audit generic singleton and derived type layouts
+        run: |
+          python -m unittest discover -s tools -p "test_audit_singleton_derived_types.py" -v
+          python tools/audit_singleton_derived_types.py
+
+      - name: Audit SceneGraphics helper component declarations
+        run: |
+          python -m unittest discover -s tools -p "test_audit_scene_graphics_component_dependencies.py" -v
+          python tools/audit_scene_graphics_component_dependencies.py
+
+      - name: Audit TreeSystem and GrassSystem vegetation field manifests
+        run: |
+          python -m unittest discover -s tools -p "test_audit_vegetation_system_field_layout.py" -v
+          python tools/audit_vegetation_system_field_layout.py
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build and execute the production TssSdt C# sources
+        run: dotnet run --project tools/TssSdtSmokeTests/TssSdtSmokeTests.csproj --configuration Release

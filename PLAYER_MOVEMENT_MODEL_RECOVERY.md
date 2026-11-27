@@ -81,7 +81,7 @@ Selected native method RVAs:
 | `TssSdtLongSlot.SetValue(long)` | `0x1BF06E0` |
 | `TssSdtLongSlot.CollectSlot(TssSdtLongSlot)` | `0x1BF0DD0` |
 
-**Important limit:** the field layout and method addresses are verified, but the complete allocation, XOR encoding, indexing, collection/reuse and null-handling behavior of `TssSdtLongSlot` has not yet been reconstructed from native instructions. Do not replace it with a plain `float` field or invent an XOR algorithm. The C# types remain absent from the Unity source tree pending behavior recovery.
+**Recovery update (27 November):** the three-slot allocation, XOR read/write, cursor rotation, and initial cursor selection have now been reconstructed from native ARMv7. `GetRandomValueIndex` returns the factory's current int XOR-key field; the constructor normalizes it by the array length using the ARM EABI divide/modulo helper. The exact float-to-Int64 edge-case behavior remains open. Source implementations are present on the active integration branch.
 
 ## Movement selector boundary
 
@@ -121,4 +121,23 @@ The validator checks the six TypeDef identities, protected field-offset decoding
 
 ## Next recovery step
 
-Recover and test the native behavior of `TssSdtLongSlot.NewSlot`, `GetValue`, `SetValue` and `CollectSlot`, then reconstruct `TssSdtSmallFloat` around that verified storage contract. Only after that should the `SkyboardData`/`eoFJwfC` source declarations be wired into the Unity project. The larger `Player` class and the rest of the movement shared tail remain separate recovery tasks.
+Next: obtain a successful production-source C# smoke-test run, then validate the restored source in Unity 2018.4.11f1. After that, complete the `eoFJwfC` CSV column mapping and trace the unresolved shared movement modifier tail. The larger `Player` and `AttackableEntity` APIs remain separate recovery tasks.
+
+## 27 November 2026 update — TssSdt backing storage recovered
+
+The native ARMv7 bodies for the storage wrappers have now been traced further. Source reconstruction files were added on the Spine integration branch:
+
+- `TssSdtDataTypeFactory.cs`: three-slot array constant and lazy long XOR-key generation via a fresh `System.Random` / `Random.Next(0, 65535)`.
+- `TssSdtLongSlot.cs`: XOR read/write and three-element ring-index rotation.
+- `TssSdtSmallFloat.cs`: lazy slot creation, 1000.0f scale, and implicit conversions.
+
+The decoded native bodies establish those contracts, including the no-op `CollectSlot` and allocation-only `NewSlot`. The initial cursor contract is resolved: `GetRandomValueIndex` reads the factory's current int XOR-key field, and the constructor stores that value modulo the three-element array length. The field is zero until the int-key generator has been used, so first-call ordering in the full application still matters. The exact edge-case conversion behavior of the native float-to-Int64 helper is not yet proven. See [TSS_SDT_STORAGE_RECOVERY_20261127.md](TSS_SDT_STORAGE_RECOVERY_20261127.md).
+
+A five-test Python reference-model suite was added for initial zero reads, initial cursor modulo behavior, XOR reversibility, three-slot rotation/wraparound, and thousand-scale float conversion. This is a reference-model test only; it is not a C# compile or Unity runtime test. A separate .NET 8 harness now compiles and executes the production C# source files, but its GitHub Actions job has not yet completed any steps. The `Player.cs` class remains a separate AssetRipper shell, so these types alone do not complete Player movement or make gameplay playable.
+## 27 November 2026 update — primary movement source chain
+
+The integration branch now contains partial source models for `GCommon.ResourceID`, `GCommon.IGetId`, `COW.ESourceType`, `SkyboardData`, and `eoFJwfC`. The Unity `Player` shell now derives from `AttackableEntity` and exposes the recovered skyboard/jet-data owner links.
+
+`PlayerAttributes.GetPrimarySpeedByType` implements only the verified primary switch branches 0–11 from native RVA `0xC2E350`: Run, Crouch, Creep, Dying, Dash, Swimming, SwimmingSurf, SwimmingDash and four JetFly variants. The shared held-item/mode modifier tail remains excluded.
+
+The `SkyboardData` data layout is metadata-backed and its initial parser uses recovered public field labels. The obfuscated `eoFJwfC` field-to-column mapping is unresolved, so its parser intentionally does not guess. The `CSVBaseData` common-string encoding and indexed parse path are also incomplete. No Unity Editor compile has been run.
