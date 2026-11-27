@@ -551,10 +551,10 @@ namespace COW.GamePlay
             return new EffectOwnerData(value);
         }
 
-        /// <summary>The native value-to-uint conversion at RVA 0x895CE4 returns the first word.</summary>
-        public uint ToUInt()
+        /// <summary>The native static value-to-uint conversion at RVA 0x895CE4 returns the first word.</summary>
+        public static uint ToUInt(EffectOwnerData value)
         {
-            return _rawValue;
+            return value._rawValue;
         }
 
         /// <summary>Native equality helper at RVA 0x895D40 compares the first 32-bit word.</summary>
