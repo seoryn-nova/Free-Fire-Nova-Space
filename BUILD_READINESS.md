@@ -597,3 +597,11 @@ The array and individual entries are accessed directly. Null `ShowWithType` or n
 ### Validation boundary
 
 The SceneGraphics component audit now checks the current-match bridge, null/empty current-match guard, lowercasing, array iteration, and equality predicate. This is source-level evidence only; the full match class and a running in-game current-match object have not yet been reconstructed or exercised in Unity.
+
+## 27. GameFacade current-game assignment restored — 27 November 2026
+
+The native `GameFacade.SetCurrentGame(BaseGame)` method at RVA `0x11CC1E8` was disassembled. After the normal IL2CPP class-initialization guard, its only application operation is a direct write of the argument to the `CurrentGame` static field at offset `+0x00`.
+
+The Unity source now exposes the recovered static field and implements the same direct assignment. The current-match type accessor reads this field and applies the recovered match-type identity gate before reading `JQ_007Dcw_005DN`.
+
+The SceneGraphics source audit and unit tests now guard the setter signature and direct field assignment. This does not restore the rest of GameFacade's many networking, UI, or game-state methods.
