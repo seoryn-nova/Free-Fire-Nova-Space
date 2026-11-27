@@ -166,7 +166,7 @@ def main():
         "[FieldOffset(0x09)] private byte _lowByte",
         "[FieldOffset(0x10)] private ulong _singleBitMask",
         "public static EffectOwnerData FromUInt(uint value)",
-        "public uint ToUInt()",
+        "public static uint ToUInt(EffectOwnerData value)",
     ):
         need(marker in attr, "EffectOwner layout/conversion missing: " + marker)
 
