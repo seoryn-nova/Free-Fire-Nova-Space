@@ -89,7 +89,7 @@ namespace GCommon
         public virtual byte[] GetStreamSceneABTexRefInfo() { return null; }
         public virtual string GetSceneStreamABPath() { return null; }
         public virtual string GetSceneName() { return null; }
-        public virtual bool ShouldClearPreloadAssets(Type nextGameType) { return false; }
+        public virtual bool ShouldClearPreloadAssets(Type nextGameType) { return true; }
         public virtual void PauseGame(bool value) { }
         public virtual bool IsGamePaused() { return false; }
         public virtual bool NeedAimAssist() { return true; }
