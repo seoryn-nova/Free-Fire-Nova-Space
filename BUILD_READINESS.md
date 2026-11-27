@@ -668,3 +668,14 @@ Six TimeService getters now match their ARMv7 bodies exactly: direct loads from 
 Several BaseGame methods were also corrected to native constant/accessor behavior: `NeedPreloadBeforeLoadScene()` and `SkipFixedUpdate()` return true; `GetGameType()` and `GetSubGameType()` return -1; `IsGamePaused()` returns false; and `NeedAimAssist()` returns true. `HasInited` and `HasLoadingFailed` were already implemented as direct reads of bytes at `+0x30` and `+0x31`.
 
 The TimeService constructor and mutating time-update methods remain incomplete because the constructor delegates to a shared initializer and `UpdateTime()` contains additional timing logic. Field/getter audits do not claim a running time service or working match loop.
+
+## 31. TimeService reset, fixed-step and frame-time update recovered — 27 November 2026
+
+Focused ARMv7 disassembly of `TimeService` native RVAs `0x1E6FD54`–`0x1E6FE08` resolved all four mutating methods.
+
+- `Reset()` clears `GameTime`, `LastGameTime`, `DeltaTime`, `DeltaTickCount`, and `TickCount`. It deliberately leaves the fixed-delta flag and configured fixed delta intact.
+- `UseFixedDeltaTime(float)` stores the supplied value at `+0x20` and sets the mode flag at `+0x1C`.
+- `UpdateTime()` increments `TickCount`, wrapping `uint.MaxValue` to `1`. In fixed mode it accumulates `FixedDeltaTime` into `DeltaTime` and increments `DeltaTickCount`; otherwise it assigns Unity's `Time.deltaTime` and sets `DeltaTickCount` to `1`. It then copies the previous `GameTime` into `LastGameTime` and advances `GameTime` by Unity's current `Time.deltaTime`.
+- `ClearDeltaTime()` clears only `DeltaTime` and `DeltaTickCount`.
+
+The constructor (`0x1E6FD1C`) branches to a helper whose body is a direct return, so no initialization code is required. The new source implements the update methods rather than leaving them as stubs. These semantics are now guarded by source-contract tests; an in-Unity timing test is still required to verify behaviour under Unity's player loop.
