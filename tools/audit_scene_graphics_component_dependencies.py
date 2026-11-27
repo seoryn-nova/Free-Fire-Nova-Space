@@ -19,6 +19,21 @@ FIELD_RE = re.compile(
 )
 
 EXPECTED_FIELDS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs": {
+        "m_ExpiredTime": 0x08,
+    },
+    "Assets/Scripts/Assembly-CSharp/GCommon/TimerAction.cs": {
+        "m_Action": 0x0C,
+        "m_IsRepeated": 0x10,
+        "m_Duration": 0x14,
+        "m_IsInPool": 0x18,
+    },
+    "Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs": {
+        "m_NextID": 0x08,
+    },
+    "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs": {
+        "m_FreeObjects": 0x08,
+    },
     "Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs": {
         "m_GameTime": 0x08,
         "m_LastGameTime": 0x0C,
@@ -78,6 +93,41 @@ EXPECTED_FIELDS = {
 }
 
 SOURCE_CONTRACTS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs": (
+        r"class\s+Timer\s*\n\s*\{",
+        r"protected\s+float\s+m_ExpiredTime\s*;\s*//\s*\+0x08",
+        r"m_ExpiredTime\s*=\s*-1\.0f",
+        r"return\s+m_ExpiredTime\s*<=\s*gameTime\s*&&\s*m_ExpiredTime\s*>=\s*0\.0f",
+        r"m_ExpiredTime\s*=\s*timer\.m_ExpiredTime",
+    ),
+    "Assets/Scripts/Assembly-CSharp/GCommon/TimerAction.cs": (
+        r"class\s+TimerAction\s*:\s*Timer,\s*IObjectPoolCallback",
+        r"m_ExpiredTime\s*=\s*expiredTime",
+        r"m_Duration\s*=\s*expiredTime\s*-\s*gameTime",
+        r"timerActionsToBeCalled\.Add\(actionId,\s*m_Action\)",
+        r"m_ExpiredTime\s*\+=\s*m_Duration",
+        r"m_Action\s*=\s*null",
+        r"m_IsInPool\s*=\s*true",
+        r"m_IsInPool\s*=\s*false",
+    ),
+    "Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs": (
+        r"class\s+UniqueIDGenerator",
+        r"private\s+uint\s+m_NextID\s*;\s*//\s*\+0x08",
+        r"if\s*\(m_NextID\s*==\s*uint\.MaxValue\)",
+        r"m_NextID\s*\+=\s*1",
+        r"return\s+m_NextID",
+    ),
+    "Assets/Scripts/Assembly-CSharp/GCommon/IObjectPoolCallback.cs": (
+        r"public\s+interface\s+IObjectPoolCallback",
+        r"void\s+OnAllocated\(\)",
+        r"void\s+OnCollected\(\)",
+        r"bool\s+IsInPool\(\)",
+    ),
+    "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs": (
+        r"class\s+ObjectPool<T>\s+where\s+T\s*:\s*IObjectPoolCallback,\s*new\(\)",
+        r"protected\s+Queue<T>\s+m_FreeObjects\s*;\s*//\s*\+0x08",
+        r"m_FreeObjects\s*=\s*new\s+Queue<T>\(\)",
+    ),
     "Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs": (
         r"m_TickCount\s*=\s*m_TickCount\s*==\s*uint\.MaxValue\s*\?\s*1u\s*:\s*m_TickCount\s*\+\s*1u",
         r"if\s*\(m_UsingFixedDeltaTime\)",
@@ -244,6 +294,11 @@ SOURCE_CONTRACTS = {
 }
 
 EXPECTED_GUIDS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs.meta": "5eb6f1936882696fe8229442abdc6ddc",
+    "Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs.meta": "98f6e9b87cf433d3ac7cbddade0c3143",
+    "Assets/Scripts/Assembly-CSharp/GCommon/IObjectPoolCallback.cs.meta": "ec5b912baaa8ec7fc19a7981172fdc7a",
+    "Assets/Scripts/Assembly-CSharp/GCommon/TimerAction.cs.meta": "d5df06e443985d85b5fb7174650a878f",
+    "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs.meta": "8e128b8265965e5183bc20b1f8392ed8",
     "Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs.meta": "853aef425bb84226f5348d9e7c98b5a5",
     "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs.meta": "04cf974047d2ffa0201ea851bbc84a43",
     "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs.meta": "c6e2ea577932105193040081d825fa69",
