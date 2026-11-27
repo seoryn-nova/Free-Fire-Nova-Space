@@ -48,7 +48,17 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
     def test_facade_and_shadow_enum_contracts_are_audited(self):
         self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs", SOURCE_CONTRACTS)
         self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GamePlay/SceneGraphicsQuality.cs", SOURCE_CONTRACTS)
-        self.assertIn("Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs", SOURCE_CONTRACTS)
+        support_patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs"
+        ]
+        self.assertTrue(
+            all(pattern in support_patterns for pattern in (
+                r"enum\\s+BNSo_007CW_007E",
+                r"None\\s*=\\s*0",
+                r"DummyShadow\\s*=\\s*1",
+                r"RTShadow\\s*=\\s*2",
+            ))
+        )
 
     def test_expected_helper_field_manifests_are_complete(self):
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]), 7)
