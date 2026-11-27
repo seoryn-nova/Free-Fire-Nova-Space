@@ -253,9 +253,9 @@ namespace COW.GamePlay
         public int DamageDecreaseRateInPreparation;          // +0xE4 (original public field)
         public float FireIntervalScale { get { return _fireIntervalScale; } set { _fireIntervalScale = value; } }
 
-        public void SetOwner(Player owner)
+        public Player Owner
         {
-            _owner = owner;
+            set { _owner = value; }
         }
 
         public float SkillBiteArmorRate
