@@ -206,6 +206,8 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
     def test_unique_id_wrap_contract_is_required(self):
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs"]
         self.assertIn(r"if\s*\(m_NextID\s*==\s*uint\.MaxValue\)", patterns)
+        self.assertIn(r"m_NextID\+\+", patterns)
+        self.assertIn(r"return\s+m_NextID", patterns)
 
     def test_object_pool_callback_is_interface_and_queue_constructor_is_present(self):
         self.assertIn(r"public\s+interface\s+IObjectPoolCallback", SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/IObjectPoolCallback.cs"])
