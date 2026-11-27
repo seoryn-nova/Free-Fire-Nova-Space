@@ -107,6 +107,58 @@ namespace COW.GamePlay
         private float _limbDamageIncreaseScale;            // +0xCC
 
         /// <summary>
+        /// Primary selector branches recovered from native GetSpeedByType RVA 0xC2E350.
+        /// This deliberately excludes the unresolved shared held-item/mode modifier tail.
+        /// </summary>
+        public float GetPrimarySpeedByType(MovementSpeedType speedType)
+        {
+            switch (speedType)
+            {
+                case MovementSpeedType.Run: return GameVarDef.RunSpeed;
+                case MovementSpeedType.Crouch:
+                    return GameVarDef.CrouchSpeed * GetScaleMapByScaleType(4).GetAggregate(false);
+                case MovementSpeedType.Creep: return GameVarDef.CreepSpeed;
+                case MovementSpeedType.Dying: return GameVarDef.DieingSpeed;
+                case MovementSpeedType.Dash:
+                    return GetPrimarySpeedByType(MovementSpeedType.Run)
+                        * GameVarDef.DashSpeedScale * GetSpecialRunSpeedScale(-1);
+                case MovementSpeedType.Swimming: return GameVarDef.SwimSpeed;
+                case MovementSpeedType.SwimmingSurf:
+                    if (_owner != null && _owner.CurSkyboardData != null
+                        && _owner.CurSkyboardData.swimSurfingSpeed > 0.0f)
+                        return _owner.CurSkyboardData.swimSurfingSpeed;
+                    return GameVarDef.SwimSurfSpeed;
+                case MovementSpeedType.SwimmingDash:
+                    return GameVarDef.SwimSpeed * GameVarDef.SwimDashScale
+                        * GetSpecialRunSpeedScale(-1);
+                case MovementSpeedType.JetFly:
+                case MovementSpeedType.JetFlyDash:
+                case MovementSpeedType.JetFlyV:
+                case MovementSpeedType.JetFlyVDash:
+                    return GetPrimaryJetMovementSpeed(speedType);
+                default: return -1.0f;
+            }
+        }
+
+        private float GetPrimaryJetMovementSpeed(MovementSpeedType speedType)
+        {
+            if (_owner == null || _owner.CurrentJetPackData == null) return 0.0f;
+            eoFJwfC data = _owner.CurrentJetPackData;
+            switch (speedType)
+            {
+                case MovementSpeedType.JetFly:
+                    return data.JetFlySpeed == null ? 0.0f : data.JetFlySpeed.GetValue();
+                case MovementSpeedType.JetFlyDash:
+                    return data.JetFlyDashSpeed == null ? 0.0f : data.JetFlyDashSpeed.GetValue();
+                case MovementSpeedType.JetFlyV:
+                    return data.JetFlyVerticalSpeed == null ? 0.0f : data.JetFlyVerticalSpeed.GetValue();
+                case MovementSpeedType.JetFlyVDash:
+                    return data.JetFlyVerticalDashSpeed == null ? 0.0f : data.JetFlyVerticalDashSpeed.GetValue();
+                default: return -1.0f;
+            }
+        }
+
+        /// <summary>
         /// Exact behavior recovered from ARMv7 RVA 0xC2EDFC:
         /// the reserved key -999 returns -1; otherwise a dictionary lookup is made,
         /// with 1.0 as the missing-key default.

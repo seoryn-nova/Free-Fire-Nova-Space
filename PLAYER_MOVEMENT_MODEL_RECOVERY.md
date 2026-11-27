@@ -134,3 +134,10 @@ The native ARMv7 bodies for the storage wrappers have now been traced further. S
 The decoded native bodies establish those contracts, including the no-op `CollectSlot` and allocation-only `NewSlot`. Two points remain deliberately approximate: the initial slot-index source in the native constructor is not fully resolved (the reconstructed constructor starts at zero, which is neutral for an untouched zero-filled slot), and the exact edge-case conversion behavior of the native float-to-Int64 helper is not yet proven. See [TSS_SDT_STORAGE_RECOVERY_20261127.md](TSS_SDT_STORAGE_RECOVERY_20261127.md).
 
 A four-case Python reference-model test was run successfully for initial zero reads, XOR reversibility, three-slot rotation/wraparound, and thousand-scale float conversion. This is a reference-model test only; it is not a C# compile or Unity runtime test. The `Player.cs` class remains a separate AssetRipper shell, so these types alone do not complete Player movement or make gameplay playable.
+## 27 November 2026 update — primary movement source chain
+
+The integration branch now contains partial source models for `GCommon.ResourceID`, `GCommon.IGetId`, `COW.ESourceType`, `SkyboardData`, and `eoFJwfC`. The Unity `Player` shell now derives from `AttackableEntity` and exposes the recovered skyboard/jet-data owner links.
+
+`PlayerAttributes.GetPrimarySpeedByType` implements only the verified primary switch branches 0–11 from native RVA `0xC2E350`: Run, Crouch, Creep, Dying, Dash, Swimming, SwimmingSurf, SwimmingDash and four JetFly variants. The shared held-item/mode modifier tail remains excluded.
+
+The `SkyboardData` data layout is metadata-backed and its initial parser uses recovered public field labels. The obfuscated `eoFJwfC` field-to-column mapping is unresolved, so its parser intentionally does not guess. The `CSVBaseData` common-string encoding and indexed parse path are also incomplete. No Unity Editor compile has been run.
