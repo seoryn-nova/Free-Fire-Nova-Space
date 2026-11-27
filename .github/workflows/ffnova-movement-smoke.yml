@@ -1,0 +1,33 @@
+name: FFNOVA Movement Source Smoke Test
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtLongSlot.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/SkyboardData.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GamePlay/eoFJwfC.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GamePlay/Player.cs"
+      - "tools/ffnova-movement-smoke/**"
+      - ".github/workflows/ffnova-movement-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  movement-source-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Compile and run isolated movement source tests
+        run: dotnet run --project tools/ffnova-movement-smoke/FFNova.MovementSmoke.csproj --configuration Release
