@@ -245,7 +245,24 @@ namespace COW.Graphics
                     textureOverride.ApplyOverrideTextures();
             }
         }
-        public void RefreshDynamicPrefabMeshVisible() { }
+        public void RefreshDynamicPrefabMeshVisible()
+        {
+            // Native RVA 0x17B2CE8 iterates the registered dynamic-prefab HashSet.
+            // For each non-null DynamicMeshVisibleHelper, it evaluates NeedShowWithType
+            // and writes the result into the registration flag at +0x08.
+            foreach (RbVxQ_007CA._0080eVf_007EbK mesh in d_0060eYdd_005B)
+            {
+                // The native routine also has a conditional side effect at RVA 0x775150
+                // when a global state byte (+0xBF, mask 0x02) is set and a pointer (+0x70)
+                // is null. The owning state type and target semantics are not resolved;
+                // that side effect is intentionally not replaced with guessed behavior.
+                DynamicMeshVisibleHelper helper = mesh.AKGXkBM;
+                if (helper == null)
+                    continue;
+
+                mesh.QnXUicc = helper.NeedShowWithType();
+            }
+        }
         public void ApplyTrainingBillBoard() { }
         public void OnTriningBillBoardCDNFinish(Texture2D texture) { }
         public void ApplyBillboardCDNUrl() { }
