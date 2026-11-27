@@ -17,6 +17,7 @@ namespace COW
         public static readonly float DashSpeedScale = 1.4f;            // +0x04
         public static readonly float CrouchSpeed = 1.9f;               // +0x08
         public static readonly float CreepSpeed = 0.8f;                // +0x0C
+        public static readonly float ShoalSpeedScale = 0.7f;           // +0x28
         public static readonly float DieingSpeed = 0.5f;                // +0x10
 
         public static readonly float SkyDivingMaxHSpeed = 5.0f;         // +0x74
