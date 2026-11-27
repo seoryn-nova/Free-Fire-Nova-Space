@@ -19,6 +19,15 @@ FIELD_RE = re.compile(
 )
 
 EXPECTED_FIELDS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs": {
+        "m_GameTime": 0x08,
+        "m_LastGameTime": 0x0C,
+        "m_DeltaTime": 0x10,
+        "m_DeltaTickCount": 0x14,
+        "m_TickCount": 0x18,
+        "m_UsingFixedDeltaTime": 0x1C,
+        "m_FixedDeltaTime": 0x20,
+    },
     "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs": {
         "instance": 0x00,
         "GlobalTimerActionPool": 0x04,
@@ -69,7 +78,17 @@ EXPECTED_FIELDS = {
 }
 
 SOURCE_CONTRACTS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs": (
+        r"class\s+TimeService\s*\n\s*\{",
+        r"return\s+m_GameTime",
+        r"return\s+m_LastGameTime",
+        r"return\s+m_FixedDeltaTime",
+        r"return\s+m_DeltaTime",
+        r"return\s+m_DeltaTickCount",
+        r"return\s+m_TickCount",
+    ),
     "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs": (
+        r"return\s+m_EngineTimer\.GameTime",
         r"class\s+GameEngine\s*:\s*MonoBehaviour",
         r"public\s+static\s+GameEngine\s+instance",
         r"private\s+BaseGame\s+m_CurrentGame\s*;\s*//\s*\+0x0C",
@@ -95,6 +114,12 @@ SOURCE_CONTRACTS = {
         r"match\.JQ_007Dcw_005DN",
     ),
     "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs": (
+        r"NeedPreloadBeforeLoadScene\(\)\s*\{\s*return\s+true;\s*\}",
+        r"SkipFixedUpdate\(\)\s*\{\s*return\s+true;\s*\}",
+        r"GetGameType\(\)\s*\{\s*return\s+-1;\s*\}",
+        r"GetSubGameType\(\)\s*\{\s*return\s+-1;\s*\}",
+        r"IsGamePaused\(\)\s*\{\s*return\s+false;\s*\}",
+        r"NeedAimAssist\(\)\s*\{\s*return\s+true;\s*\}",
         r"public\s+abstract\s+class\s+BaseGame",
         r"protected\s+UIBaseScene\s+m_UIScene\s*;\s*//\s*\+0x08",
         r"protected\s+bool\s+m_IsPaused\s*;\s*//\s*\+0x34",
@@ -198,6 +223,7 @@ SOURCE_CONTRACTS = {
 }
 
 EXPECTED_GUIDS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs.meta": "853aef425bb84226f5348d9e7c98b5a5",
     "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs.meta": "04cf974047d2ffa0201ea851bbc84a43",
     "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs.meta": "c6e2ea577932105193040081d825fa69",
     "Assets/Scripts/Assembly-CSharp/COW/COWGameBase.cs.meta": "e9977f6b0a2521175136c71ee347285d",
