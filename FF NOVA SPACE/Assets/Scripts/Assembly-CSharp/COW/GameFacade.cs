@@ -1,54 +1,46 @@
-using System;
-using System.Reflection;
+using COW.GamePlay;
 using GCommon;
 
 namespace COW
 {
     /// <summary>
-    /// Focused GameFacade recovery for Free Fire 1.62.2.
-    /// Other facade services remain to be reconstructed separately.
+    /// Focused Free Fire 1.62.2 facade recovery for current game and current match.
+    /// Other facade services are still being reconstructed independently.
     /// </summary>
     internal class GameFacade
     {
-        // IL2CPP static fields: CurrentGame at +0x00; LevelVisualStyle at +0xBC.
-        public static BaseGame CurrentGame;
-        public static uint LevelVisualStyle;
+        public static BaseGame CurrentGame;      // static field +0x00
+        public static uint LevelVisualStyle;     // static field +0xBC
 
-        // Native RVA 0x11CC1E8 is a direct store to GameFacade static field +0x00.
         public static void SetCurrentGame(BaseGame game)
         {
+            // Native RVA 0x11CC1E8 stores the argument in CurrentGame at static offset +0x00.
             CurrentGame = game;
         }
 
-        /// <summary>
-        /// Mirrors the native CurrentMatch type gate and JQ_007Dcw_005DN getter.
-        /// Reflection keeps the still-partial obfuscated match class out of this file.
-        /// </summary>
-        public static string GetCurrentMatchTypeName()
+        public static _0060Z_0082tmgF CurrentMatch()
         {
-            object currentGame = CurrentGame;
+            // Native RVA 0x11CCBB0 performs the COWGameBase and MatchGame type gates,
+            // then tail-calls MatchGame.GetMatch().
+            BaseGame currentGame = CurrentGame;
             if (currentGame == null)
                 return null;
 
-            Type matchType = currentGame.GetType();
-            while (matchType != null &&
-                   matchType.FullName != "COW.GamePlay._0060Z_0082tmgF")
-            {
-                matchType = matchType.BaseType;
-            }
-
-            if (matchType == null)
+            COWGameBase cowGame = currentGame as COWGameBase;
+            if (cowGame == null)
                 return null;
 
-            PropertyInfo matchName = matchType.GetProperty(
-                "JQ_007Dcw_005DN",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
-            );
-
-            if (matchName == null)
+            MatchGame matchGame = cowGame as MatchGame;
+            if (matchGame == null)
                 return null;
 
-            return matchName.GetValue(currentGame, null) as string;
+            return matchGame.GetMatch();
+        }
+
+        public static string GetCurrentMatchTypeName()
+        {
+            _0060Z_0082tmgF match = CurrentMatch();
+            return match == null ? null : match.JQ_007Dcw_005DN;
         }
     }
 }
