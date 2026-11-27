@@ -126,6 +126,23 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_field_parser_includes_static_declarations(self):
+        source = """
+        public static GameEngine instance; // +0x00
+        public static ObjectPool<TimerAction> GlobalTimerActionPool; // +0x04
+        public static Action<string, string> BugReportSetKeyValue; // +0x08
+        private BaseGame m_CurrentGame; // +0x0C
+        """
+        self.assertEqual(
+            parse_fields(source),
+            {
+                "instance": 0x00,
+                "GlobalTimerActionPool": 0x04,
+                "BugReportSetKeyValue": 0x08,
+                "m_CurrentGame": 0x0C,
+            },
+        )
+
     def test_expected_helper_field_manifests_are_complete(self):
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]), 7)
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/CameraReflection.cs"]), 4)
