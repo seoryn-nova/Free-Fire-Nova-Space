@@ -32,6 +32,28 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_texture_override_awake_restores_native_priority_sort(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]
+        required = (
+            r"private\s+sealed\s+class\s+_005DF_0080Aa_0081q",
+            r"first\.type\s*==\s*second\.type",
+            r"first\.sub_type\.CompareTo\(second\.sub_type\)",
+            r"vImSGew\.TryGetValue\(first\.type,\s*out\s+firstPriority\)",
+            r"return\s+firstPriority\.CompareTo\(secondPriority\)",
+            r"overrideModeList\.Sort\(comparer\.ua_0081oetm\)",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
+    def test_texture_override_priority_table_is_native_order(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]
+        required = (
+            r"comparer\.vImSGew\.Add\(LsiXV_007EX\.Type_HD,\s*0\)",
+            r"comparer\.vImSGew\.Add\(LsiXV_007EX\.Type_RTShadow,\s*1\)",
+            r"comparer\.vImSGew\.Add\(LsiXV_007EX\.Type_Snow,\s*2\)",
+            r"comparer\.vImSGew\.Add\(LsiXV_007EX\.Type_RegionActivity,\s*3\)",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_texture_override_start_applies_only_in_play_mode(self):
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]
         self.assertIn(r"Application\.isPlaying", patterns)
