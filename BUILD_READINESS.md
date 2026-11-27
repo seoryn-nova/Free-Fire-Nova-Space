@@ -695,3 +695,15 @@ Three MatchGame methods were translated from focused ARMv7 disassembly:
 - `SetSceneABInfo(AssetBundle, bool, string, string)` at RVA `0x102A7D4` writes its arguments directly to `mUseAB (+0x5C)`, `m_streamSceneAB (+0x6C)`, `mSceneABPath (+0x60)`, and `mStreamSceneAbPath (+0x64)`.
 
 The source audit and unit tests now check these exact state transitions. These methods restore the base match-game AssetBundle state contract; they do not implement scene loading, network matchmaking, or the match lifecycle itself.
+
+## 34. Match preload-resource retention predicate recovered — 27 November 2026
+
+Native `MatchGame.ShouldClearPreloadAssets(Type)` at RVA `0x102DB88` was decoded:
+
+1. A null `nextGameType` returns true.
+2. Otherwise, the native code obtains the current game's runtime `Type` using `GetType()`.
+3. It invokes `nextGameType.IsAssignableFrom(currentGameType)` through virtual dispatch and returns the inverse.
+
+The C# implementation now preserves that type-assignability decision. The base `BaseGame.ShouldClearPreloadAssets` method at RVA `0x1F49A98` is separately verified to return constant true.
+
+This predicate controls asset-preload retention between game types; its runtime effects still require an actual game-engine transition test after Unity import.
