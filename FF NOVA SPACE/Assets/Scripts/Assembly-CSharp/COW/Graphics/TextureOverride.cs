@@ -46,8 +46,10 @@ namespace COW.Graphics
                 // use the default priority 4, matching the native stack locals.
                 int firstPriority = 4;
                 int secondPriority = 4;
-                vImSGew.TryGetValue(first.type, out firstPriority);
-                vImSGew.TryGetValue(second.type, out secondPriority);
+                if (!vImSGew.TryGetValue(first.type, out firstPriority))
+                    firstPriority = 4;
+                if (!vImSGew.TryGetValue(second.type, out secondPriority))
+                    secondPriority = 4;
                 return firstPriority.CompareTo(secondPriority);
             }
         }
