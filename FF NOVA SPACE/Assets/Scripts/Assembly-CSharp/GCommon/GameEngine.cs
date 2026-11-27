@@ -68,15 +68,30 @@ namespace GCommon
             }
         }
 
+        static GameEngine()
+        {
+            // Native .cctor RVA 0x1F644A4 creates the shared TimerAction pool
+            // and stores it in the static field at offset +0x04.
+            GlobalTimerActionPool = new ObjectPool<TimerAction>();
+        }
+
         public GameEngine()
         {
         }
 
         private void Awake()
         {
-            // Native RVA 0x1F62B9C performs static-singleton registration,
-            // engine-timer creation, and additional global initialization.
-            // It remains unimplemented until all native helper dependencies are recovered.
+            // Native RVA 0x1F62B9C:
+            // 1. Stores this in GameEngine.instance (static field +0x00).
+            // 2. Creates TimeService at +0x10.
+            // 3. Creates UniqueIDGenerator at +0x2C.
+            // 4. Creates the timer dictionary, expired-ID list, and deferred-action dictionary.
+            instance = this;
+            m_EngineTimer = new TimeService();
+            m_UniqueIDGen = new UniqueIDGenerator();
+            m_TimerActions = new Dictionary<uint, TimerAction>();
+            m_ExpiredTimerActions = new List<uint>();
+            m_TimerActionsToBeCalled = new Dictionary<uint, Action>();
         }
 
         public BaseGame GetCurrentGame()
@@ -93,11 +108,28 @@ namespace GCommon
 
         public uint DelayCall(float delayTime, Action action, bool isRepeated = false)
         {
-            return 0u;
+            // Native RVA 0x1F62C7C allocates a pooled TimerAction, records
+            // the absolute expiry against the engine clock, and indexes it by a fresh ID.
+            TimerAction timerAction = GlobalTimerActionPool.AllocObject();
+            float gameTime = m_EngineTimer.GameTime;
+            float expiryTime = m_EngineTimer.GameTime + delayTime;
+            timerAction.SetActionAt(gameTime, expiryTime, action, isRepeated);
+
+            uint id = m_UniqueIDGen.GetUniqueID();
+            m_TimerActions.Add(id, timerAction);
+            return id;
         }
 
         public void CancelDelayCall(uint id)
         {
+            // Native RVA 0x1F62E34 removes an existing timer from the dictionary
+            // and returns its TimerAction to the global pool.
+            TimerAction timerAction;
+            if (!m_TimerActions.TryGetValue(id, out timerAction))
+                return;
+
+            GlobalTimerActionPool.CollectObject(timerAction);
+            m_TimerActions.Remove(id);
         }
 
         public void RunOneFrame()
