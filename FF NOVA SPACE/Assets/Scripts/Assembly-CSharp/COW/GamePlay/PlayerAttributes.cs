@@ -107,6 +107,97 @@ namespace COW.GamePlay
         private float _limbDamageIncreaseScale;            // +0xCC
 
         /// <summary>
+        /// Resolves only the primary movement-speed input selected by the native
+        /// GetSpeedByType jump table (RVA 0xC2E350). This deliberately excludes the
+        /// shared weapon, equipment, skill and mode multipliers applied later in
+        /// the native method. Do not treat this as the final movement speed.
+        ///
+        /// Dash is represented as its raw RunSpeed × DashSpeedScale × Basic scale
+        /// contribution; the native method instead recursively evaluates the full
+        /// Run result before applying the Dash multipliers.
+        /// </summary>
+        public float GetBaseMovementSpeedInput(MovementSpeedType speedType)
+        {
+            switch (speedType)
+            {
+                case MovementSpeedType.Run:
+                    return GameVarDef.RunSpeed;
+
+                case MovementSpeedType.Crouch:
+                    return GameVarDef.CrouchSpeed
+                        * GetScaleMapByScaleType(4).GetAggregate(false);
+
+                case MovementSpeedType.Creep:
+                    return GameVarDef.CreepSpeed;
+
+                case MovementSpeedType.Dying:
+                    return GameVarDef.DieingSpeed;
+
+                case MovementSpeedType.Dash:
+                    return GameVarDef.RunSpeed
+                        * GameVarDef.DashSpeedScale
+                        * GetSpecialRunSpeedScale(-1);
+
+                case MovementSpeedType.Swimming:
+                    return GameVarDef.SwimSpeed;
+
+                case MovementSpeedType.SwimmingSurf:
+                    if (_owner != null)
+                    {
+                        SkyboardData skyboard = _owner.GetCurSkyboardData();
+                        if (skyboard != null && skyboard.swimSurfingSpeed > 0.0f)
+                            return skyboard.swimSurfingSpeed;
+                    }
+                    return GameVarDef.SwimSurfSpeed;
+
+                case MovementSpeedType.SwimmingDash:
+                    return GameVarDef.SwimSpeed
+                        * GameVarDef.SwimDashScale
+                        * GetSpecialRunSpeedScale(-1);
+
+                case MovementSpeedType.JetFly:
+                case MovementSpeedType.JetFlyDash:
+                case MovementSpeedType.JetFlyV:
+                case MovementSpeedType.JetFlyVDash:
+                    return GetJetPackSpeedInput(speedType);
+
+                default:
+                    return -1.0f;
+            }
+        }
+
+        private float GetJetPackSpeedInput(MovementSpeedType speedType)
+        {
+            if (_owner == null)
+                return 0.0f;
+
+            eoFJwfC data = _owner.GetCurrentJetPackData();
+            if (data == null)
+                return 0.0f;
+
+            TssSdtSmallFloat value;
+            switch (speedType)
+            {
+                case MovementSpeedType.JetFly:
+                    value = data.JetFly;
+                    break;
+                case MovementSpeedType.JetFlyDash:
+                    value = data.JetFlyDash;
+                    break;
+                case MovementSpeedType.JetFlyV:
+                    value = data.JetFlyVertical;
+                    break;
+                case MovementSpeedType.JetFlyVDash:
+                    value = data.JetFlyVerticalDash;
+                    break;
+                default:
+                    return -1.0f;
+            }
+
+            return value == null ? 0.0f : value.GetValue();
+        }
+
+        /// <summary>
         /// Exact behavior recovered from ARMv7 RVA 0xC2EDFC:
         /// the reserved key -999 returns -1; otherwise a dictionary lookup is made,
         /// with 1.0 as the missing-key default.
