@@ -129,8 +129,8 @@ EXPECTED_FIELDS = {
 }
 
 FIELD_PATTERN = re.compile(
-    r"^\\s*(?:public|private|protected)\\s+[^;=]+?\\s+"
-    r"([A-Za-z_][A-Za-z0-9_]*)\\s*;\\s*//\\s*\\+(0x[0-9A-Fa-f]{2,3})\\s*$",
+    r"^\s*(?:public|private|protected)\s+[^;=]+?\s+"
+    r"([A-Za-z_][A-Za-z0-9_]*)\s*;\s*//\s*\+(0x[0-9A-Fa-f]{2,3})\s*$",
     re.MULTILINE,
 )
 
