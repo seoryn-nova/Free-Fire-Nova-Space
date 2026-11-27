@@ -549,3 +549,31 @@ Therefore `ApplyOverrideTextures()` remains explicitly unimplemented rather than
 ### Regression guard
 
 The SceneGraphics component audit now checks the helper signature, renderer/material guards, matching source-array lengths, null/empty path handling, `Resources.Load`, the non-throwing `Texture` type test, and indexed `Material.SetTexture` assignment. These are source-contract tests only; Unity compilation and visual runtime verification remain outstanding.
+
+## 25. TextureOverride mode selection and path merge recovered — 27 November 2026
+
+The complete `ApplyOverrideTextures()` decision path at native RVA `0x17B3408` has now been mapped to its source-level control flow.
+
+### Mode predicates
+
+- **Snow (`Type_Snow = 0`)**: applies when `GameFacade.LevelVisualStyle & 0x02u` is non-zero. The original `EMatchmaking.LevelVisualStyle` enum values are Normal=0, Night=1, Snow=2; `GameFacade.LevelVisualStyle` is the static uint at offset `+0xBC`.
+- **RTShadow (`Type_RTShadow = 1`)**: applies only when `SceneGraphicsQuality.shadowType == RTShadow`. The original enum values are None=0, DummyShadow=1, RTShadow=2; the static field is at offset `+0x2C`.
+- **RegionActivity (`Type_RegionActivity = 3`)**: obtains the current match type from the match object property `JQ_007Dcw_005DN`, rejects a null/empty match type, lowercases it and `OverrideMode.sub_type`, then compares the strings.
+- **HD (`Type_HD = 2`)**: follows the native switch default path and does not modify the working path array in this method.
+
+### Path merge semantics
+
+The native method allocates a fresh string array with the same length as `texturePaths`. It only merges mode overrides into indices 4 through the last element. For each matching mode entry, a non-empty `textureOverridePaths[i]` replaces that output slot; later matching entries can replace earlier values. A second pass fills any remaining empty output slots in that same range from the original `texturePaths[i]`. The selected array is then passed to the previously restored `vz_0060cBCV` helper.
+
+Indices 0–3 remain null in the working array by design of the observed native loop bounds; they are not copied from the base array by this method.
+
+### Recovered owner/type support
+
+- `GameFacade` is no longer represented as an AssetRipper MonoBehaviour shell; the focused source now restores its static `CurrentGame` and `LevelVisualStyle` fields and exposes a guarded current-match-type accessor.
+- `SceneGraphicsQuality.shadowType` is restored at its native static field offset.
+- The `BNSo_007CW_007E` enum has its exact 0/1/2 values in the SceneGraphics support source.
+- The match accessor uses reflection to enforce the recovered exact match class name and property because the full obfuscated match class is still a partial shell. This is a compatibility bridge, not a claim that the full match class has been reconstructed.
+
+### Validation boundary
+
+The SceneGraphics source audit checks the mode predicates, path merge loops, GameFacade/SceneGraphicsQuality declarations, enum values, and preserved MonoScript GUIDs. This remains static source validation. Unity import, runtime material assignment, and visual map testing are still outstanding.
