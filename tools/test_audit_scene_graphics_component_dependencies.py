@@ -26,9 +26,9 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
             "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"
         ]
         required = (
-            r"Resources\\.Load\\(texturePath\\)",
-            r"Texture\\s+texture\\s*=\\s*\\(Texture\\)loadedTexture",
-            r"material\\.SetTexture\\(textureNames\\[i\\],\\s*texture\\)",
+            r"Resources\.Load\(texturePath\)",
+            r"Texture\s+texture\s*=\s*\(Texture\)loadedTexture",
+            r"material\.SetTexture\(textureNames\[i\],\s*texture\)",
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
