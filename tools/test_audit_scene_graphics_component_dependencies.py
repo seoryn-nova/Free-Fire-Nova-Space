@@ -97,6 +97,17 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
             ))
         )
 
+    def test_game_engine_field_layout_and_direct_accessors_are_required(self):
+        expected = EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs"]
+        self.assertEqual(len(expected), 17)
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs"]
+        required = (
+            r"private\s+BaseGame\s+m_CurrentGame\s*;\s*//\s*\+0x0C",
+            r"return\s+m_CurrentGame",
+            r"m_LoadingSceneResourceID\s*=\s*id",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_expected_helper_field_manifests_are_complete(self):
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]), 7)
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/CameraReflection.cs"]), 4)
