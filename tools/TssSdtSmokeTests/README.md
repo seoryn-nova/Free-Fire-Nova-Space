@@ -1,0 +1,19 @@
+# TssSdt production-source smoke tests
+
+This is a standalone .NET 8 harness that links and compiles the exact three production C# files used by the Unity project:
+
+- `FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs`
+- `FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtLongSlot.cs`
+- `FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs`
+
+Run from the repository root:
+
+```sh
+dotnet run --project tools/TssSdtSmokeTests/TssSdtSmokeTests.csproj --configuration Release
+```
+
+The test executable checks the three-element backing array, the native XOR-key bounds, zero-initialized reads, signed 64-bit read/write round trips across repeated ring rotation, null/empty wrapper behavior, and the 1000x float storage scale.
+
+These checks are deliberately separate from the Python reference-model tests: this harness compiles and executes the production C# source files rather than a second implementation of the algorithm.
+
+A passing run is not a substitute for importing the full project in Unity 2018.4.11f1, resolving all scene/script dependencies, building an Android package, or validating behavior on a device.
