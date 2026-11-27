@@ -46,7 +46,6 @@ namespace COW.GamePlay
         private float _extraSkyDivingMaxHSpeed;               // +0xD4
         private float _extraParachutingMaxVSpeed;             // +0xD8
         public float GrenadeThrowSpeedScale = 1.0f;          // +0xDC
-        private int _damageDecreaseRateInPreparation;        // +0xE4
         private float _fireIntervalScale = 1.0f;             // +0xE8
         public Dictionary<int, float> SpecialRunSpeedScale = new Dictionary<int, float>(); // +0x18
         public bool ShowEnermyTargetOnMap;                    // +0x98
@@ -191,11 +190,7 @@ namespace COW.GamePlay
         public float ExtraSkySurfingMaxHSpeed { get { return _extraSkySurfingMaxHSpeed; } set { _extraSkySurfingMaxHSpeed = value; } }
         public float ExtraSkyDivingMaxHSpeed { get { return _extraSkyDivingMaxHSpeed; } set { _extraSkyDivingMaxHSpeed = value; } }
         public float ExtraParachutingMaxVSpeed { get { return _extraParachutingMaxVSpeed; } set { _extraParachutingMaxVSpeed = value; } }
-        public int DamageDecreaseRateInPreparation
-        {
-            get { return _damageDecreaseRateInPreparation; }
-            set { _damageDecreaseRateInPreparation = value; }
-        }
+        public int DamageDecreaseRateInPreparation;          // +0xE4 (original public field)
         public float FireIntervalScale { get { return _fireIntervalScale; } set { _fireIntervalScale = value; } }
 
         public void SetOwner(Player owner)
