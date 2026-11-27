@@ -62,6 +62,10 @@ SOURCE_CONTRACTS = {
         r"overrideModeList\[i\]\.type\s*==\s*LsiXV_007EX\.Type_RegionActivity",
         r"Rr_005DZW_0080q\s*=\s*GetComponent<MeshRenderer>\(\)",
         r"Rr_005DZW_0080q\.sharedMaterial",
+        r"overrideModeList\s*==\s*null\s*\|\|\s*overrideModeList\.Count\s*<\s*1",
+        r"overrideModeList\[i\]\.type\s*==\s*LsiXV_007EX\.Type_RegionActivity",
+        r"Rr_005DZW_0080q\s*=\s*GetComponent<MeshRenderer>\(\)",
+        r"Rr_005DZW_0080q\.sharedMaterial",
     ),
     "Assets/Scripts/Assembly-CSharp/CameraReflection.cs": (
         r"class\s+CameraReflection\s*:\s*MonoBehaviour",
