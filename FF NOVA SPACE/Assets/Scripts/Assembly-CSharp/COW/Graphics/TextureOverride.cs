@@ -59,6 +59,9 @@ namespace COW.Graphics
 
         public TextureOverride()
         {
+            // Native RVA 0x17B563C constructs a fresh List<OverrideMode>
+            // and stores it in the serialized overrideModeList field (+0x14).
+            overrideModeList = new List<OverrideMode>();
         }
 
         private void Awake()
