@@ -7,15 +7,20 @@ replace a Unity 2018.4.11f1 import/compile and serialized-scene validation.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import sys
 from pathlib import Path
 
 
 FIELD_RE = re.compile(
-    r"^\s*(public|private)\s+(.+?)\s+([A-Za-z_][A-Za-z0-9_]*)\s*;\s*//\s*\+(0x[0-9A-Fa-f]{3})\s*$",
+    r"^\s*(public|private|protected)\s+(.+?)\s+([A-Za-z_][A-Za-z0-9_]*)\s*;\s*//\s*\+(0x[0-9A-Fa-f]{3})\s*$",
     re.MULTILINE,
 )
+
+# SHA-256 of the ordered (visibility|type|name|decoded-offset) tuples parsed
+# from the matching Free Fire 1.62.2 ILSpy declaration artifact.
+EXPECTED_FIELD_MANIFEST_SHA256 = "c48cefd109730acc82ab201dc5ca6b2bacc2e5b02a76c1ead873af8569df3ba0"
 
 REQUIRED_OFFSETS = {
     "m_terrainShadowTex": 0x00C,
@@ -69,6 +74,18 @@ def audit(project_root: Path) -> list[str]:
     fields = parse_fields(source)
     if len(fields) != 115:
         failures.append(f"Expected 115 offset-annotated fields, found {len(fields)}")
+
+    canonical_manifest = "\\n".join(
+        "{}|{}|{}|{:03X}".format(visibility, " ".join(type_name.split()), field_name, offset)
+        for visibility, type_name, field_name, offset in fields
+    )
+    actual_manifest_sha256 = hashlib.sha256(canonical_manifest.encode("utf-8")).hexdigest()
+    if actual_manifest_sha256 != EXPECTED_FIELD_MANIFEST_SHA256:
+        failures.append(
+            "SceneGraphics field visibility/type/name/offset manifest mismatch: {}".format(
+                actual_manifest_sha256
+            )
+        )
 
     names = [field[2] for field in fields]
     offsets = [field[3] for field in fields]
@@ -134,6 +151,7 @@ def main() -> int:
             print(f"FAIL: {failure}", file=sys.stderr)
         return 1
 
+    print("PASS: all 115 SceneGraphics field visibility/type/name/offset records match the original manifest.")
     print("PASS: all 115 SceneGraphics field declarations carry unique recovered offsets.")
     print("PASS: representative serialized fields and the public SceneGraphics API are present.")
     print("PASS: required support types and the original SceneGraphics MonoScript GUID are present.")
