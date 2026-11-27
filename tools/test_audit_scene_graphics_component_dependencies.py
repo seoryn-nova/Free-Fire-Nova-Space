@@ -32,6 +32,11 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_texture_override_start_applies_only_in_play_mode(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]
+        self.assertIn(r"Application\.isPlaying", patterns)
+        self.assertIn(r"if\s*\(Application\.isPlaying\)\s*ApplyOverrideTextures\(\)", patterns)
+
     def test_texture_override_mode_selection_contract_is_required(self):
         patterns = SOURCE_CONTRACTS[
             "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"
