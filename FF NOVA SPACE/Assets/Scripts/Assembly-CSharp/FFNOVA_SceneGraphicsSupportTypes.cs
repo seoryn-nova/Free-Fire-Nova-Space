@@ -32,12 +32,12 @@ namespace COW.GamePlay
     /// </summary>
     internal class _0060Z_0082tmgF
     {
-        // Recovery-owned state slot; this is not claimed to reproduce the full original layout.
-        public string MatchTypeName;
+        // Native JQ_007Dcw_005DN getter at RVA 0x9E8BDC loads this field directly.
+        private string m_MatchTypeName; // +0x138
 
         public string JQ_007Dcw_005DN
         {
-            get { return MatchTypeName; }
+            get { return m_MatchTypeName; }
         }
     }
 
