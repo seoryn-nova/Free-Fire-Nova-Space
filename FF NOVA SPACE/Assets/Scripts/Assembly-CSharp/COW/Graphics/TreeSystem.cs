@@ -417,8 +417,21 @@ public class TreeSystem : MonoBehaviour
 	private void s_0082Z_0082XK_0060() { }
 	private void ccYykzf() { }
 	private void G_007D_007DuNsu() { }
-	public Material GetTreeMaterial(e_007Frosuy s_007FmHBQG) { return null; }
-	public MaterialPropertyBlock GetTreeMaterialPropBlock(e_007Frosuy s_007FmHBQG) { return null; }
+	public Material GetTreeMaterial(e_007Frosuy s_007FmHBQG)
+	{
+		// Native RVA 0x17BE748:
+		// group = LH_007BrgGb[data+0x10], material = group.materials[data+0x0C].
+		WQ_005Efvaa group = LH_007BrgGb[s_007FmHBQG._0060eAuqPr];
+		return group.G_0080NEAfE[s_007FmHBQG._005ETfNEWn];
+	}
+
+	public MaterialPropertyBlock GetTreeMaterialPropBlock(e_007Frosuy s_007FmHBQG)
+	{
+		// Native RVA 0x17BE824 uses the same indices, but reads the
+		// MaterialPropertyBlock list at WQ_005Efvaa +0x14.
+		WQ_005Efvaa group = LH_007BrgGb[s_007FmHBQG._0060eAuqPr];
+		return group.kNvuNjC[s_007FmHBQG._005ETfNEWn];
+	}
 	private void _0060R_007EJBCv() { }
 	private void _005D_0081Q_005BiV_0082() { }
 	private void _005ERhzzdJ() { }
