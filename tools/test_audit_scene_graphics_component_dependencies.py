@@ -214,6 +214,13 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_timer_action_pool_callback_state_transitions_are_ordered(self):
+        source = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/GCommon/TimerAction.cs"
+        ]
+        self.assertIn(r"public\s+void\s+OnAllocated\(\)[\s\S]*?m_IsInPool\s*=\s*false", source)
+        self.assertIn(r"public\s+void\s+OnCollected\(\)[\s\S]*?m_IsInPool\s*=\s*true", source)
+
     def test_unique_id_wrap_contract_is_required(self):
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs"]
         self.assertIn(r"if\s*\(m_NextID\s*==\s*uint\.MaxValue\)", patterns)
