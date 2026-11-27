@@ -250,8 +250,10 @@ def main() -> int:
 
     print("PASS: TextureOverride, CameraReflection, DynamicGenerator, DynamicGeneratorGroup and DynamicMeshVisibleHelper layouts match.")
     print("PASS: dynamic prefab support types and original Unity GUIDs are present.")
+    print("PASS: GameFacade.CurrentMatch follows the COWGameBase -> MatchGame -> m_Match source path.")
+    print("PASS: BaseGame, COWGameBase and MatchGame declaration hierarchy and original sidecar GUIDs are present.")
     print("PASS: TextureOverride resource loading and indexed Material.SetTexture assignment match the recovered ARMv7 source contract.")
-    print("LIMIT: CameraReflection rendering and full gameplay match-class recovery remain incomplete.")
+    print("LIMIT: BaseGame/MatchGame lifecycle bodies and the full TypeDef 4316 match-state model remain incomplete; Unity compilation is still required.")
     return 0
 
 
