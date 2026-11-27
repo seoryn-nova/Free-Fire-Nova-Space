@@ -60,7 +60,7 @@ namespace GCommon
         public bool HasLoadingFailed() { return m_HasLoadingFailed; }
 
         public virtual void OnStartLoadScene() { }
-        public virtual bool NeedPreloadBeforeLoadScene() { return false; }
+        public virtual bool NeedPreloadBeforeLoadScene() { return true; }
         public virtual IEnumerator OnPreprocessFinished() { return null; }
 
         protected virtual void OnAwake() { }
@@ -72,7 +72,7 @@ namespace GCommon
         protected virtual void OnInputUpdate() { }
         protected virtual void OnFixedUpdate() { }
         protected virtual void OnNetworkFixedUpdate() { }
-        protected virtual bool SkipFixedUpdate() { return false; }
+        protected virtual bool SkipFixedUpdate() { return true; }
 
         public abstract ResourceID[] GetResourceID();
         public abstract Type GetUISceneType();
@@ -81,8 +81,8 @@ namespace GCommon
         public virtual LoadingProcess[] GetLoadingProcesses() { return null; }
         public virtual void OnLoadingFailed(int expectionProcessIndex) { }
         public virtual void OnLoadingSceneFailed() { }
-        public virtual int GetGameType() { return 0; }
-        public virtual int GetSubGameType() { return 0; }
+        public virtual int GetGameType() { return -1; }
+        public virtual int GetSubGameType() { return -1; }
         public virtual bool NotUsingAB() { return false; }
         public virtual void SetSceneABInfo(AssetBundle ab, bool useAB, string abPath, string streamPath) { }
         public virtual AssetBundle GetStreamSceneAB() { return null; }
@@ -91,8 +91,8 @@ namespace GCommon
         public virtual string GetSceneName() { return null; }
         public virtual bool ShouldClearPreloadAssets(Type nextGameType) { return false; }
         public virtual void PauseGame(bool value) { }
-        public virtual bool IsGamePaused() { return m_IsPaused; }
-        public virtual bool NeedAimAssist() { return false; }
+        public virtual bool IsGamePaused() { return false; }
+        public virtual bool NeedAimAssist() { return true; }
         public virtual void OnMatchEnd() { }
         public virtual void LocalPlayerSelectEquipSet(uint index) { }
         public virtual void OnLoadingMaskClosed() { }
