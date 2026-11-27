@@ -7,11 +7,18 @@ on:
     paths:
       - "tools/test_tss_sdt_storage_model.py"
       - "tools/test_validate_player_movement_metadata.py"
+      - "tools/audit_spine_runtime_source.py"
+      - "tools/test_audit_spine_runtime_source.py"
       - "tools/validate_player_movement_metadata.py"
       - "tools/TssSdtSmokeTests/**"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtLongSlot.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/Unity/SpineMesh.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/SkeletonExtensions.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/Unity/SkeletonRenderer.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/Unity/SkeletonDataAsset.cs"
+      - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/SpineAttributes.cs"
       - ".github/workflows/ffnova-recovery-model-tests.yml"
   pull_request:
     branches:
@@ -38,12 +45,19 @@ jobs:
           python -m py_compile tools/validate_player_movement_metadata.py
           python -m py_compile tools/test_validate_player_movement_metadata.py
           python -m py_compile tools/test_tss_sdt_storage_model.py
+          python -m py_compile tools/audit_spine_runtime_source.py
+          python -m py_compile tools/test_audit_spine_runtime_source.py
 
       - name: Test TssSdt storage reference model
         run: python -m unittest discover -s tools -p "test_tss_sdt_storage_model.py" -v
 
       - name: Test IL2CPP movement metadata validator
         run: python -m unittest discover -s tools -p "test_validate_player_movement_metadata.py" -v
+
+      - name: Audit restored Spine 3.7 source contracts
+        run: |
+          python -m unittest discover -s tools -p "test_audit_spine_runtime_source.py" -v
+          python tools/audit_spine_runtime_source.py
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
