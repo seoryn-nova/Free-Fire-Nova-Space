@@ -400,7 +400,7 @@ The following SceneGraphics dependencies were still AssetRipper shells and have 
 - `DynamicMeshVisibleHelper`: the `ShowWithType` field and public predicate signature.
 - The nested `RbVxQ_007CA` data declarations used by SceneGraphics and DynamicGeneratorGroup, including `DistributionData`, `DynamicPrefabInfo`, mesh-visible registration data, and its renderer/material collection structure.
 
-All pre-existing Unity `.meta` GUIDs for these five MonoBehaviour components were preserved. This restores data/API declarations only. Texture replacement, material selection, reflection rendering, prefab generation, collider streaming, and visibility decisions are not implemented by the current stubs.
+All pre-existing Unity `.meta` GUIDs for these five helper components were preserved. This restores data/API declarations. Native texture replacement and the match-type visibility predicate have since been implemented in source; reflection rendering, prefab generation, collider streaming, and the complete dynamic-mesh visibility pipeline remain incomplete.
 
 A new audit pair was added:
 
@@ -489,7 +489,7 @@ The component-dependency audit now checks for these two recovered behaviors so t
 
 ### Remaining SceneGraphics behavior not yet restored
 
-`TextureOverride.ApplyOverrideTextures`, `DynamicMeshVisibleHelper.NeedShowWithType`, and the mesh/vegetation generation methods remain incomplete. The ARMv7 trace establishes that `NeedShowWithType` obtains the current match through `GameFacade.CurrentMatch()`, reads a string returned by `COW.GamePlay.`Z...v]IEDjy()` from backing offset `+0x138`, lowercases it, then tests it against the `ShowWithType` array using case-insensitive string comparison. The owning match class remains an AssetRipper shell, so the helper is not yet wired to an invented substitute API.
+`TextureOverride.ApplyOverrideTextures` and `DynamicMeshVisibleHelper.NeedShowWithType` have since been reconstructed from ARMv7. The latter obtains the current match through `GameFacade.CurrentMatch()`, reads `JQ_007Dcw_005DN` from the match object (native offset `+0x138`), then compares it against `ShowWithType` after `ToLower()`. The complete match object and the mesh/vegetation generation pipelines remain incomplete.
 ## 23. Native TreeSystem lookups and SceneGraphics helper behavior — 27 November 2026
 
 Two additional methods have been reconstructed from focused ARMv7 disassembly.
@@ -527,7 +527,7 @@ GrassSystem.CombinePrefabResName at RVA 0x13BF58C uppercases the map name and co
 
 > Historical scope note: this entry records the helper-only milestone. The mode-selection wrapper was still unresolved at this point; its later recovery is documented in Section 25, so the interim limitation note below is superseded.
 
-The ARMv7 implementation of private `TextureOverride.vz_0060cBCV(string[])` at RVA `0x17B5B34` has now been translated into the Unity C# source. This completes the resource-load-to-material-assignment helper that was previously a stub.
+The ARMv7 implementation of private `TextureOverride.vz_0060cBCV(string[])` at RVA `0x17B5B34` has now been translated into the Unity C# source. This completes the resource-load-to-material-assignment helper that was previously a stub. Section 25 records the later restoration of its public mode-selection wrapper.
 
 ### Native behavior preserved
 
@@ -544,9 +544,9 @@ The implementation is intentionally narrow: it does not add a guessed fallback, 
 
 ### Why the public wrapper remains incomplete
 
-The public `ApplyOverrideTextures()` at RVA `0x17B3408` prepares a working texture-path array and selects overrides by `OverrideMode`. Disassembly shows three mode predicates: Snow (`type == 0`) checks bit `0x02` in a byte at offset `+0xBC` of a nested object reached through a singleton field at `+0x5C`; RTShadow (`type == 1`) compares a nested setting at `+0x2C` with value `2`; RegionActivity (`type == 3`) calls `GameFacade.CurrentMatch()`, reads the match type through `JQ_007Dcw_005DN` (RVA `0x9E8BDC`), rejects null/empty strings, lowercases both that value and `OverrideMode.sub_type`, and compares them. `Type_HD` (`type == 2`) is skipped by this method's switch path and leaves the working path list unchanged. The singleton owner classes behind the Snow and RTShadow fields are not yet resolved to verified source types; that mapping is required before implementing the wrapper.
+The public `ApplyOverrideTextures()` at RVA `0x17B3408` prepares a working texture-path array and selects overrides by `OverrideMode`. This section records the intermediate analysis only; Section 25 documents the subsequently implemented wrapper. Disassembly shows three mode predicates: Snow (`type == 0`) checks bit `0x02` in a byte at offset `+0xBC` of a nested object reached through a singleton field at `+0x5C`; RTShadow (`type == 1`) compares a nested setting at `+0x2C` with value `2`; RegionActivity (`type == 3`) calls `GameFacade.CurrentMatch()`, reads the match type through `JQ_007Dcw_005DN` (RVA `0x9E8BDC`), rejects null/empty strings, lowercases both that value and `OverrideMode.sub_type`, and compares them. `Type_HD` (`type == 2`) is skipped by this method's switch path and leaves the working path list unchanged. The singleton owner classes behind the Snow and RTShadow fields are not yet resolved to verified source types; that mapping is required before implementing the wrapper.
 
-Therefore `ApplyOverrideTextures()` remains explicitly unimplemented rather than applying an incorrect mode. The private texture-loading helper is now real source code, but this does not yet make the full scene texture-override pipeline operational.
+At this intermediate milestone the public wrapper was still unimplemented. That limitation was superseded by Section 25; the complete scene texture-override pipeline still awaits Unity import and visual runtime validation.
 
 ### Regression guard
 
@@ -594,7 +594,7 @@ The native method `DynamicMeshVisibleHelper.NeedShowWithType()` at RVA `0x13B679
 
 String lowercasing uses the default current-culture `ToLower()` behavior, matching the native String.ToLower calls. No case-insensitive comparer or invariant-culture shortcut has been substituted.
 
-The array and individual entries are accessed directly. Null `ShowWithType` or null array entries retain the native null-failure behavior rather than being silently treated as an empty list.
+The array and individual entries are accessed directly. Null `ShowWithType` or null array entries retain the native null-failure behavior rather than being silently treated as an empty list. The current-match source bridge was subsequently corrected in Section 28 to resolve `CurrentGame` through the actual `MatchGame.m_Match` field.
 
 ### Validation boundary
 
