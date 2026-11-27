@@ -67,8 +67,9 @@ Additional restored helper operations:
 - FS-mode weapon-rate insertion/removal and per-scale-type dlaSAEu maps
 - Limited-damage counters at +0xAC/+0xB0, including the native "unused count" comparison
 - The limited-damage weapon allow-list bitmask 0x3857 (Rifle, Sniper, HandGun, ShotGun, SubMachineGun, HealingGun, ChargeGun and HeavyWeapon)
+- Original 12-value PlayerAttributes movement selector restored as `MovementSpeedType`; native `GetSpeedByType` primary switch mapped (Run/Crouch/Creep/Dying/Dash/Swimming/SwimmingSurf/SwimmingDash/JetFly variants)
 
-This does not mean the complete damage formula has been restored. GetSkillDamageScale, GetSpeedByType, GetScatterRate, sky-speed composition and several combat branches remain unresolved.
+This does not mean the complete damage formula has been restored. GetSkillDamageScale, the remaining shared-tail dependencies of GetSpeedByType, GetScatterRate, sky-speed composition and several combat branches remain unresolved. The primary GetSpeedByType switch is documented in PLAYER_DAMAGE_SCALE_RECONSTRUCTION.md; its full C# implementation is blocked by the missing Player and global movement-settings APIs.
 
 ## Confirmed calculator dependencies
 
