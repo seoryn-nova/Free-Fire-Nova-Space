@@ -29,6 +29,33 @@ The Mathf.Max call used by the setter was independently identified in the method
 - Clearing the map yields an aggregate of 1.0f.
 - The native constructor allocates the dictionary but does not write the cached aggregate field; that field is zero-initialized until the separate initialization routine runs. The reconstruction retains that distinction. Call Initialize() at the equivalent owner lifecycle point.
 
+## PlayerAttributes field recovery
+
+Selected direct fields and accessors are restored in `COW.GamePlay.PlayerAttributes` using native getters/setters and the recovered field index:
+
+| Native offset | Restored member |
+|---|---|
+| `+0x40` | `SkillBiteArmorRate`, `GetBiteArmorRate()` |
+| `+0x44` | `FSModeBitArmorRate` |
+| `+0x48` | `FSModeFireAccuracy` |
+| `+0x4C` | `FSModeHeadShotDamageRate` |
+| `+0x50` | FS-mode weapon-type damage-rate dictionary |
+| `+0x54` | `FSModeReduceActiveSkillCDRate` |
+| `+0x58` | `FSModeUseMedikitFasterRate` (constructor default 1.0) |
+| `+0x5C` | `SkillAmmoRecoveryRate` |
+| `+0x60` | `InVehicleDamageReductionRate`, `GetDamageReductionRate()` |
+| `+0x64` | `FrontDamageReductionRate` |
+| `+0x68` | `FrontDamageReductionAngleMax` |
+| `+0x6C` | `BuffDamageRate`, `GetDamageRate()` (constructor default 1.0) |
+| `+0x70` / `+0x71` | `IsAmmoFree` / `IsIsUnkillableBuffTriggered` |
+| `+0x74` | `SkillStreeBoySpeedScale` (constructor default 1.0) |
+| `+0x78` / `+0x7C` | `SkillScatterRate` / `SkillScatterRateSighting` |
+| `+0x9C` | Per-scale-type `dlaSAEu` dictionary |
+| `+0xC8` / `+0xCC` | `HeadShotDamageDecreaseScale` / `LimbDamageIncreaseScale` |
+| `+0xE0` | `CostHPAddDamageScale` (constructor default 1.0) |
+
+The `+0xC8` and `+0xCC` offsets were cross-checked against the actual ARMv7 getter bodies, not inferred from adjacent field names.
+
 ## Boundaries
 
 This is only the scale-map utility. It is not the complete damage formula and does not implement hit location, armor, headshot, frontal reduction, weapon-type factors, shields, vehicles, or server authority.

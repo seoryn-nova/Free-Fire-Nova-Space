@@ -1,0 +1,26 @@
+name: Validate partial damage reconstruction
+on:
+  push:
+    branches: [main]
+    paths:
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GamePlay/PlayerAttributes.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/Obfuscate/dlaSAEu.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GamePlay/PlayerAttributes.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/Obfuscate/dlaSAEu.cs.meta"
+      - "tools/validate_player_damage_recovery.py"
+      - ".github/workflows/player-damage-recovery-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out recovered source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check reconstructed damage members and GUIDs
+        run: python tools/validate_player_damage_recovery.py
