@@ -802,3 +802,11 @@ The method at RVA `0x1F62E34` tries to find the ID. If absent, it returns. If pr
 ### Remaining validation boundary
 
 The generic pool now has the native queue internals, callback state transitions, a basic recycle-or-new allocation path, and collection path. The ARMv7 AllocObject body also contains an additional post-allocation validation branch for recycled objects; its final generic helper condition/logging has not been fully resolved. The C# implementation preserves the verified normal allocation path but does not claim byte-for-byte equivalence of that exceptional diagnostic/validation branch. GameEngine.RunOneFrame and its full deferred-callback dispatch remain outstanding.
+
+## 36. TextureOverride Start play-mode gate recovered — 27 November 2026
+
+The native `TextureOverride.Start()` method at RVA `0x17B5920` calls `UnityEngine.Application.get_isPlaying()` and returns immediately when the result is false. When the application is playing, it calls `ApplyOverrideTextures()`.
+
+The C# source now preserves that exact gate. This prevents edit-mode execution from mutating the shared material while ensuring the runtime startup path applies the configured texture overrides.
+
+The SceneGraphics component audit and unit tests require the `Application.isPlaying` gate and the call to `ApplyOverrideTextures()`. This is a direct source translation from ARMv7; Unity Editor/play-mode visual testing is still outstanding.
