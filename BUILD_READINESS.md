@@ -722,7 +722,7 @@ The scheduling primitives used by `GameEngine.DelayCall` have been recovered at 
 - `SetActionAt`: absolute expiry, callback, repeat flag, and interval `expiredTime - gameTime`.
 - `MoveFront`: sets expiry to zero.
 - `Update`: when expired and valid, adds the callback to the engine's deferred-action dictionary; repeated actions advance expiry by the original interval; one-shot actions clear the callback and return true for pool collection.
-- `OnAllocated`, `OnCollected`, and `IsInPool` match their direct byte/field operations.
+- `OnAllocated()` (`0x1E6FFC8`) clears the `m_IsInPool` flag when the item leaves the pool; `OnCollected()` (`0x1E6FFD4`) resets expiry/callback/repeat/duration and sets the pool flag true. `IsInPool()` (`0x1E6FFFC`) reads that flag.
 
 ### UniqueIDGenerator and pool contract
 
@@ -739,3 +739,7 @@ The ARMv7 body of `GameEngine.FixedRunOneFrame()` at RVA `0x1F639AC` is a direct
 3. Otherwise call `BaseGame.FixedRunOneFrame()` on that object.
 
 The Unity source now implements exactly that branch. This does not claim that the downstream BaseGame fixed-frame dispatcher is complete: its initial entity/ticker registration path remains under native analysis, so the full fixed simulation loop is still not runnable yet.
+
+### TimerAction pool callback ordering correction
+
+A second inspection of the actual native instructions corrected the initial callback mapping: `OnAllocated` is the one-byte false store at RVA `0x1E6FFC8`; `OnCollected` is the reset sequence at RVA `0x1E6FFD4`. The source audit now checks the operations inside their respective methods rather than merely checking that both boolean assignments exist.
