@@ -388,3 +388,35 @@ The audit checks the generic singleton contract, all five derived type declarati
 ### Runtime limits
 
 All reconstructed MaterialLODManager and DrawLineManager methods remain placeholders. The actual material LOD pipeline, reference-counting behavior, map-editor mouse/input processing, line geometry, undo stack and rendering are not yet implemented. A fresh Unity import/compile and runtime tests are still required.
+
+## 19. SceneGraphics helper-component declaration recovery — 27 November 2026
+
+The following SceneGraphics dependencies were still AssetRipper shells and have now had their IL2CPP-backed declarations restored:
+
+- `TextureOverride`: nested override mode enum/data type, four component fields, and the material/registration API signatures.
+- `CameraReflection`: original `SizeEnum` scale values, `ReflectDistrict`, district count, and four serialized fields.
+- `DynamicGenerator`: seven generator-type values plus type/collider/exclusion fields.
+- `DynamicGeneratorGroup`: the two prefab lists and distribution list.
+- `DynamicMeshVisibleHelper`: the `ShowWithType` field and public predicate signature.
+- The nested `RbVxQ_007CA` data declarations used by SceneGraphics and DynamicGeneratorGroup, including `DistributionData`, `DynamicPrefabInfo`, mesh-visible registration data, and its renderer/material collection structure.
+
+All pre-existing Unity `.meta` GUIDs for these five MonoBehaviour components were preserved. This restores data/API declarations only. Texture replacement, material selection, reflection rendering, prefab generation, collider streaming, and visibility decisions are not implemented by the current stubs.
+
+A new audit pair was added:
+
+- `tools/audit_scene_graphics_component_dependencies.py`
+- `tools/test_audit_scene_graphics_component_dependencies.py`
+
+The GitHub Actions workflow runs this audit alongside the SceneGraphics and singleton audits. A passing static audit will confirm the source declaration/field contract; it will not establish visual/runtime behavior.
+
+### Exact SceneGraphics declaration manifest
+
+The SceneGraphics source audit now computes a SHA-256 digest over the ordered 115 records:
+
+`visibility | field type | field name | decoded offset`
+
+The expected digest was generated from the matching 1.62.2 ILSpy declaration artifact and is:
+
+`c48cefd109730acc82ab201dc5ca6b2bacc2e5b02a76c1ead873af8569df3ba0`
+
+The current integration-branch source was independently parsed and produced the same digest, in addition to the 115 unique field names and offsets. This is stronger than checking only field count or a handful of offsets, but it remains a static source comparison rather than a Unity serialization/import test.
