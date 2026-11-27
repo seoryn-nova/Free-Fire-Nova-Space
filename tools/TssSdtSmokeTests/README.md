@@ -17,3 +17,7 @@ The test executable checks the three-element backing array, the native XOR-key b
 These checks are deliberately separate from the Python reference-model tests: this harness compiles and executes the production C# source files rather than a second implementation of the algorithm.
 
 A passing run is not a substitute for importing the full project in Unity 2018.4.11f1, resolving all scene/script dependencies, building an Android package, or validating behavior on a device.
+
+## CI execution
+
+The `FFNOVA Recovery Model Tests` workflow runs these checks on pull requests targeting the integration branch. The run must be green before treating the storage model as validated.
