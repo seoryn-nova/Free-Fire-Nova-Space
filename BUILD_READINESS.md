@@ -535,17 +535,17 @@ The ARMv7 implementation of private `TextureOverride.vz_0060cBCV(string[])` at R
 4. Iterates exactly `texturePaths.Length` entries from the selected input array.
 5. Skips null or empty paths.
 6. Calls `UnityEngine.Resources.Load(path)` for each non-empty path.
-7. Casts the returned Unity object to `Texture`. A missing resource remains null and is passed to `Material.SetTexture` (clearing that property); a resource of an incompatible type follows the native cast-failure path.
+7. Applies the native `isinst Texture`-style type test. Missing resources and resources that are not `Texture` become null, and that null is passed to `Material.SetTexture` (clearing the property); it does not use a throwing explicit cast.
 8. Calls `material.SetTexture(textureNames[i], texture)` and returns the selected material.
 
 The implementation is intentionally narrow: it does not add a guessed fallback, does not use AssetBundles or a different resource manager, and does not silently ignore a missing texture object.
 
 ### Why the public wrapper remains incomplete
 
-The public `ApplyOverrideTextures()` at RVA `0x17B3408` prepares a working texture-path array and selects overrides by `OverrideMode`. Disassembly shows branches for Snow, RTShadow and RegionActivity-related state, plus a separate path-selection flow. Some predicates depend on obfuscated global singleton fields and the exact runtime owner/type has not yet been fully mapped; the observed Type_HD branch is also not sufficiently explained to reproduce safely.
+The public `ApplyOverrideTextures()` at RVA `0x17B3408` prepares a working texture-path array and selects overrides by `OverrideMode`. Disassembly shows three mode predicates: Snow (`type == 0`) checks bit `0x02` in a byte at offset `+0xBC` of a nested object reached through a singleton field at `+0x5C`; RTShadow (`type == 1`) compares a nested setting at `+0x2C` with value `2`; RegionActivity (`type == 3`) calls `GameFacade.CurrentMatch()`, reads the match type through `JQ_007Dcw_005DN` (RVA `0x9E8BDC`), rejects null/empty strings, lowercases both that value and `OverrideMode.sub_type`, and compares them. `Type_HD` (`type == 2`) is skipped by this method's switch path and leaves the working path list unchanged. The singleton owner classes behind the Snow and RTShadow fields are not yet resolved to verified source types; that mapping is required before implementing the wrapper.
 
 Therefore `ApplyOverrideTextures()` remains explicitly unimplemented rather than applying an incorrect mode. The private texture-loading helper is now real source code, but this does not yet make the full scene texture-override pipeline operational.
 
 ### Regression guard
 
-The SceneGraphics component audit now checks the helper signature, renderer/material guards, matching source-array lengths, null/empty path handling, `Resources.Load`, the `Texture` cast, and indexed `Material.SetTexture` assignment. These are source-contract tests only; Unity compilation and visual runtime verification remain outstanding.
+The SceneGraphics component audit now checks the helper signature, renderer/material guards, matching source-array lengths, null/empty path handling, `Resources.Load`, the non-throwing `Texture` type test, and indexed `Material.SetTexture` assignment. These are source-contract tests only; Unity compilation and visual runtime verification remain outstanding.
