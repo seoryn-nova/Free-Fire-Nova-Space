@@ -261,6 +261,7 @@ SOURCE_CONTRACTS = {
         r"public\s+bool\s+NeedRegistToSceneGraphics\s*\(",
         r"public\s+Material\s+GetMaterial\s*\(",
         r"public\s+Material\s+ApplyOverrideTextures\s*\(",
+        r"public\s+TextureOverride\(\)[\s\S]*?overrideModeList\s*=\s*new\s+List<OverrideMode>\(\)",
         r"private\s+void\s+Start\(\)[\s\S]*?if\s*\(Application\.isPlaying\)\s*ApplyOverrideTextures\(\)",
         r"overrideModeList\s*==\s*null\s*\|\|\s*overrideModeList\.Count\s*<\s*1",
         r"overrideModeList\[i\]\.type\s*==\s*LsiXV_007EX\.Type_RegionActivity",
