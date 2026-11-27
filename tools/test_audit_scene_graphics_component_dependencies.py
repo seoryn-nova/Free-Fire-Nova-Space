@@ -32,6 +32,25 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_scenegraphics_texture_override_registry_and_apply_dispatch(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"]
+        required = (
+            r"if\s*\(!z_007DGA_007FMi\.ContainsKey\(key\)\)\s*z_007DGA_007FMi\.Add\(key,\s*value\)",
+            r"if\s*\(z_007DGA_007FMi\.Count\s*<\s*1\)\s*return",
+            r"foreach\s*\(KeyValuePair<string,\s*TextureOverride>\s+entry\s+in\s+z_007DGA_007FMi\)",
+            r"if\s*\(textureOverride\s*!=\s*null\)\s*textureOverride\.ApplyOverrideTextures\(\)",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
+    def test_scenegraphics_region_change_call_order_is_preserved(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"]
+        self.assertIn(r"RefreshDynamicPrefabMeshVisible\(\);\s*ApplyTextureOverrideType\(\);\s*ApplyBillboardCDNUrl\(\);", patterns)
+
+    def test_scenegraphics_dynamic_prefab_registry_resets_and_adds(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"]
+        self.assertIn(r"mesh\.QnXUicc\s*=\s*false", patterns)
+        self.assertIn(r"if\s*\(!d_0060eYdd_005B\.Contains\(mesh\)\)\s*d_0060eYdd_005B\.Add\(mesh\)", patterns)
+
     def test_texture_override_constructor_initializes_mode_list(self):
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]
         self.assertIn(r"public\s+TextureOverride\(\)[\s\S]*?overrideModeList\s*=\s*new\s+List<OverrideMode>\(\)", patterns)
