@@ -67,6 +67,20 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_preload_clear_assignability_contract_is_required(self):
+        base_patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs"
+        ]
+        match_patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs"
+        ]
+        self.assertIn(
+            r"ShouldClearPreloadAssets\(Type\s+nextGameType\)\s*\{\s*return\s+true;\s*\}",
+            base_patterns,
+        )
+        self.assertIn(r"nextGameType.IsAssignableFrom", match_patterns)
+        self.assertIn(r"GameFacade.CurrentGame.GetType", match_patterns)
+
     def test_match_game_assetbundle_flags_and_assignment_are_required(self):
         patterns = SOURCE_CONTRACTS[
             "Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs"
