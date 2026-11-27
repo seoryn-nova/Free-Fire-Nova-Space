@@ -1,4 +1,4 @@
-"""Small independent reference-model tests for the recovered TssSdt ring/XOR contract.
+"""Independent reference-model checks for recovered TssSdt ring/XOR behavior.
 
 These tests validate the decoded algorithm model only; they do not compile Unity C#.
 """
@@ -8,17 +8,19 @@ import unittest
 class LongSlotModel:
     def __init__(self, key: int, length: int = 3, initial_index: int = 0):
         self.values = [0] * length
-        self.key = key
+        self.write_key = key
+        self.xor_key = 0  # native m_xor_key starts at zero until first SetValue
         self.index = initial_index % length
 
     def get_value(self) -> int:
-        return self.values[self.index] ^ self.key
+        return self.values[self.index] ^ self.xor_key
 
     def set_value(self, value: int) -> None:
         next_index = self.index + 1
         if next_index == len(self.values):
             next_index = 0
-        self.values[next_index] = value ^ self.key
+        self.xor_key = self.write_key
+        self.values[next_index] = value ^ self.xor_key
         self.index = next_index
 
 
@@ -49,7 +51,7 @@ class TssSdtStorageModelTests(unittest.TestCase):
 
     def test_small_float_thousand_scale(self):
         for value in (0.0, 1.25, -9.875, 123.456):
-            stored = int(value * 1000.0)  # C# signed cast truncates toward zero
+            stored = int(value * 1000.0)
             self.assertAlmostEqual(stored / 1000.0, value, places=3)
 
 
