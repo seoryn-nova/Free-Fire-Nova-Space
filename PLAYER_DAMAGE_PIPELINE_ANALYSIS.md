@@ -68,9 +68,9 @@ Additional restored helper operations:
 - Limited-damage counters at +0xAC/+0xB0, including the native "unused count" comparison
 - The limited-damage weapon allow-list bitmask 0x3857 (Rifle, Sniper, HandGun, ShotGun, SubMachineGun, HealingGun, ChargeGun and HeavyWeapon)
 - Original 12-value PlayerAttributes movement selector restored as `MovementSpeedType`; native `GetSpeedByType` primary switch mapped (Run/Crouch/Creep/Dying/Dash/Swimming/SwimmingSurf/SwimmingDash/JetFly variants)
-- Native sky-speed helper formulas recovered: base movement settings `+0x90/+0x74/+0xB0` plus PlayerAttributes extras `+0xD0/+0xD4/+0xD8`; the global settings provider still needs type mapping
+- `COW.GameVarDef` (TypeDef 3437) is now mapped as the sky-speed settings provider; 11 movement defaults were restored from its native static constructor, and all three `GetSky*Max*Speed` helpers now have C# implementations backed by the recovered formulas
 
-This does not mean the complete damage formula has been restored. GetSkillDamageScale, the remaining shared-tail dependencies of GetSpeedByType, GetScatterRate, the managed provider binding for the recovered sky-speed accessors and several combat branches remain unresolved. The primary GetSpeedByType switch is documented in PLAYER_DAMAGE_SCALE_RECONSTRUCTION.md; its full C# implementation is blocked by the missing Player and global movement-settings APIs.
+This does not mean the complete damage formula has been restored. GetSkillDamageScale, the remaining shared-tail dependencies of GetSpeedByType, GetScatterRate, the remaining 1,043 `GameVarDef` static fields, remaining `GetSpeedByType` owner-dependent branches, and several combat branches remain unresolved. The primary GetSpeedByType switch is documented in PLAYER_DAMAGE_SCALE_RECONSTRUCTION.md; its full C# implementation is blocked by the missing Player and global movement-settings APIs.
 
 ## Confirmed calculator dependencies
 
