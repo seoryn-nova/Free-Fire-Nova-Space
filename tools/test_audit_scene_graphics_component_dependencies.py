@@ -43,6 +43,8 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
             r"first\.type\s*==\s*second\.type",
             r"first\.sub_type\.CompareTo\(second\.sub_type\)",
             r"vImSGew\.TryGetValue\(first\.type,\s*out\s+firstPriority\)",
+            r"if\s*\(!vImSGew\.TryGetValue\(first\.type,\s*out\s+firstPriority\)\)\s*firstPriority\s*=\s*4",
+            r"if\s*\(!vImSGew\.TryGetValue\(second\.type,\s*out\s+secondPriority\)\)\s*secondPriority\s*=\s*4",
             r"return\s+firstPriority\.CompareTo\(secondPriority\)",
             r"overrideModeList\.Sort\(comparer\.ua_0081oetm\)",
         )
