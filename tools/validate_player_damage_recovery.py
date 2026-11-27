@@ -88,6 +88,7 @@ def main():
         "+0x74": "_skillStreetBoySpeedScale",
         "+0x78": "_skillScatterRate",
         "+0x7C": "_skillScatterRateSighting",
+        "+0x80": "EffectOwner",
         "+0x98": "ShowEnermyTargetOnMap",
         "+0x99": "ShowEnermyTargetOnHud",
         "+0x9C": "_scaleMaps",
@@ -153,6 +154,21 @@ def main():
         "ExtraParachutingMaxVSpeed", "CostHPAddDamageScale", "FireIntervalScale",
     ):
         need(member in attr, "Missing PlayerAttributes member " + member)
+
+    need("public struct EffectOwnerData : IEquatable<EffectOwnerData>" in attr,
+         "EffectOwner data type missing")
+    need("[StructLayout(LayoutKind.Explicit, Size = 0x18)]" in attr,
+         "EffectOwner native struct size mismatch")
+    for marker in (
+        "[FieldOffset(0x00)] private uint _rawValue",
+        "[FieldOffset(0x04)] private uint _maskedValue",
+        "[FieldOffset(0x08)] private byte _highByte",
+        "[FieldOffset(0x09)] private byte _lowByte",
+        "[FieldOffset(0x10)] private ulong _singleBitMask",
+        "public static EffectOwnerData FromUInt(uint value)",
+        "public uint ToUInt()",
+    ):
+        need(marker in attr, "EffectOwner layout/conversion missing: " + marker)
 
     need("public Player Owner" in attr and "set { _owner = value; }" in attr,
          "Owner setter shape mismatch")
