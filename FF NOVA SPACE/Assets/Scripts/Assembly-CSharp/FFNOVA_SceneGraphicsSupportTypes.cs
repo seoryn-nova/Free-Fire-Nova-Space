@@ -55,41 +55,41 @@ namespace COW.Graphics
     {
         public class DistributionData
         {
-            public int m_meshID;
-            public DynamicGenerator.vBmRBI_005E m_type;
-            public Vector3 m_position;
-            public Vector3 m_scale;
-            public Quaternion m_rotation;
-            public Vector2 m_boundMin;
-            public Vector2 m_boundMax;
-            public int m_dirRndID;
+            public int m_meshID; // +0x08
+            public DynamicGenerator.vBmRBI_005E m_type; // +0x0C
+            public Vector3 m_position; // +0x10
+            public Vector3 m_scale; // +0x1C
+            public Quaternion m_rotation; // +0x28
+            public Vector2 m_boundMin; // +0x38
+            public Vector2 m_boundMax; // +0x40
+            public int m_dirRndID; // +0x48
         }
 
         public class DynamicPrefabInfo
         {
-            public GameObject m_prefab;
-            public GameObject m_collider;
+            public GameObject m_prefab; // +0x08
+            public GameObject m_collider; // +0x0C
             public DynamicGenerator.vBmRBI_005E m_type;
-            public int m_individualNum;
-            public bool m_receiveShadow;
+            public int m_individualNum; // +0x14
+            public bool m_receiveShadow; // +0x18
         }
 
         public class _0080eVf_007EbK
         {
-            public bool QnXUicc;
-            public DynamicMeshVisibleHelper AKGXkBM;
-            public List<KUkv_0082mP> NzHeIZz;
+            public bool QnXUicc; // +0x08
+            public DynamicMeshVisibleHelper AKGXkBM; // +0x0C
+            public List<KUkv_0082mP> NzHeIZz; // +0x10
         }
 
         public class KUkv_0082mP
         {
-            public GameObject VpuPKh_0060;
-            public List<Mesh> v_007CUtNAd;
-            public List<Renderer> hvw_007FHsd;
-            public List<Material> G_0080NEAfE;
-            public List<MaterialPropertyBlock> kNvuNjC;
-            public List<List<Material>> _007ElKQtlE;
-            public Vector3 pG_007DMQnL;
+            public GameObject VpuPKh_0060; // +0x08
+            public List<Mesh> v_007CUtNAd; // +0x0C
+            public List<Renderer> hvw_007FHsd; // +0x10
+            public List<Material> G_0080NEAfE; // +0x14
+            public List<MaterialPropertyBlock> kNvuNjC; // +0x18
+            public List<List<Material>> _007ElKQtlE; // +0x1C
+            public Vector3 pG_007DMQnL; // +0x20
         }
     }
 }
