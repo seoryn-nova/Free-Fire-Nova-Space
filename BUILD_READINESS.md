@@ -327,3 +327,19 @@ The IL2CPP declaration dump renders the generic singleton's static `m_Instance` 
 The click-effect visual methods (`Init`, `Show`, `Hide`, and the custom-input callbacks) were only present as method stubs in the available C# dump. They are explicitly left as compatibility placeholders; the source changes do **not** claim working click animations. The `UICamera` file is also only partially restored for the custom-input delegate contract, not as a complete NGUI camera implementation.
 
 The previous 13 serialized-layout diagnostics have not yet been re-run against a fresh AssetRipper export or Unity import after these source changes. Therefore no reduction in the diagnostic count is claimed.
+
+## 17. SceneGraphics field-layout recovery — 27 November 2026
+
+The IL2CPP declaration artifact identifies `COW.Graphics.SceneGraphics` as a 115-field component extending `MonoSingleton<SceneGraphics>`. The Unity project previously contained only an AssetRipper empty class.
+
+The integration branch now restores:
+
+- All 115 recovered instance-field declarations with decoded offsets from `+0x00C` through `+0x1FC`.
+- The public serialized field names and component references used for terrain, water, fog, lighting, maps, preview assets, trees, and grass.
+- The two property backing fields and their property accessors.
+- The public method signatures exposed by the IL2CPP declaration dump.
+- Minimal support declarations for the missing metadata types needed by those signatures.
+
+A static audit at `tools/audit_scene_graphics_field_layout.py` checks the 115 offset annotations, unique names/offsets, representative field offsets, required APIs/support types, and the pre-existing `SceneGraphics.cs.meta` GUID. The audit is wired into the recovery-model GitHub Actions workflow.
+
+**Behavior limit:** the SceneGraphics methods are compatibility stubs because the available C# declaration artifact contains no original method bodies. This restores the field/API contract only; terrain rendering, fog transitions, dynamic mesh management, texture downloads, and scene graphics behavior are not yet implemented. A fresh AssetRipper export audit and Unity 2018.4.11f1 compile are still required before claiming that any of the 13 prior serialized-layout diagnostics have been resolved.
