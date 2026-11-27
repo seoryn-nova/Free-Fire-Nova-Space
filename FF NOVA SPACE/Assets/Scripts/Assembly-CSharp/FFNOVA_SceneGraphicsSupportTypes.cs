@@ -69,7 +69,7 @@ namespace COW.Graphics
         {
             public GameObject m_prefab; // +0x08
             public GameObject m_collider; // +0x0C
-            public DynamicGenerator.vBmRBI_005E m_type;
+            public DynamicGenerator.vBmRBI_005E m_type; // +0x10
             public int m_individualNum; // +0x14
             public bool m_receiveShadow; // +0x18
         }
