@@ -55,3 +55,11 @@ python tools/audit_singleton_derived_types.py
 These are regression guards for restored declarations, field offsets, and Unity GUIDs. They do not execute the game's original rendering, material LOD, map-editor drawing, or click-animation methods.
 
 The CI acceptance signal remains a completed workflow job with visible successful steps. A failed job with an empty step list or unavailable logs is an infrastructure/pre-step failure, not evidence that the tests ran and failed.
+## Vegetation declaration manifest audit
+
+```sh
+python -m unittest discover -s tools -p "test_audit_vegetation_system_field_layout.py" -v
+python tools/audit_vegetation_system_field_layout.py
+```
+
+This checks the ordered field type/name/visibility/offset manifests for the 162 TreeSystem and 86 GrassSystem recovered records, plus the Grass ScriptableObject and vegetation support declarations.
