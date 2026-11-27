@@ -208,10 +208,10 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
             "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs"
         ]
         required = (
-            r"public\\s+ObjectPoolCallbackBase\\(\\)[\\s\\S]*?m_IsInPool\\s*=\\s*true",
-            r"OnAllocated\\(\\)[\\s\\S]*?m_IsInPool\\s*=\\s*false",
-            r"OnCollected\\(\\)[\\s\\S]*?m_IsInPool\\s*=\\s*true",
-            r"IsInPool\\(\\)[\\s\\S]*?return\\s+m_IsInPool",
+            r"public\s+ObjectPoolCallbackBase\(\)[\s\S]*?m_IsInPool\s*=\s*true",
+            r"OnAllocated\(\)[\s\S]*?m_IsInPool\s*=\s*false",
+            r"OnCollected\(\)[\s\S]*?m_IsInPool\s*=\s*true",
+            r"IsInPool\(\)[\s\S]*?return\s+m_IsInPool",
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
