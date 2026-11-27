@@ -100,7 +100,17 @@ namespace COW
         public void RoomSpectatorRequestQuitMatch() { }
         public void RequestQuitMatch(EQuitGameReason reason = EQuitGameReason.Normal) { }
         public void OnQuitMatchToLobby() { }
-        public override bool ShouldClearPreloadAssets(Type nextGameType) { return false; }
+        public override bool ShouldClearPreloadAssets(Type nextGameType)
+        {
+            // Native RVA 0x102DB88:
+            // - A null next-game Type returns true.
+            // - Otherwise call nextGameType.IsAssignableFrom(CurrentGame.GetType())
+            //   and invert the result.
+            if (nextGameType == null)
+                return true;
+
+            return !nextGameType.IsAssignableFrom(GameFacade.CurrentGame.GetType());
+        }
         public InGameCutsceneManager GetInGameCutsceneManager() { return m_InGameCutsceneManager; }
         public void RegisterInGameCutsceneManager(InGameCutsceneManager manager) { }
         protected override void OnInputUpdate() { }
