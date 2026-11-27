@@ -85629,9 +85629,32 @@ MonoBehaviour:
   m_GameObject: {fileID: 38}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0000000deadbeef15deadf00d0000000, type: 2}
+  m_Script: {fileID: 11500000, guid: 4faee3ac0b3179a8b2665bf3b953bf97, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  streamerActive: 1
+  sceneCollection: {fileID: 11400001, guid: c1000000000000000000000000000007, type: 3}
+  splits: []
+  loadingRange: {x: 8, y: 0, z: 8}
+  useLoadingRangeMin: 0
+  loadingRangeMin: {x: 2, y: 0, z: 2}
+  deloadingRange: {x: 8, y: 0, z: 8}
+  loadingMaxY: 0
+  positionCheckTime: 0.10000000149011612
+  destroyTileDelay: 3
+  maxParallelSceneLoading: 10
+  sceneLoadWaitFrames: 1
+  isPreviewLayer: 1
+  looping: 0
+  player: {fileID: 0}
+  spawnedPlayer: 1
+  playerTag: Player
+  showLoadingScreen: 1
+  initialized: 0
+  tilesToLoad: 2147483647
+  tilesLoaded: 0
+  currentMove: {x: 0, y: 0, z: 0}
+  currentRange: {x: 0, y: 0, z: 0}
 --- !u!114 &5303
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -85761,9 +85784,32 @@ MonoBehaviour:
   m_GameObject: {fileID: 124}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0000000deadbeef15deadf00d0000000, type: 2}
+  m_Script: {fileID: 11500000, guid: 4faee3ac0b3179a8b2665bf3b953bf97, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  streamerActive: 1
+  sceneCollection: {fileID: 11400001, guid: c1000000000000000000000000000006, type: 3}
+  splits: []
+  loadingRange: {x: 2, y: 0, z: 2}
+  useLoadingRangeMin: 0
+  loadingRangeMin: {x: 2, y: 0, z: 2}
+  deloadingRange: {x: 2, y: 0, z: 2}
+  loadingMaxY: 260
+  positionCheckTime: 0.10000000149011612
+  destroyTileDelay: 3
+  maxParallelSceneLoading: 3
+  sceneLoadWaitFrames: 3
+  isPreviewLayer: 0
+  looping: 0
+  player: {fileID: 0}
+  spawnedPlayer: 1
+  playerTag: Player
+  showLoadingScreen: 1
+  initialized: 0
+  tilesToLoad: 2147483647
+  tilesLoaded: 0
+  currentMove: {x: 0, y: 0, z: 0}
+  currentRange: {x: 0, y: 0, z: 0}
 --- !u!114 &5314
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -85773,9 +85819,32 @@ MonoBehaviour:
   m_GameObject: {fileID: 128}
   m_Enabled: 0
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0000000deadbeef15deadf00d0000000, type: 2}
+  m_Script: {fileID: 11500000, guid: 4faee3ac0b3179a8b2665bf3b953bf97, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  streamerActive: 1
+  sceneCollection: {fileID: 11400001, guid: c1000000000000000000000000000005, type: 3}
+  splits: []
+  loadingRange: {x: 2, y: 0, z: 2}
+  useLoadingRangeMin: 0
+  loadingRangeMin: {x: 2, y: 0, z: 2}
+  deloadingRange: {x: 2, y: 0, z: 2}
+  loadingMaxY: 150
+  positionCheckTime: 0.10000000149011612
+  destroyTileDelay: 3
+  maxParallelSceneLoading: 3
+  sceneLoadWaitFrames: 3
+  isPreviewLayer: 0
+  looping: 0
+  player: {fileID: 0}
+  spawnedPlayer: 1
+  playerTag: Player
+  showLoadingScreen: 1
+  initialized: 0
+  tilesToLoad: 2147483647
+  tilesLoaded: 0
+  currentMove: {x: 0, y: 0, z: 0}
+  currentRange: {x: 0, y: 0, z: 0}
 --- !u!114 &5315
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -86397,9 +86466,32 @@ MonoBehaviour:
   m_GameObject: {fileID: 391}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0000000deadbeef15deadf00d0000000, type: 2}
+  m_Script: {fileID: 11500000, guid: 4faee3ac0b3179a8b2665bf3b953bf97, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  streamerActive: 1
+  sceneCollection: {fileID: 11400001, guid: c1000000000000000000000000000008, type: 3}
+  splits: []
+  loadingRange: {x: 2, y: 0, z: 2}
+  useLoadingRangeMin: 0
+  loadingRangeMin: {x: 2, y: 0, z: 2}
+  deloadingRange: {x: 2, y: 0, z: 2}
+  loadingMaxY: 150
+  positionCheckTime: 0.10000000149011612
+  destroyTileDelay: 3
+  maxParallelSceneLoading: 3
+  sceneLoadWaitFrames: 3
+  isPreviewLayer: 0
+  looping: 0
+  player: {fileID: 0}
+  spawnedPlayer: 1
+  playerTag: Player
+  showLoadingScreen: 1
+  initialized: 0
+  tilesToLoad: 2147483647
+  tilesLoaded: 0
+  currentMove: {x: 0, y: 0, z: 0}
+  currentRange: {x: 0, y: 0, z: 0}
 --- !u!114 &5367
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1,0 +1,28 @@
+name: Validate reconstructed scene streaming
+on:
+  push:
+    branches: [main]
+    paths:
+      - "FF NOVA SPACE/Assets/Resources/FFNOVA/Collections/**"
+      - "FF NOVA SPACE/Assets/Scenes/level5.unity"
+      - "FF NOVA SPACE/Assets/Scenes/level7.unity"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/WorldStreamer/Streamer.cs"
+      - "AuxiliaryFiles/FFNOVA_SCENE_STREAMING_CONFIG.json"
+      - "AuxiliaryFiles/scene_streaming_cells.csv"
+      - "tools/validate_scene_streaming_recovery.py"
+      - ".github/workflows/scene-streaming-recovery-validation.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the recovered project
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate recovered scene data and references
+        run: python tools/validate_scene_streaming_recovery.py
