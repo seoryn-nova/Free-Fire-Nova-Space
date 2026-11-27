@@ -8,6 +8,7 @@ on:
       - "tools/test_tss_sdt_storage_model.py"
       - "tools/test_validate_player_movement_metadata.py"
       - "tools/validate_player_movement_metadata.py"
+      - "tools/TssSdtSmokeTests/**"
       - ".github/workflows/ffnova-recovery-model-tests.yml"
   pull_request:
     branches:
@@ -40,3 +41,11 @@ jobs:
 
       - name: Test IL2CPP movement metadata validator
         run: python -m unittest discover -s tools -p "test_validate_player_movement_metadata.py" -v
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build and execute the production TssSdt C# sources
+        run: dotnet run --project tools/TssSdtSmokeTests/TssSdtSmokeTests.csproj --configuration Release
