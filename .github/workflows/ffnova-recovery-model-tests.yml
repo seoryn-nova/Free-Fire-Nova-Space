@@ -44,6 +44,8 @@ on:
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/TreeSystem.cs.meta"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/FFNOVA_VegetationDataTypes.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/FFNOVA_VegetationDataTypes.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs.meta"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs.meta"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/COWGameBase.cs"
