@@ -574,7 +574,7 @@ Indices 0–3 remain null in the working array by design of the observed native 
 - `GameFacade` is no longer represented as an AssetRipper MonoBehaviour shell; the focused source now restores its static `CurrentGame` and `LevelVisualStyle` fields and exposes a guarded current-match-type accessor.
 - `SceneGraphicsQuality.shadowType` is restored at its native static field offset.
 - The `BNSo_007CW_007E` enum has its exact 0/1/2 values in the SceneGraphics support source.
-- The match accessor uses reflection to enforce the recovered exact match class name and property because the full obfuscated match class is still a partial shell. This is a compatibility bridge, not a claim that the full match class has been reconstructed.
+- `GameFacade.CurrentMatch()` now follows the native two-stage type gate (`COWGameBase`, then `MatchGame`) and calls `MatchGame.GetMatch()`. `GetCurrentMatchTypeName()` reads the match object's `JQ_007Dcw_005DN` property directly. The complete TypeDef 4316 match-object state model is still a partial shim.
 
 ### Validation boundary
 
@@ -586,7 +586,7 @@ The native method `DynamicMeshVisibleHelper.NeedShowWithType()` at RVA `0x13B679
 
 ### Recovered decision flow
 
-1. Resolve the current match through the GameFacade current-match type gate and its `JQ_007Dcw_005DN` string property.
+1. Resolve the current match through `GameFacade.CurrentMatch()`, which checks `CurrentGame` as `COWGameBase` and `MatchGame`, then returns `m_Match`.
 2. Return false when there is no current match or when its match-type string is null/empty.
 3. Lowercase the current match type.
 4. Iterate `ShowWithType` and lowercase each entry.
@@ -604,6 +604,34 @@ The SceneGraphics component audit now checks the current-match bridge, null/empt
 
 The native `GameFacade.SetCurrentGame(BaseGame)` method at RVA `0x11CC1E8` was disassembled. After the normal IL2CPP class-initialization guard, its only application operation is a direct write of the argument to the `CurrentGame` static field at offset `+0x00`.
 
-The Unity source now exposes the recovered static field and implements the same direct assignment. The current-match type accessor reads this field and applies the recovered match-type identity gate before reading `JQ_007Dcw_005DN`.
+The Unity source now exposes the recovered static field and implements the same direct assignment. `CurrentMatch()` reads this static field, performs the recovered `COWGameBase` and `MatchGame` assignability checks, then returns `MatchGame.GetMatch()` (the direct `m_Match` field read).
 
 The SceneGraphics source audit and unit tests now guard the setter signature and direct field assignment. This does not restore the rest of GameFacade's many networking, UI, or game-state methods.
+
+## 28. Native CurrentMatch object path and base hierarchy restored — 27 November 2026
+
+A review of the native ARMv7 methods and matching IL2CPP declarations resolved the earlier incorrect assumption that `CurrentGame` itself was the match object.
+
+### Native call chain
+
+- `GameFacade.CurrentMatch()` (`0x11CCBB0`) reads the static `GameFacade.CurrentGame` field.
+- The native method performs two runtime type checks against the game object: first the COW game base, then the match-game subtype.
+- It tail-branches to `MatchGame.GetMatch()` (`0x102A7B0`).
+- `MatchGame.GetMatch()` is exactly two ARMv7 instructions: `LDR r0, [r0, #0x38]` followed by `BX lr`. The field at `MatchGame +0x38` is `m_Match`.
+- `_0060Z_0082tmgF.JQ_007Dcw_005DN` (`0x9E8BDC`) directly loads the match-type string at match-object offset `+0x138`.
+
+### Source hierarchy corrected
+
+The previous AssetRipper shells incorrectly made all three classes Unity MonoBehaviours. Their matching declarations are:
+
+- `GCommon.BaseGame`: abstract managed class, not a `MonoBehaviour`.
+- `COW.COWGameBase`: abstract class deriving from `BaseGame`.
+- `COW.MatchGame`: abstract class deriving from `COWGameBase`, with `m_Match` at `+0x38`.
+
+Those class declarations and the relevant field/API contracts have now been restored in the Unity source. Existing sidecar GUIDs were retained for all three files. `GameFacade.CurrentMatch()` now uses the recovered class hierarchy rather than reflection against `CurrentGame`.
+
+### Remaining scope
+
+The recovered `BaseGame`, `COWGameBase`, and `MatchGame` method bodies are still mostly compatibility stubs. The `_0060Z_0082tmgF` support class currently carries only the match-type-name bridge needed by the graphics predicates; it does **not** reconstruct the complete match object's state or networking model. `COWGameBase.IsMatchGame()` is also a conservative type predicate pending exact reconstruction of its native state checks.
+
+This is a source-level hierarchy and call-chain recovery. It has not yet been compiled or tested inside Unity, and it does not make match gameplay or server-authoritative networking operational.
