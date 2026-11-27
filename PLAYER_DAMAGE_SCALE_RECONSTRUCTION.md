@@ -83,11 +83,41 @@ Owner is a setter-only property backed by +0x0C. The public EffectOwner field at
 
 The nested enum values are Moco=0 and DeliveryMarkEnemy=1. The native spelling RemvoeMarkState is preserved to match the original API.
 
+## Movement-speed lookup reconstruction
+
+**Native method:** `PlayerAttributes.GetSpeedByType` at RVA `0xC2E350`  
+**Selector:** original nested enum TypeDef 4762; the restored source name is `MovementSpeedType`.
+
+The native switch accepts values 0–11. Any value above 11 returns `-1.0f`. The original numeric enum values are restored in `PlayerAttributes.cs`:
+
+| Value | Selector | Confirmed primary source |
+|---:|---|---|
+| 0 | Run | movement-settings object at owner-independent global config offset `+0x00` |
+| 1 | Crouch | config `+0x08`, multiplied by the aggregate scale map for key 4 (`CrouchSpeed`) |
+| 2 | Creep | config `+0x0C` |
+| 3 | Dying | config `+0x10` |
+| 4 | Dash | recursively obtains Run speed, multiplies config `+0x04` and special-speed factor key `-1` |
+| 5 | Swimming | config `+0x1E8` (488) |
+| 6 | SwimmingSurf | owner's current `SkyboardData.swimSurfingSpeed` at object offset `+0x40` when positive; otherwise config `+0x1EC` (492) |
+| 7 | SwimmingDash | config `+0x1E8` × config `+0x1F4` (500) × special-speed factor key `-1` |
+| 8 | JetFly | first `TssSdtSmallFloat` movement value in current `eoFJwfC` jet-pack data, offset `+0x10` |
+| 9 | JetFlyDash | second jet-pack movement value, offset `+0x14` |
+| 10 | JetFlyV | third jet-pack movement value, offset `+0x18` |
+| 11 | JetFlyVDash | fourth jet-pack movement value, offset `+0x1C` |
+
+For the four JetFly selectors, the native code converts the selected `TssSdtSmallFloat` through its implicit-float operator at RVA `0x1BF17C8`. If the current jet-pack data object is absent, the switch falls back to a zero float for those branches.
+
+The `SkyboardData` offset is independently supported by the IL2CPP field metadata: the encrypted field offset for `swimSurfingSpeed` decodes to `+0x40` using the metadata page mask `0x1F1F1F1F`. The branch tests this value against zero before selecting it or the global fallback.
+
+After the primary switch, the native method enters shared conditional logic that reads the owner's held item and applies more movement modifiers. It also calls `GetSpecialRunSpeedScale` with several negative keys (including `-1`, `-3`, `-5`, `-6`, `-7`, and conditional keys `-9`, `-10`, `-11`); their exact gameplay labels are not yet established. A conditional branch reads the `+0x74` StreetBoy speed scale and uses `Mathf.Min(1.0f, value)`. Four Symbols mode gates additional factors. The values and predicates behind every shared-tail branch are not yet fully mapped, so this is a verified branch map, not a replacement formula.
+
+**Why the C# method is not yet implemented:** `Player.cs` is still an AssetRipper dummy shell, so the required owner APIs (`get_CurSkyboardData`, `get_CurrentJetPackData`, `GetItemOnHand`) and their state are not available in the reconstructed project. The native lookup also reads the original global movement-settings object, whose managed type and field API have not yet been mapped. The enum is restored, but a partial C# method with guessed defaults would silently diverge from the original client.
+
 ## Still unresolved
 
 The following native methods have nontrivial logic and are not replaced with guesses:
 
-- GetSpeedByType (RVA 0xC2E350)
+- Remaining shared-tail conditions and managed dependencies inside GetSpeedByType (RVA 0xC2E350); the primary 12-way switch is now mapped
 - GetScatterRate (RVA 0xC2F17C)
 - GetSkySurfingMaxHSpeed / GetSkyDivingMaxHSpeed / GetParachutingMaxVSpeed
 - IsSkillDamageLimitedScaleEffecting / GetSkillDamageScale
