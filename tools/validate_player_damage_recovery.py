@@ -93,9 +93,9 @@ def main():
         "+0x9C": "_scaleMaps",
         "+0xA0": "_grenadeDamageScale",
         "+0xA4": "_grenadeRangeScale",
-        "+0xA8": "_nativeFloatA8",
-        "+0xAC": "_skillDamageLimitedScaleMin",
-        "+0xB0": "_skillDamageLimitedScaleMax",
+        "+0xA8": "_extraLimitedTimeDamageRate",
+        "+0xAC": "_damageLimitedTimes",
+        "+0xB0": "_damageEffectTimes",
         "+0xB4": "_scatterSpeedClientScale",
         "+0xB8": "_skillStreetBoyScatterMaxScale",
         "+0xBC": "_scatterMaxClientScale",
@@ -117,6 +117,22 @@ def main():
         need(matches, "Missing recovered field " + field)
         need(any(offset in line for line in matches),
              "Field offset annotation mismatch: {} {}".format(offset, field))
+
+    default_scale_fields = (
+        "_driveSpeedScale", "_debugSpeedScale", "_eatSpeedScale",
+        "_fistStrengthenScale", "_fsModeUseMedikitFasterRate",
+        "_buffDamageRate", "_skillStreetBoySpeedScale",
+        "_grenadeDamageScale", "_grenadeRangeScale", "_extraLimitedTimeDamageRate",
+        "_scatterSpeedClientScale", "_skillStreetBoyScatterMaxScale",
+        "_scatterMaxClientScale", "_attackDelayScale",
+        "_itemHealingEffectScale", "GrenadeThrowSpeedScale",
+        "_costHPAddDamageScale", "_fireIntervalScale",
+    )
+    for field in default_scale_fields:
+        need(
+            re.search(r"\\b{}\\s*=\\s*1\\.0f\\s*;".format(re.escape(field)), attr) is not None,
+            "Native constructor default mismatch: " + field,
+        )
 
     for member in (
         "DriveSpeedScale", "EatSpeedScale", "FistStrengthenScale",
@@ -182,10 +198,35 @@ def main():
          "_fsModeWeaponTypeDamageRates.Remove(weaponType);" in weapon_body,
          "FS-mode weapon-rate update semantics changed")
 
+    for marker in (
+        "public void UpdateExtraLimitedTimeDamageRate(float delta)",
+        "public float GetExtraLimitedTimesDamageRate()",
+        "public void UpdateExtraDamageLimitedTimes(int delta)",
+        "public int GetDamageLimitedTimes()",
+        "public void UpdateDamageEffectTimes(int delta)",
+        "public int GetDamageEffectTimes()",
+        "public bool HasUnusedLimitedTimesDamage()",
+        "public bool IsLimitedTimesDamageValidWeapon(DamageLimitedWeaponType weaponType)",
+    ):
+        need(marker in attr, "Missing limited-damage operation " + marker)
+    need("_extraLimitedTimeDamageRate += delta;" in attr, "Extra limited-time damage rate must accumulate")
+    need("_damageLimitedTimes += delta;" in attr, "Limited-damage counter must accumulate")
+    need("_damageEffectTimes += delta;" in attr, "Damage-effect counter must accumulate")
+    need("return _damageEffectTimes < _damageLimitedTimes;" in attr,
+         "HasUnusedLimitedTimesDamage comparison changed")
+    need("return (0x3857 & (1 << value)) != 0;" in attr,
+         "Limited-damage weapon allow-list mask changed")
+    for marker in (
+        "Rifle = 0", "Sniper = 1", "HandGun = 2", "ShotGun = 4",
+        "SubMachineGun = 6", "HealingGun = 11", "ChargeGun = 12",
+        "HeavyWeapon = 13", "ForAll = 255",
+    ):
+        need(marker in attr, "Weapon enum value changed: " + marker)
+
     need(attr.count("{") == attr.count("}"), "PlayerAttributes braces are unbalanced")
     need(scale.count("{") == scale.count("}"), "dlaSAEu braces are unbalanced")
 
-    print("PASS: original GUIDs; 53 field offsets; direct accessors; scale/reload/mark-state behavior.")
+    print("PASS: original GUIDs; {} field offsets; direct accessors; scale/reload/mark-state/limited-damage behavior.".format(len(expected_offsets)))
     print("NOTE: Unity C# compilation and combat runtime behavior still require Editor/device testing.")
 
 
