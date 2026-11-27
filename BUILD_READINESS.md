@@ -522,3 +522,30 @@ The backing match object is still an AssetRipper dummy shell, and its type has o
 ### Native prefab resource lookup is under analysis
 
 GrassSystem.CombinePrefabResName at RVA 0x13BF58C uppercases the map name and combines it with the resource name and a static string input. GrassSystem.GetPrefabByResName at RVA 0x13BF64C validates the name, resolves a typed ResourceID, and calls ResourceManager.GetResource before checking the returned Unity object type. The static prefix/sentinel string and several shared generic helper targets still need exact symbol resolution, so these two methods remain stubs for now.
+
+## 24. TextureOverride resource-loading helper recovered — 27 November 2026
+
+The ARMv7 implementation of private `TextureOverride.vz_0060cBCV(string[])` at RVA `0x17B5B34` has now been translated into the Unity C# source. This completes the resource-load-to-material-assignment helper that was previously a stub.
+
+### Native behavior preserved
+
+1. Requires the cached `MeshRenderer` and its `sharedMaterial`; returns null when either Unity object is null.
+2. Requires both `textureNames` and `texturePaths` arrays and checks that their lengths match; otherwise returns null.
+3. Retrieves the component material through `GetMaterial()`.
+4. Iterates exactly `texturePaths.Length` entries from the selected input array.
+5. Skips null or empty paths.
+6. Calls `UnityEngine.Resources.Load(path)` for each non-empty path.
+7. Casts the returned Unity object to `Texture`. A missing resource remains null and is passed to `Material.SetTexture` (clearing that property); a resource of an incompatible type follows the native cast-failure path.
+8. Calls `material.SetTexture(textureNames[i], texture)` and returns the selected material.
+
+The implementation is intentionally narrow: it does not add a guessed fallback, does not use AssetBundles or a different resource manager, and does not silently ignore a missing texture object.
+
+### Why the public wrapper remains incomplete
+
+The public `ApplyOverrideTextures()` at RVA `0x17B3408` prepares a working texture-path array and selects overrides by `OverrideMode`. Disassembly shows branches for Snow, RTShadow and RegionActivity-related state, plus a separate path-selection flow. Some predicates depend on obfuscated global singleton fields and the exact runtime owner/type has not yet been fully mapped; the observed Type_HD branch is also not sufficiently explained to reproduce safely.
+
+Therefore `ApplyOverrideTextures()` remains explicitly unimplemented rather than applying an incorrect mode. The private texture-loading helper is now real source code, but this does not yet make the full scene texture-override pipeline operational.
+
+### Regression guard
+
+The SceneGraphics component audit now checks the helper signature, renderer/material guards, matching source-array lengths, null/empty path handling, `Resources.Load`, the `Texture` cast, and indexed `Material.SetTexture` assignment. These are source-contract tests only; Unity compilation and visual runtime verification remain outstanding.
