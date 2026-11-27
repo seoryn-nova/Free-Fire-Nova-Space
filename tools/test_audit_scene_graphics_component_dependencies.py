@@ -82,6 +82,16 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         self.assertIn(r"internal\s+abstract\s+class\s+MatchGame\s*:\s*COWGameBase", match_patterns)
         self.assertIn(r"protected\s+_0060Z_0082tmgF\s+m_Match\s*;\s*//\s*\+0x38", match_patterns)
 
+    def test_match_type_string_field_offset_is_required(self):
+        support_patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs"
+        ]
+        self.assertIn(
+            r"private\s+string\s+m_MatchTypeName\s*;\s*//\s*\+0x138",
+            support_patterns,
+        )
+        self.assertIn(r"return\s+m_MatchTypeName", support_patterns)
+
     def test_facade_and_shadow_enum_contracts_are_audited(self):
         self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs", SOURCE_CONTRACTS)
         self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GamePlay/SceneGraphicsQuality.cs", SOURCE_CONTRACTS)
