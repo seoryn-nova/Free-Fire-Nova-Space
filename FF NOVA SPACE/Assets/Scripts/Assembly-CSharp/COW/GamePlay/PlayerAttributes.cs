@@ -45,8 +45,6 @@ namespace COW.GamePlay
         private float _extraLimitedTimeDamageRate = 1.0f;  // +0xA8
         private int _damageLimitedTimes;                      // +0xAC
         private int _damageEffectTimes;                       // +0xB0
-        private int _skillDamageLimitedScaleMin;              // recovered semantic mapping to verify
-        private int _skillDamageLimitedScaleMax;              // recovered semantic mapping to verify
         private float _scatterSpeedClientScale = 1.0f;      // +0xB4
         private float _skillStreetBoyScatterMaxScale = 1.0f;// +0xB8
         private float _scatterMaxClientScale = 1.0f;        // +0xBC
