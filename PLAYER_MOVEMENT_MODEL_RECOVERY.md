@@ -121,7 +121,7 @@ The validator checks the six TypeDef identities, protected field-offset decoding
 
 ## Next recovery step
 
-Next: validate the restored TssSdt source in Unity 2018.4.11f1, then complete the `eoFJwfC` CSV column mapping and trace the unresolved shared movement modifier tail. The larger `Player` and `AttackableEntity` APIs remain separate recovery tasks.
+Next: obtain a successful production-source C# smoke-test run, then validate the restored source in Unity 2018.4.11f1. After that, complete the `eoFJwfC` CSV column mapping and trace the unresolved shared movement modifier tail. The larger `Player` and `AttackableEntity` APIs remain separate recovery tasks.
 
 ## 27 November 2026 update — TssSdt backing storage recovered
 
@@ -131,9 +131,9 @@ The native ARMv7 bodies for the storage wrappers have now been traced further. S
 - `TssSdtLongSlot.cs`: XOR read/write and three-element ring-index rotation.
 - `TssSdtSmallFloat.cs`: lazy slot creation, 1000.0f scale, and implicit conversions.
 
-The decoded native bodies establish those contracts, including the no-op `CollectSlot` and allocation-only `NewSlot`. Two points remain deliberately approximate: the initial slot-index source in the native constructor is not fully resolved (the reconstructed constructor starts at zero, which is neutral for an untouched zero-filled slot), and the exact edge-case conversion behavior of the native float-to-Int64 helper is not yet proven. See [TSS_SDT_STORAGE_RECOVERY_20261127.md](TSS_SDT_STORAGE_RECOVERY_20261127.md).
+The decoded native bodies establish those contracts, including the no-op `CollectSlot` and allocation-only `NewSlot`. The initial cursor contract is resolved: `GetRandomValueIndex` reads the factory's current int XOR-key field, and the constructor stores that value modulo the three-element array length. The field is zero until the int-key generator has been used, so first-call ordering in the full application still matters. The exact edge-case conversion behavior of the native float-to-Int64 helper is not yet proven. See [TSS_SDT_STORAGE_RECOVERY_20261127.md](TSS_SDT_STORAGE_RECOVERY_20261127.md).
 
-A four-case Python reference-model test was run successfully for initial zero reads, XOR reversibility, three-slot rotation/wraparound, and thousand-scale float conversion. This is a reference-model test only; it is not a C# compile or Unity runtime test. The `Player.cs` class remains a separate AssetRipper shell, so these types alone do not complete Player movement or make gameplay playable.
+A five-test Python reference-model suite was added for initial zero reads, initial cursor modulo behavior, XOR reversibility, three-slot rotation/wraparound, and thousand-scale float conversion. This is a reference-model test only; it is not a C# compile or Unity runtime test. A separate .NET 8 harness now compiles and executes the production C# source files, but its GitHub Actions job has not yet completed any steps. The `Player.cs` class remains a separate AssetRipper shell, so these types alone do not complete Player movement or make gameplay playable.
 ## 27 November 2026 update — primary movement source chain
 
 The integration branch now contains partial source models for `GCommon.ResourceID`, `GCommon.IGetId`, `COW.ESourceType`, `SkyboardData`, and `eoFJwfC`. The Unity `Player` shell now derives from `AttackableEntity` and exposes the recovered skyboard/jet-data owner links.
