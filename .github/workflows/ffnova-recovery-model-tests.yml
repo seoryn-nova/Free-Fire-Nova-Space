@@ -51,6 +51,8 @@ on:
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/IObjectPoolCallback.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs.meta"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs.meta"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs.meta"
