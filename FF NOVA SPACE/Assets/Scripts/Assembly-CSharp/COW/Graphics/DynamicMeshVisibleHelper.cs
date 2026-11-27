@@ -3,8 +3,8 @@ using UnityEngine;
 namespace COW.Graphics
 {
     /// <summary>
-    /// Free Fire 1.62.2 DynamicMeshVisibleHelper declaration recovery.
-    /// The visibility matching predicate is not present as recovered source.
+    /// Free Fire 1.62.2 DynamicMeshVisibleHelper source recovery.
+    /// NeedShowWithType is reconstructed from native ARMv7 behavior.
     /// </summary>
     public class DynamicMeshVisibleHelper : MonoBehaviour
     {
