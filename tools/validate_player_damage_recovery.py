@@ -14,6 +14,7 @@ ATTR = PROJECT / "Assets/Scripts/Assembly-CSharp/COW/GamePlay/PlayerAttributes.c
 ATTR_META = Path(str(ATTR) + ".meta")
 SCALE = PROJECT / "Assets/Scripts/Assembly-CSharp/GCommon/Obfuscate/dlaSAEu.cs"
 SCALE_META = Path(str(SCALE) + ".meta")
+GAME_VAR_DEF = PROJECT / "Assets/Scripts/Assembly-CSharp/COW/GameVarDef.cs"
 
 
 def need(condition, message):
@@ -35,12 +36,44 @@ def main():
     attr_meta = ATTR_META.read_text(encoding="utf-8")
     scale = SCALE.read_text(encoding="utf-8")
     scale_meta = SCALE_META.read_text(encoding="utf-8")
+    game_var_def = GAME_VAR_DEF.read_text(encoding="utf-8")
+
 
     need("guid: 46e8fd3647cbd920424609ddd0608915" in attr_meta,
          "PlayerAttributes .meta GUID changed")
     need("guid: d1a22b003e4f4e5891f1a72201620001" in scale_meta,
          "dlaSAEu .meta GUID changed")
     need("Dummy class." not in attr, "PlayerAttributes still contains AssetRipper dummy stub")
+    need("Dummy class." not in game_var_def, "GameVarDef still contains AssetRipper dummy stub")
+    need("public class GameVarDef" in game_var_def and ": MonoBehaviour" not in game_var_def,
+         "GameVarDef managed base type mismatch")
+    native_defaults = {
+        "RunSpeed": "3.25f",
+        "DashSpeedScale": "1.4f",
+        "CrouchSpeed": "1.9f",
+        "CreepSpeed": "0.8f",
+        "DieingSpeed": "0.5f",
+        "SkyDivingMaxHSpeed": "5.0f",
+        "SkySurfingMaxHSpeed": "20.0f",
+        "ParachutingMaxVSpeed": "-8.0f",
+        "SwimSpeed": "2.4f",
+        "SwimSurfSpeed": "2.9f",
+        "SwimDashScale": "1.1f",
+    }
+    for name, value in native_defaults.items():
+        need(
+            "public static readonly float {} = {};".format(name, value) in game_var_def,
+            "GameVarDef native static default mismatch: " + name,
+        )
+    for marker in (
+        "public float GetSkySurfingMaxHSpeed()",
+        "return GameVarDef.SkySurfingMaxHSpeed + _extraSkySurfingMaxHSpeed;",
+        "public float GetSkyDivingMaxHSpeed()",
+        "return GameVarDef.SkyDivingMaxHSpeed + _extraSkyDivingMaxHSpeed;",
+        "public float GetParachutingMaxVSpeed()",
+        "return GameVarDef.ParachutingMaxVSpeed + _extraParachutingMaxVSpeed;",
+    ):
+        need(marker in attr, "Sky movement speed accessor missing/mismatch: " + marker)
 
     for marker in (
         "public class dlaSAEu",
@@ -251,7 +284,7 @@ def main():
     need(attr.count("{") == attr.count("}"), "PlayerAttributes braces are unbalanced")
     need(scale.count("{") == scale.count("}"), "dlaSAEu braces are unbalanced")
 
-    print("PASS: original GUIDs; {} field offsets; direct accessors; scale/reload/mark-state/limited-damage behavior.".format(len(expected_offsets)))
+    print("PASS: original GUIDs; {} PlayerAttributes offsets; dlaSAEu; limited-damage; EffectOwner; GameVarDef defaults; sky-speed accessors.".format(len(expected_offsets)))
     print("NOTE: Unity C# compilation and combat runtime behavior still require Editor/device testing.")
 
 
