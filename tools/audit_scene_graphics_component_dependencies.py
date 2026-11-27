@@ -50,6 +50,24 @@ EXPECTED_FIELDS = {
 }
 
 SOURCE_CONTRACTS = {
+    "Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs": (
+        r"internal\s+class\s+GameFacade",
+        r"public\s+static\s+BaseGame\s+CurrentGame",
+        r"public\s+static\s+uint\s+LevelVisualStyle",
+        r"GetCurrentMatchTypeName",
+        r"COW\.GamePlay\._0060Z_0082tmgF",
+        r"JQ_007Dcw_005DN",
+    ),
+    "Assets/Scripts/Assembly-CSharp/COW/GamePlay/SceneGraphicsQuality.cs": (
+        r"class\s+SceneGraphicsQuality\s*:\s*MonoBehaviour",
+        r"public\s+static\s+BNSo_007CW_007E\s+shadowType",
+    ),
+    "Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs": (
+        r"enum\s+BNSo_007CW_007E",
+        r"None\s*=\s*0",
+        r"DummyShadow\s*=\s*1",
+        r"RTShadow\s*=\s*2",
+    ),
     "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs": (
         r"class\s+TextureOverride\s*:\s*MonoBehaviour",
         r"\[ExecuteInEditMode\]",
@@ -71,6 +89,14 @@ SOURCE_CONTRACTS = {
         "Resources\\.Load\\(texturePath\\)",
         "Texture\\s+texture\\s*=\\s*loadedTexture\\s+as\\s+Texture",
         "material\\.SetTexture\\(textureNames\\[i\\],\\s*texture\\)",
+        "new string\\[pathCount\\]",
+        "GameFacade\\.LevelVisualStyle\\s*&\\s*0x02u",
+        "SceneGraphicsQuality\\.shadowType\\s*==\\s*BNSo_007CW_007E\\.RTShadow",
+        "GameFacade\\.GetCurrentMatchTypeName\\(\\)",
+        "currentMatchType\\.ToLower\\(\\)\\s*==\\s*mode\\.sub_type\\.ToLower\\(\\)",
+        "for\\s*\\(int\\s+pathIndex\\s*=\\s*4;\\s*pathIndex\\s*<\\s*pathCount",
+        "selectedPaths\\[pathIndex\\]\\s*=\\s*overridePath",
+        "selectedPaths\\[pathIndex\\]\\s*=\\s*texturePaths\\[pathIndex\\]",
     ),
     "Assets/Scripts/Assembly-CSharp/CameraReflection.cs": (
         r"class\s+CameraReflection\s*:\s*MonoBehaviour",
@@ -110,6 +136,8 @@ SOURCE_CONTRACTS = {
 }
 
 EXPECTED_GUIDS = {
+    "Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs.meta": "303e3212627edbcc27eeb56b264be7f9",
+    "Assets/Scripts/Assembly-CSharp/COW/GamePlay/SceneGraphicsQuality.cs.meta": "8dcff79766126f3600210e8154cb5f24",
     "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs.meta": "54c5332ac46f19f02747bc653ef8f20e",
     "Assets/Scripts/Assembly-CSharp/CameraReflection.cs.meta": "37087ea9bc4e5185113d2a431ce6c247",
     "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGenerator.cs.meta": "3dd3211549a2767a933038996ae25670",
