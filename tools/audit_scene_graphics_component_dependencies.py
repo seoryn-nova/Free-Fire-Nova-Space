@@ -146,6 +146,10 @@ SOURCE_CONTRACTS = {
         r"pooledObject\.IsInPool\(\)",
         r"m_FreeObjects\.Enqueue\(obj\)",
         r"m_FreeObjects\.Clear\(\)",
+        r"public\s+void\s+CollectObject\(T\s+obj\)[\s\S]*?if\s*\(obj\s*==\s*null\)\s*return",
+        r"if\s*\(obj\.IsInPool\(\)\)\s*return",
+        r"obj\.OnCollected\(\)",
+        r"CollectObjectInternal\(obj\)",
     ),
     "Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs": (
         r"m_TickCount\s*=\s*m_TickCount\s*==\s*uint\.MaxValue\s*\?\s*1u\s*:\s*m_TickCount\s*\+\s*1u",
