@@ -10,8 +10,9 @@ namespace COW.Graphics
     /// Free Fire 1.62.2 SceneGraphics declaration recovery.
     /// All 115 instance-field declarations and the public API signatures below
     /// were transcribed from the matching IL2CPP C# declaration artifact.
-    /// The method bodies were not recovered by ILSpy and remain compatibility
-    /// stubs; this is a layout/API restoration, not a working graphics system.
+    /// Most method bodies were not recovered by ILSpy. The texture-override
+    /// registry and region-change dispatch are separately reconstructed from ARMv7;
+    /// this is not a complete working graphics system.
     /// </summary>
     public class SceneGraphics : MonoSingleton<SceneGraphics>
     {
@@ -149,6 +150,10 @@ namespace COW.Graphics
 
         public SceneGraphics()
         {
+            // Native RVA 0x17AB1C0 constructs the texture-override dictionary
+            // (+0x1C4) and dynamic-prefab registration set (+0x1C8).
+            z_007DGA_007FMi = new Dictionary<string, TextureOverride>();
+            d_0060eYdd_005B = new HashSet<RbVxQ_007CA._0080eVf_007EbK>();
         }
 
         public static bool IsProcValid(_007F_0082HnsuV proc)
@@ -205,11 +210,41 @@ namespace COW.Graphics
 
         public void SetCameraPerspective(bool enabled) { }
         public void SetCameraPerspectiveColor(bool enabled) { }
-        public void RegistTextureOverride(string key, TextureOverride value) { }
-        public void RegistDynamicPrefabMesh(RbVxQ_007CA._0080eVf_007EbK mesh) { }
+        public void RegistTextureOverride(string key, TextureOverride value)
+        {
+            // Native RVA 0x17B27A8: retain the first value registered for a key.
+            if (!z_007DGA_007FMi.ContainsKey(key))
+                z_007DGA_007FMi.Add(key, value);
+        }
+        public void RegistDynamicPrefabMesh(RbVxQ_007CA._0080eVf_007EbK mesh)
+        {
+            // Native RVA 0x17B2868 resets the registration flag, then adds
+            // the mesh to the HashSet only when it is not already registered.
+            mesh.QnXUicc = false;
+            if (!d_0060eYdd_005B.Contains(mesh))
+                d_0060eYdd_005B.Add(mesh);
+        }
         public void RegistNetworkMaterials(HashSet<NetworkMaterialInfo> materials, ENetworkMaterialGroup group) { }
-        public void OnRegionActiveTypeChanged() { }
-        public void ApplyTextureOverrideType() { }
+        public void OnRegionActiveTypeChanged()
+        {
+            // Native RVA 0x17B2CC4 preserves this exact update order.
+            RefreshDynamicPrefabMeshVisible();
+            ApplyTextureOverrideType();
+            ApplyBillboardCDNUrl();
+        }
+        public void ApplyTextureOverrideType()
+        {
+            // Native RVA 0x17B2ED4 iterates every registered TextureOverride.
+            if (z_007DGA_007FMi.Count < 1)
+                return;
+
+            foreach (KeyValuePair<string, TextureOverride> entry in z_007DGA_007FMi)
+            {
+                TextureOverride textureOverride = entry.Value;
+                if (textureOverride != null)
+                    textureOverride.ApplyOverrideTextures();
+            }
+        }
         public void RefreshDynamicPrefabMeshVisible() { }
         public void ApplyTrainingBillBoard() { }
         public void OnTriningBillBoardCDNFinish(Texture2D texture) { }
