@@ -114,7 +114,7 @@ SOURCE_CONTRACTS = {
         r"class\s+UniqueIDGenerator",
         r"private\s+uint\s+m_NextID\s*;\s*//\s*\+0x08",
         r"if\s*\(m_NextID\s*==\s*uint\.MaxValue\)",
-        r"m_NextID\s*\+=\s*1",
+        r"m_NextID\+\+",
         r"return\s+m_NextID",
     ),
     "Assets/Scripts/Assembly-CSharp/GCommon/IObjectPoolCallback.cs": (
@@ -388,9 +388,11 @@ def main() -> int:
     print("PASS: BaseGame, COWGameBase and MatchGame declaration hierarchy and original sidecar GUIDs are present.")
     print("PASS: TextureOverride resource loading and indexed Material.SetTexture assignment match the recovered ARMv7 source contract.")
     print("PASS: GameEngine and TimeService field manifests and direct accessors match recovered ARMv7 offsets.")
+    print("PASS: Timer expiry, TimerAction deferred/repeating dispatch, and UniqueIDGenerator overflow behavior match ARMv7.")
+    print("PASS: IObjectPoolCallback interface and ObjectPool<T> queue storage/constructor contracts are present.")
     print("PASS: TimeService reset/fixed-step/frame-time logic and BaseGame native defaults match source contracts.")
     print("PASS: CurrentMatch -> MatchGame.m_Match -> match type string (+0x138) contracts are present.")
-    print("LIMIT: BaseGame/MatchGame lifecycle bodies and the full TypeDef 4316 match-state model remain incomplete; Unity compilation is still required.")
+    print("LIMIT: ObjectPool<T> allocation/collection bookkeeping, GameEngine.DelayCall, and the full match-state model remain incomplete; Unity compilation is still required.")
     return 0
 
 
