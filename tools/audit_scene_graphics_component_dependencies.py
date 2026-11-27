@@ -19,6 +19,9 @@ FIELD_RE = re.compile(
 )
 
 EXPECTED_FIELDS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs": {
+        "m_IsInPool": 0x08,
+    },
     "Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs": {
         "m_ExpiredTime": 0x08,
     },
@@ -93,6 +96,14 @@ EXPECTED_FIELDS = {
 }
 
 SOURCE_CONTRACTS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs": (
+        r"class\s+ObjectPoolCallbackBase\s*:\s*IObjectPoolCallback",
+        r"private\s+bool\s+m_IsInPool\s*;\s*//\s*\+0x08",
+        r"public\s+ObjectPoolCallbackBase\(\)[\s\S]*?m_IsInPool\s*=\s*true",
+        r"public\s+virtual\s+void\s+OnAllocated\(\)[\s\S]*?m_IsInPool\s*=\s*false",
+        r"public\s+virtual\s+void\s+OnCollected\(\)[\s\S]*?m_IsInPool\s*=\s*true",
+        r"public\s+virtual\s+bool\s+IsInPool\(\)[\s\S]*?return\s+m_IsInPool",
+    ),
     "Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs": (
         r"class\s+Timer\s*\n\s*\{",
         r"protected\s+float\s+m_ExpiredTime\s*;\s*//\s*\+0x08",
@@ -300,6 +311,7 @@ SOURCE_CONTRACTS = {
 }
 
 EXPECTED_GUIDS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs.meta": "71d90de6c0a4534fbc93d74f8913c263",
     "Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs.meta": "5eb6f1936882696fe8229442abdc6ddc",
     "Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs.meta": "98f6e9b87cf433d3ac7cbddade0c3143",
     "Assets/Scripts/Assembly-CSharp/GCommon/IObjectPoolCallback.cs.meta": "ec5b912baaa8ec7fc19a7981172fdc7a",
