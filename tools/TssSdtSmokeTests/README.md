@@ -21,3 +21,14 @@ A passing run is not a substitute for importing the full project in Unity 2018.4
 ## CI execution
 
 The `FFNOVA Recovery Model Tests` workflow runs these checks on pull requests targeting the integration branch. The run must be green before treating the storage model as validated.
+
+## Spine source-contract audit
+
+The recovery workflow also runs a static audit of the restored Spine source declarations:
+
+```sh
+python -m unittest discover -s tools -p "test_audit_spine_runtime_source.py" -v
+python tools/audit_spine_runtime_source.py
+```
+
+This ensures the source files still declare the renderer/mesh-generation support types, `BoneMatrix`, the restored skeleton extension methods, and the Spine Inspector attributes. It is a regression check for source presence, not a Unity build.
