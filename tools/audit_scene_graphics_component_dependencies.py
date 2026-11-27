@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Audit serialized helper types referenced by Free Fire 1.62.2 SceneGraphics.
+"""Audit serialized helper types and recovered source contracts for SceneGraphics.
 
-Checks recovered source declarations, field offsets, support data types, and
-original Unity MonoScript GUIDs. It does not execute the original renderer,
-texture override, reflection, or dynamic-mesh algorithms.
+Checks source declarations, field offsets, support data types, Unity MonoScript GUIDs,
+and the ARMv7-backed TextureOverride texture assignment helper. It does not execute
+Unity rendering or the unresolved mode-selection / reflection / dynamic-mesh logic.
 """
 from __future__ import annotations
 
@@ -62,6 +62,15 @@ SOURCE_CONTRACTS = {
         r"overrideModeList\[i\]\.type\s*==\s*LsiXV_007EX\.Type_RegionActivity",
         r"Rr_005DZW_0080q\s*=\s*GetComponent<MeshRenderer>\(\)",
         r"Rr_005DZW_0080q\.sharedMaterial",
+        "private\\s+Material\\s+vz_0060cBCV\\s*\\(\\s*string\\[\\]\\s+HAI_007Dmah\\s*\\)",
+        "Rr_005DZW_0080q\\s*==\\s*null\\s*\\|\\|\\s*Rr_005DZW_0080q\\.sharedMaterial\\s*==\\s*null",
+        "textureNames\\s*==\\s*null\\s*\\|\\|\\s*texturePaths\\s*==\\s*null",
+        "textureNames\\.Length\\s*!=\\s*texturePaths\\.Length",
+        "for\\s*\\(int\\s+i\\s*=\\s*0;\\s*i\\s*<\\s*texturePaths\\.Length;\\s*i\\+\\+\\)",
+        "string\\.IsNullOrEmpty\\(texturePath\\)",
+        "Resources\\.Load\\(texturePath\\)",
+        "Texture\\s+texture\\s*=\\s*\\(Texture\\)loadedTexture",
+        "material\\.SetTexture\\(textureNames\\[i\\],\\s*texture\\)",
     ),
     "Assets/Scripts/Assembly-CSharp/CameraReflection.cs": (
         r"class\s+CameraReflection\s*:\s*MonoBehaviour",
@@ -179,7 +188,8 @@ def main() -> int:
 
     print("PASS: TextureOverride, CameraReflection, DynamicGenerator, DynamicGeneratorGroup and DynamicMeshVisibleHelper layouts match.")
     print("PASS: dynamic prefab support types and original Unity GUIDs are present.")
-    print("LIMIT: renderer, texture, reflection and dynamic-mesh method bodies remain placeholders.")
+    print("PASS: TextureOverride resource loading and indexed Material.SetTexture assignment match the recovered ARMv7 source contract.")
+    print("LIMIT: ApplyOverrideTextures mode predicates, reflection and dynamic-mesh method bodies remain incomplete.")
     return 0
 
 
