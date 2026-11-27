@@ -679,3 +679,9 @@ Focused ARMv7 disassembly of `TimeService` native RVAs `0x1E6FD54`–`0x1E6FE08`
 - `ClearDeltaTime()` clears only `DeltaTime` and `DeltaTickCount`.
 
 The constructor (`0x1E6FD1C`) branches to a helper whose body is a direct return, so no initialization code is required. The new source implements the update methods rather than leaving them as stubs. These semantics are now guarded by source-contract tests; an in-Unity timing test is still required to verify behaviour under Unity's player loop.
+
+## 32. Match-type string backing field mapped — 27 November 2026
+
+The native getter `_0060Z_0082tmgF.JQ_007Dcw_005DN` at RVA `0x9E8BDC` is a direct load from object offset `+0x138`. The partial match-type support class now declares `m_MatchTypeName` at that annotated offset, and the public obfuscated getter returns this field directly.
+
+The matching IL2CPP metadata lists 105 fields for TypeDef 4316, but the available declaration dump masks many field offsets. This recovery intentionally adds only the field whose offset is proven by native code; it does not fabricate the remaining 104 field offsets or the complete match/networking state model. The audit and test require the `+0x138` field annotation and direct getter.
