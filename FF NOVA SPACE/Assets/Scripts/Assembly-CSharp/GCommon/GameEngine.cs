@@ -13,8 +13,8 @@ namespace GCommon
     /// </summary>
     internal class GameEngine : MonoBehaviour
     {
-        public static GameEngine instance;                              // +0x00 (static)
-        public static ObjectPool<TimerAction> GlobalTimerActionPool;     // +0x04 (static)
+        public static GameEngine instance;                              // +0x00
+        public static ObjectPool<TimerAction> GlobalTimerActionPool;     // +0x04
 
         private BaseGame m_CurrentGame;                                  // +0x0C
         private TimeService m_EngineTimer;                               // +0x10
@@ -29,7 +29,7 @@ namespace GCommon
         private Dictionary<uint, TimerAction> m_TimerActions;            // +0x30
         private List<uint> m_ExpiredTimerActions;                        // +0x34
         private Dictionary<uint, Action> m_TimerActionsToBeCalled;       // +0x38
-        public static Action<string, string> BugReportSetKeyValue;       // +0x08 (static)
+        public static Action<string, string> BugReportSetKeyValue;       // +0x08
         private float m_LoadingPendingGameProgress;                      // +0x3C
 
         public float LoadingPreloadedResourceProgress
