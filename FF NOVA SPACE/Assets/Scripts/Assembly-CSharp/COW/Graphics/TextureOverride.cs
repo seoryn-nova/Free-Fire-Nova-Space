@@ -9,7 +9,7 @@ namespace COW.Graphics
     /// Free Fire 1.62.2 TextureOverride declaration recovery.
     /// Serialized fields, enum values, and API signatures are restored from
     /// the matching IL2CPP declaration artifact. Material lookup, resource assignment, and mode selection are reconstructed from ARMv7.
-    /// The current-match type accessor is a guarded reflection bridge to the partially restored match class.
+    /// RegionActivity uses the typed GameFacade.CurrentMatch -> MatchGame.GetMatch path, then the native +0x138 match-type getter.
     /// </summary>
     [ExecuteInEditMode]
     public class TextureOverride : MonoBehaviour
