@@ -108,6 +108,24 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_time_service_field_layout_and_direct_getters_are_required(self):
+        expected = EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs"]
+        self.assertEqual(len(expected), 7)
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs"]
+        self.assertEqual(len(patterns), 7)
+
+    def test_base_game_native_boolean_and_mode_defaults_are_required(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs"]
+        required = (
+            r"NeedPreloadBeforeLoadScene\(\)\s*\{\s*return\s+true;\s*\}",
+            r"SkipFixedUpdate\(\)\s*\{\s*return\s+true;\s*\}",
+            r"GetGameType\(\)\s*\{\s*return\s+-1;\s*\}",
+            r"GetSubGameType\(\)\s*\{\s*return\s+-1;\s*\}",
+            r"IsGamePaused\(\)\s*\{\s*return\s+false;\s*\}",
+            r"NeedAimAssist\(\)\s*\{\s*return\s+true;\s*\}",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_expected_helper_field_manifests_are_complete(self):
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]), 7)
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/CameraReflection.cs"]), 4)
