@@ -52,8 +52,43 @@ namespace COW.Graphics
     /// </summary>
     public class RbVxQ_007CA
     {
+        public class DistributionData
+        {
+            public int m_meshID;
+            public DynamicGenerator.vBmRBI_005E m_type;
+            public Vector3 m_position;
+            public Vector3 m_scale;
+            public Quaternion m_rotation;
+            public Vector2 m_boundMin;
+            public Vector2 m_boundMax;
+            public int m_dirRndID;
+        }
+
+        public class DynamicPrefabInfo
+        {
+            public GameObject m_prefab;
+            public GameObject m_collider;
+            public DynamicGenerator.vBmRBI_005E m_type;
+            public int m_individualNum;
+            public bool m_receiveShadow;
+        }
+
         public class _0080eVf_007EbK
         {
+            public bool QnXUicc;
+            public DynamicMeshVisibleHelper AKGXkBM;
+            public List<KUkv_0082mP> NzHeIZz;
+        }
+
+        public class KUkv_0082mP
+        {
+            public GameObject VpuPKh_0060;
+            public List<Mesh> v_007CUtNAd;
+            public List<Renderer> hvw_007FHsd;
+            public List<Material> G_0080NEAfE;
+            public List<MaterialPropertyBlock> kNvuNjC;
+            public List<List<Material>> _007ElKQtlE;
+            public Vector3 pG_007DMQnL;
         }
     }
 }
