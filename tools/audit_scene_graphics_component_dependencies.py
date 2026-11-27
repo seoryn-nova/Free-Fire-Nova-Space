@@ -69,7 +69,7 @@ SOURCE_CONTRACTS = {
         "for\\s*\\(int\\s+i\\s*=\\s*0;\\s*i\\s*<\\s*texturePaths\\.Length;\\s*i\\+\\+\\)",
         "string\\.IsNullOrEmpty\\(texturePath\\)",
         "Resources\\.Load\\(texturePath\\)",
-        "Texture\\s+texture\\s*=\\s*\\(Texture\\)loadedTexture",
+        "Texture\\s+texture\\s*=\\s*loadedTexture\\s+as\\s+Texture",
         "material\\.SetTexture\\(textureNames\\[i\\],\\s*texture\\)",
     ),
     "Assets/Scripts/Assembly-CSharp/CameraReflection.cs": (
