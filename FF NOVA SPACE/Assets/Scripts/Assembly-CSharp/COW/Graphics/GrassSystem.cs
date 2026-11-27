@@ -205,14 +205,18 @@ public class GrassSystem : MonoBehaviour
 
 	public List<GrassInst> u_005DYARaf
 	{
-		get { return null; }
-		private set { }
+		// Native getter RVA 0x13B71E4: LDR r0, [r0, #0x2C].
+		get { return KpyXJOd; }
+		// Native setter RVA 0x13B71EC: STR r1, [r0, #0x2C].
+		private set { KpyXJOd = value; }
 	}
 
 	public List<GrassSubCell> g_007B_007EoxD_0060
 	{
-		get { return null; }
-		private set { }
+		// Native getter RVA 0x13B71F4: LDR r0, [r0, #0xC4].
+		get { return jwFmeg_007E; }
+		// Native setter RVA 0x13B71FC: STR r1, [r0, #0xC4].
+		private set { jwFmeg_007E = value; }
 	}
 
 	public GrassSystem() { }
