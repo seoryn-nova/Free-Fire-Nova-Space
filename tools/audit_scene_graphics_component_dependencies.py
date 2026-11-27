@@ -113,6 +113,7 @@ SOURCE_CONTRACTS = {
         r"DynamicMeshVisibleHelper\s+helper\s*=\s*mesh\.AKGXkBM",
         r"if\s*\(helper\s*==\s*null\)\s*continue",
         r"mesh\.QnXUicc\s*=\s*helper\.NeedShowWithType\(\)",
+        r"conditional side effect at RVA 0x775150",
 
     ),
     "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs": (
@@ -474,7 +475,7 @@ def main() -> int:
     print("PASS: IObjectPoolCallback interface and ObjectPool<T> queue storage/constructor contracts are present.")
     print("PASS: TimeService reset/fixed-step/frame-time logic and BaseGame native defaults match source contracts.")
     print("PASS: CurrentMatch -> MatchGame.m_Match -> match type string (+0x138) contracts are present.")
-    print("LIMIT: ObjectPool<T> allocation/collection bookkeeping, GameEngine.DelayCall, and the full match-state model remain incomplete; Unity compilation is still required.")
+    print("LIMIT: SceneGraphics.RefreshDynamicPrefabMeshVisible still lacks the opaque native side effect at RVA 0x775150; ObjectPool<T> bookkeeping, GameEngine.RunOneFrame, and full match-state logic remain incomplete. Unity compilation is still required.")
     return 0
 
 
