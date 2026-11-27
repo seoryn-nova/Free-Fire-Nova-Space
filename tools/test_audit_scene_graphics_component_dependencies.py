@@ -27,7 +27,7 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         ]
         required = (
             r"Resources\.Load\(texturePath\)",
-            r"Texture\s+texture\s*=\s*\(Texture\)loadedTexture",
+            r"Texture\s+texture\s*=\s*loadedTexture\s+as\s+Texture",
             r"material\.SetTexture\(textureNames\[i\],\s*texture\)",
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
