@@ -114,6 +114,12 @@ SOURCE_CONTRACTS = {
         r"class\s+DynamicGeneratorGroup\s*:\s*MonoBehaviour",
     ),
     "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicMeshVisibleHelper.cs": (
+        r"global::COW\.GameFacade\.GetCurrentMatchTypeName\(\)",
+        r"string\.IsNullOrEmpty\(currentMatchType\)",
+        r"currentMatchType\.ToLower\(\)",
+        r"ShowWithType\.Length",
+        r"ShowWithType\[i\]\.ToLower\(\)",
+        r"ShowWithType\[i\]\.ToLower\(\)\s*==\s*normalizedMatchType",
         r"class\s+DynamicMeshVisibleHelper\s*:\s*MonoBehaviour",
         r"public\s+bool\s+NeedShowWithType\s*\(",
     ),
@@ -215,7 +221,7 @@ def main() -> int:
     print("PASS: TextureOverride, CameraReflection, DynamicGenerator, DynamicGeneratorGroup and DynamicMeshVisibleHelper layouts match.")
     print("PASS: dynamic prefab support types and original Unity GUIDs are present.")
     print("PASS: TextureOverride resource loading and indexed Material.SetTexture assignment match the recovered ARMv7 source contract.")
-    print("LIMIT: CameraReflection rendering and DynamicMeshVisibleHelper match-type integration remain incomplete.")
+    print("LIMIT: CameraReflection rendering and full gameplay match-class recovery remain incomplete.")
     return 0
 
 
