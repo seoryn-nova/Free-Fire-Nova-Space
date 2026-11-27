@@ -53,10 +53,10 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         ]
         self.assertTrue(
             all(pattern in support_patterns for pattern in (
-                r"enum\\s+BNSo_007CW_007E",
-                r"None\\s*=\\s*0",
-                r"DummyShadow\\s*=\\s*1",
-                r"RTShadow\\s*=\\s*2",
+                r"enum\s+BNSo_007CW_007E",
+                r"None\s*=\s*0",
+                r"DummyShadow\s*=\s*1",
+                r"RTShadow\s*=\s*2",
             ))
         )
 
