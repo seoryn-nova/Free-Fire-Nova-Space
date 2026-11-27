@@ -54,6 +54,11 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_facade_current_game_setter_contract_is_required(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs"]
+        self.assertIn(r"public\s+static\s+void\s+SetCurrentGame\(BaseGame\s+game\)", patterns)
+        self.assertIn(r"CurrentGame\s*=\s*game", patterns)
+
     def test_facade_and_shadow_enum_contracts_are_audited(self):
         self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs", SOURCE_CONTRACTS)
         self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GamePlay/SceneGraphicsQuality.cs", SOURCE_CONTRACTS)
