@@ -685,3 +685,13 @@ The constructor (`0x1E6FD1C`) branches to a helper whose body is a direct return
 The native getter `_0060Z_0082tmgF.JQ_007Dcw_005DN` at RVA `0x9E8BDC` is a direct load from object offset `+0x138`. The partial match-type support class now declares `m_MatchTypeName` at that annotated offset, and the public obfuscated getter returns this field directly.
 
 The matching IL2CPP metadata lists 105 fields for TypeDef 4316, but the available declaration dump masks many field offsets. This recovery intentionally adds only the field whose offset is proven by native code; it does not fabricate the remaining 104 field offsets or the complete match/networking state model. The audit and test require the `+0x138` field annotation and direct getter.
+
+## 33. MatchGame AssetBundle state accessors restored — 27 November 2026
+
+Three MatchGame methods were translated from focused ARMv7 disassembly:
+
+- `IsOnlineGame()` at RVA `0x102A7B8` returns constant false in the MatchGame base implementation.
+- `NotUsingAB()` at RVA `0x102A7C0` returns the logical inverse of the `mUseAB` byte at instance offset `+0x5C`.
+- `SetSceneABInfo(AssetBundle, bool, string, string)` at RVA `0x102A7D4` writes its arguments directly to `mUseAB (+0x5C)`, `m_streamSceneAB (+0x6C)`, `mSceneABPath (+0x60)`, and `mStreamSceneAbPath (+0x64)`.
+
+The source audit and unit tests now check these exact state transitions. These methods restore the base match-game AssetBundle state contract; they do not implement scene loading, network matchmaking, or the match lifecycle itself.
