@@ -455,3 +455,38 @@ The audit pair is `tools/audit_vegetation_system_field_layout.py` and `tools/tes
 ### Runtime limit
 
 These files restore the source declarations, native field types/offsets, and public method signatures. The TreeSystem and GrassSystem method bodies remain IL2CPP metadata stubs: tree distribution, mesh generation, wind/LOD simulation, grass cell construction, camera-distance culling, mesh updates, and runtime resource loading are not implemented by this recovery pass. No claim is made that the restored components currently render vegetation or pass a Unity compile.
+
+## 21. First ARMv7-backed vegetation accessors — 27 November 2026
+
+The decoded Free Fire 1.62.2 ARMv7 library was used to replace four metadata stubs with their directly observed field accessors:
+
+- `TreeSystem.IYHQokN`: getter at RVA `0x17B6A94` loads `this + 0x70`; setter at `0x17B6A9C` stores to the same offset. The source now maps to `sFoUm_0080_005D`.
+- `GrassSystem.u_005DYARaf`: getter/setter at RVAs `0x13B71E4 / 0x13B71EC` load/store `this + 0x2C`, matching `KpyXJOd`.
+- `GrassSystem.g_007B_007EoxD_0060`: getter/setter at RVAs `0x13B71F4 / 0x13B71FC` load/store `this + 0xC4`, matching `jwFmeg_007E`.
+
+These changes are direct LDR/STR field accessors, not guessed higher-level behavior. The vegetation source audit now checks that the properties remain wired to those specific backing fields.
+
+## 22. TextureOverride native behavior recovered — 27 November 2026
+
+Two methods previously left as stubs now have C# implementations derived from native ARMv7 disassembly:
+
+### NeedRegistToSceneGraphics — RVA 0x17B5948
+
+- Returns false if the override-mode list is null or empty.
+- Iterates the list otherwise.
+- Returns true if any entry's enum field at offset `+0x08` equals `3` (`Type_RegionActivity`).
+- Returns false if no matching entry exists.
+
+The original loop is a list count/index scan and compares the entry's first enum field with immediate value 3.
+
+### GetMaterial — RVA 0x17B5A5C
+
+- Checks the cached `MeshRenderer` field at offset `+0x18`.
+- If Unity object equality reports it null, obtains `GetComponent<MeshRenderer>()` and caches it.
+- Returns null if no renderer is available; otherwise returns `Renderer.sharedMaterial`.
+
+The component-dependency audit now checks for these two recovered behaviors so they cannot silently regress to stubs.
+
+### Remaining SceneGraphics behavior not yet restored
+
+`TextureOverride.ApplyOverrideTextures`, `DynamicMeshVisibleHelper.NeedShowWithType`, and the mesh/vegetation generation methods remain incomplete. The ARMv7 trace establishes that `NeedShowWithType` obtains the current match through `GameFacade.CurrentMatch()`, reads a string returned by `COW.GamePlay.`Z...v]IEDjy()` from backing offset `+0x138`, lowercases it, then tests it against the `ShowWithType` array using case-insensitive string comparison. The owning match class remains an AssetRipper shell, so the helper is not yet wired to an invented substitute API.
