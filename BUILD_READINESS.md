@@ -420,3 +420,38 @@ The expected digest was generated from the matching 1.62.2 ILSpy declaration art
 `c48cefd109730acc82ab201dc5ca6b2bacc2e5b02a76c1ead873af8569df3ba0`
 
 The current integration-branch source was independently parsed and produced the same digest, in addition to the 115 unique field names and offsets. This is stronger than checking only field count or a handful of offsets, but it remains a static source comparison rather than a Unity serialization/import test.
+
+## 20. TreeSystem / GrassSystem vegetation declaration recovery — 27 November 2026
+
+The Unity export previously contained AssetRipper dummy shells for both vegetation managers. Their matching 1.62.2 ILSpy declarations have now been restored into the existing Unity source paths.
+
+### TreeSystem
+
+- Restored all 162 offset-annotated field records, including the 10 nested data/helper classes.
+- Restored the public vegetation lists, billboard prefab references, map dimensions/origin, tree-bias controls, tree-root reference, and associated GrassSystem reference.
+- Preserved the existing `TreeSystem.cs.meta` GUID.
+
+### GrassSystem
+
+- Restored all 86 offset-annotated field records, including its two native value structs and comparer type.
+- Restored grass prefab/resource names, mask dimensions, cell counts, sprite-scale array, and TreeSystem owner reference.
+- Preserved the existing `GrassSystem.cs.meta` GUID.
+
+### Supporting serialized vegetation types
+
+- Added serializable `GrassInst`, `GrassCell`, `GrassSubCell`, and `VegColorRatio` declarations with recovered field offsets.
+- Restored `GrassInstListObject` and `GrassCellObject` as `ScriptableObject` types, matching the IL2CPP type declarations rather than the previous AssetRipper MonoBehaviour shells.
+- Restored the two `VegColorComponent` fields used by TreeSystem.
+
+### Exact source-manifest validation
+
+The original IL2CPP declaration artifact was parsed into ordered records of visibility, field type, field name, and decoded native offset. The current branch source was independently parsed and matched both source manifests exactly:
+
+- TreeSystem: 162 field records; SHA-256 `f38fdfe0442f43778517d5917142cb784d8afdcc601bde89354998a5c1d23856`.
+- GrassSystem: 86 field records; SHA-256 `ffaf952e250e3f2c3fbc7c2bd8ebbe5272b65bfefc825bc419e0fa4db47855b8`.
+
+The audit pair is `tools/audit_vegetation_system_field_layout.py` and `tools/test_audit_vegetation_system_field_layout.py`; both are wired into the recovery-model GitHub Actions workflow, which also watches the original MonoScript sidecars.
+
+### Runtime limit
+
+These files restore the source declarations, native field types/offsets, and public method signatures. The TreeSystem and GrassSystem method bodies remain IL2CPP metadata stubs: tree distribution, mesh generation, wind/LOD simulation, grass cell construction, camera-distance culling, mesh updates, and runtime resource loading are not implemented by this recovery pass. No claim is made that the restored components currently render vegetation or pass a Unity compile.
