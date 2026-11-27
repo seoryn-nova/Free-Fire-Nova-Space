@@ -1,66 +1,160 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GCommon
 {
-	public class GameEngine : MonoBehaviour
-	{
-		/*
-		Dummy class. This could have happened for several reasons:
+    /// <summary>
+    /// Free Fire 1.62.2 game lifecycle coordinator.
+    /// Field types and offsets come from the matching IL2CPP metadata.
+    /// Only the direct field accessors below are behavior-restored; lifecycle,
+    /// loading, and timer scheduling methods remain explicit stubs.
+    /// </summary>
+    internal class GameEngine : MonoBehaviour
+    {
+        public static GameEngine instance;                              // +0x00 (static)
+        public static ObjectPool<TimerAction> GlobalTimerActionPool;     // +0x04 (static)
 
-		1. No dll files were provided to AssetRipper.
+        private BaseGame m_CurrentGame;                                  // +0x0C
+        private TimeService m_EngineTimer;                               // +0x10
+        private ResourceID m_LoadingSceneResourceID;                     // +0x14
+        private Type m_PendingGameType;                                  // +0x18
+        private BaseGameContext m_PendingGameContext;                    // +0x1C
+        private float m_LoadingPreloadedResourceProgress;                // +0x20
+        private bool m_LoadingInProcess;                                 // +0x24
+        private bool m_UseAdditiveLoading;                               // +0x25
+        private Action m_OnLoadAndRunFinished;                           // +0x28
+        private UniqueIDGenerator m_UniqueIDGen;                         // +0x2C
+        private Dictionary<uint, TimerAction> m_TimerActions;            // +0x30
+        private List<uint> m_ExpiredTimerActions;                        // +0x34
+        private Dictionary<uint, Action> m_TimerActionsToBeCalled;       // +0x38
+        public static Action<string, string> BugReportSetKeyValue;       // +0x08 (static)
+        private float m_LoadingPendingGameProgress;                      // +0x3C
 
-			Unity asset bundles and serialized files do not contain script information to decompile.
-				* For Mono games, that information is contained in .NET dll files.
-				* For Il2Cpp games, that information is contained in compiled C++ assemblies and the global metadata.
-				
-			AssetRipper usually expects games to conform to a normal file structure for Unity games of that platform.
-			A unexpected file structure could cause AssetRipper to not find the required files.
+        public float LoadingPreloadedResourceProgress
+        {
+            get
+            {
+                // Native RVA 0x1F62B7C: LDR r0, [r0, #0x20]; BX lr.
+                return m_LoadingPreloadedResourceProgress;
+            }
+        }
 
-		2. Incorrect dll files were provided to AssetRipper.
+        public float LoadingPendingGameProgress
+        {
+            get
+            {
+                // Native RVA 0x1F62B84: LDR r0, [r0, #0x3C]; BX lr.
+                return m_LoadingPendingGameProgress;
+            }
+        }
 
-			Any of the following could cause this:
-				* Il2CppInterop assemblies
-				* Deobfuscated assemblies
-				* Older assemblies (compared to when the bundle was built)
-				* Newer assemblies (compared to when the bundle was built)
+        public TimeService EngineTimer
+        {
+            get
+            {
+                // Native RVA 0x1F62B8C: LDR r0, [r0, #0x10]; BX lr.
+                return m_EngineTimer;
+            }
+        }
 
-			Note: Although assembly publicizing is bad, it alone cannot cause empty scripts. See: https://github.com/AssetRipper/AssetRipper/issues/653
+        public Type PendingGameType
+        {
+            get
+            {
+                // Native RVA 0x1F62B94: LDR r0, [r0, #0x18]; BX lr.
+                return m_PendingGameType;
+            }
+        }
 
-		3. Assembly Reconstruction has not been implemented.
+        public GameEngine()
+        {
+        }
 
-			Asset bundles contain a small amount of information about the script content.
-			This information can be used to recover the serializable fields of a script.
+        private void Awake()
+        {
+            // Native RVA 0x1F62B9C performs static-singleton registration,
+            // engine-timer creation, and additional global initialization.
+            // It remains unimplemented until all native helper dependencies are recovered.
+        }
 
-			See: https://github.com/AssetRipper/AssetRipper/issues/655
-	
-		4. This script is unnecessary.
+        public BaseGame GetCurrentGame()
+        {
+            // Native RVA 0x1F62C6C: LDR r0, [r0, #0x0C]; BX lr.
+            return m_CurrentGame;
+        }
 
-			If this script has no asset or script references, it can be deleted.
-			Be sure to resolve any compile errors before deleting because they can hide references.
+        public void SetLoadingSceneResourceID(ResourceID id)
+        {
+            // Native RVA 0x1F62C74: STR r1, [r0, #0x14]; BX lr.
+            m_LoadingSceneResourceID = id;
+        }
 
-		5. Script Content Level 0
+        public uint DelayCall(float delayTime, Action action, bool isRepeated = false)
+        {
+            return 0u;
+        }
 
-			AssetRipper was set to not load any script information.
+        public void CancelDelayCall(uint id)
+        {
+        }
 
-		6. Cpp2IL failed to decompile Il2Cpp data
+        public void RunOneFrame()
+        {
+        }
 
-			If this happened, there will be errors in the AssetRipper.log indicating that it happened.
-			This is an upstream problem, and the AssetRipper developer has very little control over it.
-			Please post a GitHub issue at: https://github.com/SamboyCoding/Cpp2IL/issues
+        public void FixedRunOneFrame()
+        {
+        }
 
-		7. An incorrect path was provided to AssetRipper.
+        public float GetEngineTime()
+        {
+            return 0f;
+        }
 
-			This is characterized by "Mixed game structure has been found at" in the AssetRipper.log file.
-			AssetRipper expects games to conform to a normal file structure for Unity games of that platform.
-			An unexpected file structure could cause AssetRipper to not find the required files for script decompilation.
-			Generally, AssetRipper expects users to provide the root folder of the game. For example:
-				* Windows: the folder containing the game's .exe file
-				* Mac: the .app file/folder
-				* Linux: the folder containing the game's executable file
-				* Android: the apk file
-				* iOS: the ipa file
-				* Switch: the folder containing exefs and romfs
+        public bool LoadAndRun(Type gameType, BaseGameContext sharedData = null,
+            bool useAdditiveLoading = false, Action onFinished = null)
+        {
+            return false;
+        }
 
-		*/
-	}
+        private void AfterCleanAssets()
+        {
+        }
+
+        public void LoadPendingGame()
+        {
+        }
+
+        public void LoadPreloadResource()
+        {
+        }
+
+        public void LoadAndRun<T>(BaseGameContext sharedData = null,
+            bool useAdditiveLoading = false, Action onFinished = null)
+            where T : BaseGame, new()
+        {
+        }
+
+        private IEnumerator CleanAssets(bool shouldCleanPreloadResources)
+        {
+            return null;
+        }
+
+        private IEnumerator LoadLoadingScene()
+        {
+            return null;
+        }
+
+        private IEnumerator LoadPreloadResource(BaseGame game)
+        {
+            return null;
+        }
+
+        private IEnumerator LoadGameProcess(BaseGame game)
+        {
+            return null;
+        }
+    }
 }
