@@ -107,8 +107,11 @@ SOURCE_CONTRACTS = {
         r"timerActionsToBeCalled\.Add\(actionId,\s*m_Action\)",
         r"m_ExpiredTime\s*\+=\s*m_Duration",
         r"m_Action\s*=\s*null",
-        r"m_IsInPool\s*=\s*true",
-        r"m_IsInPool\s*=\s*false",
+        r"public\s+void\s+OnAllocated\(\)[\s\S]*?m_IsInPool\s*=\s*false",
+        r"public\s+void\s+OnCollected\(\)[\s\S]*?m_IsInPool\s*=\s*true",
+        r"m_ExpiredTime\s*=\s*-1\.0f",
+        r"m_IsRepeated\s*=\s*false",
+        r"m_Duration\s*=\s*0\.0f",
     ),
     "Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs": (
         r"class\s+UniqueIDGenerator",
