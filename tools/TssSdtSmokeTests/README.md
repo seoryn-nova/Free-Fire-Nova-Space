@@ -34,3 +34,24 @@ python tools/audit_spine_runtime_source.py
 This ensures the source files still declare the renderer/mesh-generation support types, `BoneMatrix`, the restored skeleton extension methods, and the Spine Inspector attributes. It is a regression check for source presence, not a Unity build.
 
 The acceptance signal is a completed workflow job with visible successful steps. A workflow summary alone, an empty step list, or a failed job with no logs is not evidence that these test commands ran.
+## Restored source-contract audits
+
+Run these checks from the repository root:
+
+```sh
+python -m unittest discover -s tools -p "test_audit_spine_runtime_source.py" -v
+python tools/audit_spine_runtime_source.py
+
+python -m unittest discover -s tools -p "test_audit_recovered_click_effect_types.py" -v
+python tools/audit_recovered_click_effect_types.py
+
+python -m unittest discover -s tools -p "test_audit_scene_graphics_field_layout.py" -v
+python tools/audit_scene_graphics_field_layout.py
+
+python -m unittest discover -s tools -p "test_audit_singleton_derived_types.py" -v
+python tools/audit_singleton_derived_types.py
+```
+
+These are regression guards for restored declarations, field offsets, and Unity GUIDs. They do not execute the game's original rendering, material LOD, map-editor drawing, or click-animation methods.
+
+The CI acceptance signal remains a completed workflow job with visible successful steps. A failed job with an empty step list or unavailable logs is an infrastructure/pre-step failure, not evidence that the tests ran and failed.
