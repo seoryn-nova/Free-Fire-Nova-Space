@@ -59,18 +59,18 @@ namespace GCommon
 
         public void OnAllocated()
         {
-            // Native RVA 0x1E6FFD4 resets the object for a new pool allocation.
+            // Native RVA 0x1E6FFC8 clears only the pool-state byte.
+            m_IsInPool = false;
+        }
+
+        public void OnCollected()
+        {
+            // Native RVA 0x1E6FFD4 resets the action and restores pool membership.
             m_ExpiredTime = -1.0f;
             m_Action = null;
             m_IsRepeated = false;
             m_Duration = 0.0f;
             m_IsInPool = true;
-        }
-
-        public void OnCollected()
-        {
-            // Native RVA 0x1E6FFC8 clears only the pool-state byte.
-            m_IsInPool = false;
         }
 
         public bool IsInPool()
