@@ -107,6 +107,14 @@ The native switch accepts values 0–11. Any value above 11 returns `-1.0f`. The
 
 For the four JetFly selectors, the native code converts the selected `TssSdtSmallFloat` through its implicit-float operator at RVA `0x1BF17C8`. If the current jet-pack data object is absent, the switch falls back to a zero float for those branches.
 
+The corresponding owner data members are also pinned down in metadata and native getters:
+- `Player.get_CurSkyboardData()` / setter at `0x8168D4/0x8168DC` directly read/write the Player backing field at `+0x3D4`.
+- `Player.get_CurrentJetPackData()` at `0x8759E0` directly reads the Player backing field at `+0x644`.
+- `SkyboardData.swimSurfingSpeed` is at `+0x40`.
+- The first four `eoFJwfC` jet movement wrappers are `TssSdtSmallFloat` fields at `+0x10`, `+0x14`, `+0x18`, and `+0x1C`.
+
+The Player and data classes above are still AssetRipper shells or absent from the reconstructed C# tree. Their native field offsets and getter instructions are mapped, but the source types and the `TssSdtSmallFloat` storage wrapper still need reconstruction before the whole 12-way method can be implemented safely.
+
 The `SkyboardData` offset is independently supported by the IL2CPP field metadata: the encrypted field offset for `swimSurfingSpeed` decodes to `+0x40` using the metadata page mask `0x1F1F1F1F`. The branch tests this value against zero before selecting it or the global fallback.
 
 After the primary switch, the native method enters shared conditional logic that reads the owner's held item and applies more movement modifiers. It also calls `GetSpecialRunSpeedScale` with several negative keys (including `-1`, `-3`, `-5`, `-6`, `-7`, and conditional keys `-9`, `-10`, `-11`); their exact gameplay labels are not yet established. A conditional branch reads the `+0x74` StreetBoy speed scale and uses `Mathf.Min(1.0f, value)`. Four Symbols mode gates additional factors. The values and predicates behind every shared-tail branch are not yet fully mapped, so this is a verified branch map, not a replacement formula.
@@ -125,7 +133,7 @@ The three native max-speed helpers are no longer formula-unknown. Their ARMv7 bo
 
 Each helper returns a direct floating-point addition; there is no clamp or multiplier in these three bodies. The class-static initialization guard is boilerplate and does not alter the result formula.
 
-**Managed provider recovered:** the object is `COW.GameVarDef` (TypeDef 3437), not `GameConfig`. The matching metadata field rows and the ARMv7 static constructor at RVA `0x10EA8CC` confirm the source names and default values. The project now restores the 11 movement fields used by the first-pass movement path and the three C# max-speed accessors. The original type contains 1,054 fields; the remaining fields and any other dependent methods are intentionally not fabricated.
+**Managed provider recovered:** the object is `COW.GameVarDef` (TypeDef 3437), not `GameConfig`. The matching metadata field rows and the ARMv7 static constructor at RVA `0x10EA8CC` confirm the source names and default values. The project now restores 12 movement fields used by this first-pass movement path and the three C# max-speed accessors. The original type contains 1,054 fields; the remaining 1,042 fields and unrelated dependent methods are intentionally not fabricated. The restored values include RunSpeed 3.25, DashSpeedScale 1.4, CrouchSpeed 1.9, CreepSpeed 0.8, DieingSpeed 0.5, ShoalSpeedScale 0.7, SkyDivingMaxHSpeed 5, SkySurfingMaxHSpeed 20, ParachutingMaxVSpeed -8, SwimSpeed 2.4, SwimSurfSpeed 2.9 and SwimDashScale 1.1.
 
 ## Still unresolved
 
@@ -133,7 +141,8 @@ The following native methods have nontrivial logic and are not replaced with gue
 
 - Remaining shared-tail conditions and managed dependencies inside GetSpeedByType (RVA 0xC2E350); the primary 12-way switch is now mapped
 - GetScatterRate (RVA 0xC2F17C)
-- Remaining GameVarDef static fields and any configuration paths beyond the 11 movement fields restored so far (the original type has 1,054 fields)
+- Remaining 1,042 GameVarDef static fields (12 of 1,054 restored) and any configuration paths outside the movement subset
+- Player/COW.SkyboardData/eoFJwfC/TssSdtSmallFloat source types for the owner-dependent movement branches
 - IsSkillDamageLimitedScaleEffecting / GetSkillDamageScale
 - The full native combat calculator and server-authoritative damage path
 
