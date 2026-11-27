@@ -658,3 +658,13 @@ The source now declares the original static singleton fields and instance member
 `Awake()` (`0x1F62B9C`) performs singleton registration, global/static checks, initializes the engine timer, and constructs timer-action dictionaries. Its full dependency chain is not yet restored, so the source keeps the method explicitly incomplete rather than pretending a singleton-only assignment is the original initialization. The loading coroutines, scheduling methods, and `LoadAndRun` orchestration also remain stubs.
 
 The SceneGraphics/source audit now checks the complete GameEngine field-offset manifest, direct getters/setter, and preserved Unity GUID. This is not a Unity compile or a working game-loader implementation.
+
+## 30. TimeService field accessors and BaseGame constant behavior recovered — 27 November 2026
+
+The original `GCommon.TimeService` is a plain managed value/service class, not a `MonoBehaviour`. Its seven fields (`m_GameTime` through `m_FixedDeltaTime`) and their instance offsets `+0x08` through `+0x20` are now restored; the existing MonoScript GUID is preserved.
+
+Six TimeService getters now match their ARMv7 bodies exactly: direct loads from `+0x08`, `+0x0C`, `+0x20`, `+0x10`, `+0x14`, and `+0x18`. `GameEngine.GetEngineTime()` now returns `m_EngineTimer.GameTime` after the native null check, rather than a placeholder zero.
+
+Several BaseGame methods were also corrected to native constant/accessor behavior: `NeedPreloadBeforeLoadScene()` and `SkipFixedUpdate()` return true; `GetGameType()` and `GetSubGameType()` return -1; `IsGamePaused()` returns false; and `NeedAimAssist()` returns true. `HasInited` and `HasLoadingFailed` were already implemented as direct reads of bytes at `+0x30` and `+0x31`.
+
+The TimeService constructor and mutating time-update methods remain incomplete because the constructor delegates to a shared initializer and `UpdateTime()` contains additional timing logic. Field/getter audits do not claim a running time service or working match loop.
