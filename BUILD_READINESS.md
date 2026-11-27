@@ -829,3 +829,9 @@ The native comparator at RVA `0x17B5E74` uses `OverrideMode.type.CompareTo` sema
 This ordering is significant because `ApplyOverrideTextures()` iterates the sorted list and later matching modes overwrite earlier texture-path slots. RegionActivity consequently sorts after HD/RTShadow/Snow; type-specific duplicate entries are secondarily ordered by `sub_type`.
 
 The C# source now restores the comparer class, the four exact priority values, renderer caching in Awake, and the native List.Sort call. The audit and tests guard the comparator and priority table. This is a direct control-flow reconstruction from ARMv7; actual Unity Awake/Sort execution and visual texture verification remain outstanding.
+
+## 38. TextureOverride constructor list initialization recovered — 27 November 2026
+
+The native `TextureOverride` constructor at RVA `0x17B563C` allocates a fresh `List<OverrideMode>` using the generic List constructor (`0x34FC7EC`) and stores the resulting reference into the instance field at offset `+0x14` (`overrideModeList`). It then forwards to the Unity `MonoBehaviour` base constructor.
+
+The C# constructor now initializes `overrideModeList` to a new empty list. This guarantees the expected normal lifecycle input to `Awake()`, which reads the list Count directly and sorts it when it contains at least one entry. The audit/test pair now requires this constructor behavior.
