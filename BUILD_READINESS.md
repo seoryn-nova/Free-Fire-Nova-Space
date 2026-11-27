@@ -269,3 +269,40 @@ The post-copy report confirms all 40 allow-listed references resolve to the copi
 - No Unity Editor compile, Android Gradle build, APK installation, or device test has yet been verified.
 
 **Next release gate:** open the final export with Unity `2018.4.11f1`, record the first compile/import errors and `Editor.log`, then repair only failures backed by exact compiler or serialized-layout evidence. Do not reorder the 2,521 scenes or globally rewrite GUIDs.
+
+## 15. Integration branch continuation — 27 November 2026
+
+**Current integration branch:** `integration/spine-runtime-3.7-20261127`  
+**Target remains:** Free Fire 1.62.2 · Unity 2018.4.11f1 · Android ARMv7  
+**Base relationship at this update:** the integration branch is built directly on the latest `main` commit and contains the Spine/movement recovery series. Do not switch to the stale `New-project-files` branch for validation.
+
+### Source recovery now present
+
+- Spine 3.7 C# runtime and Unity component source has been restored from the pinned EsotericSoftware commit `9639bcc81722d7178fd9d1cdc1a3d55a4c91f989`.
+- The combined `Spine/Unity/SpineMesh.cs` source declares `MeshGeneratorBuffers`, `MeshGenerator`, `MeshRendererBuffers`, and `SkeletonRendererInstruction`.
+- `Spine/SkeletonExtensions.cs` contains `BoneMatrix`, `IsWeighted`, `InheritsRotation`, `InheritsScale`, `PoseSkeleton`, and `SetKeyedItemsToSetupPose`. These declarations are present and must not be recreated as duplicate types.
+- `SpineAttributes.cs` contains the Spine Inspector attribute classes used by the restored runtime.
+- Native ARMv7 analysis has been converted into partial C# sources for `TssSdtDataTypeFactory`, `TssSdtLongSlot`, `TssSdtSmallFloat`, `SkyboardData`, and `eoFJwfC`. `Player.cs` is still a partial shell, and `PlayerAttributes.GetPrimarySpeedByType` deliberately implements only the verified primary selector branches. It is not the complete original movement method.
+- The native storage contract is now documented in `TSS_SDT_STORAGE_RECOVERY_20261127.md`. The remaining storage uncertainty is the exact edge-case behavior of the float-to-Int64 conversion helper and full application initialization ordering.
+
+### Regression-test additions
+
+The integration branch now contains:
+
+- A standalone .NET 8 harness that links and executes the production TssSdt C# files directly from the Unity project tree.
+- Python reference-model tests and IL2CPP metadata-validator tests.
+- A static Spine source-contract audit and unit tests at `tools/audit_spine_runtime_source.py` and `tools/test_audit_spine_runtime_source.py`.
+- GitHub Actions workflow `.github/workflows/ffnova-recovery-model-tests.yml` to run those checks.
+
+**CI status must not be overstated:** the observed pull-request workflow attempts (runs 46063944851 and 46063962416) ended with job failure before any step was recorded. The job-step list was empty and a job log was unavailable. These outcomes do not establish that the C# or Python tests failed; they mean the test job has not produced an executable result. A green run is still required.
+
+### Outstanding release gates
+
+1. Obtain a real Unity 2018.4.11f1 import/compile and preserve the first Console errors plus `Editor.log`.
+2. Resolve the last recorded AssetRipper serialized-layout/decompilation diagnostics against the fresh project. The 20 November export report recorded 13 MonoBehaviour layout mismatches and 4 decompilation errors; later Spine source restoration has not yet been followed by a fresh AssetRipper/Unity compile audit.
+3. Complete the original `Player` / `AttackableEntity` APIs, the unresolved `eoFJwfC` CSV column map, and the movement shared modifier tail.
+4. Reconstruct the complete weapon and server-authoritative damage paths.
+5. Only after successful import/compile, build an isolated Android APK and test it on a device.
+6. Implement and validate the private online backend, starting with real Clash Squad sessions.
+
+No Unity Editor compile, Android APK build, install, device smoke test, or playable online match has been verified by this branch update.
