@@ -150,6 +150,9 @@ SOURCE_CONTRACTS = {
         r"return\s+m_TickCount",
     ),
     "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs": (
+        r"BaseGame\s+currentGame\s*=\s*m_CurrentGame",
+        r"if\s*\(currentGame\s*==\s*null\)\s*return",
+        r"currentGame\.FixedRunOneFrame\(\)",
         r"return\s+m_EngineTimer\.GameTime",
         r"class\s+GameEngine\s*:\s*MonoBehaviour",
         r"public\s+static\s+GameEngine\s+instance",
