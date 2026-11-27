@@ -31,6 +31,27 @@ namespace COW.Graphics
             public string[] textureOverridePaths; // +0x10
         }
 
+        private sealed class _005DF_0080Aa_0081q
+        {
+            internal Dictionary<LsiXV_007EX, int> vImSGew;
+
+            internal int ua_0081oetm(OverrideMode first, OverrideMode second)
+            {
+                // Native RVA 0x17B5E74:
+                // if enum types match, order by String.CompareTo(sub_type).
+                if (first.type == second.type)
+                    return first.sub_type.CompareTo(second.sub_type);
+
+                // Otherwise compare the native priority values. Missing values
+                // use the default priority 4, matching the native stack locals.
+                int firstPriority = 4;
+                int secondPriority = 4;
+                vImSGew.TryGetValue(first.type, out firstPriority);
+                vImSGew.TryGetValue(second.type, out secondPriority);
+                return firstPriority.CompareTo(secondPriority);
+            }
+        }
+
         public string[] textureNames;                 // +0x0C
         public string[] texturePaths;                 // +0x10
         public List<OverrideMode> overrideModeList;   // +0x14
@@ -42,6 +63,22 @@ namespace COW.Graphics
 
         private void Awake()
         {
+            // Native RVA 0x17B56C8:
+            // cache the MeshRenderer, construct the explicit per-mode priority map,
+            // and sort OverrideMode entries using the generated Comparison delegate.
+            Rr_005DZW_0080q = GetComponent<MeshRenderer>();
+
+            _005DF_0080Aa_0081q comparer = new _005DF_0080Aa_0081q();
+            comparer.vImSGew = new Dictionary<LsiXV_007EX, int>();
+            comparer.vImSGew.Add(LsiXV_007EX.Type_Snow, 2);
+            comparer.vImSGew.Add(LsiXV_007EX.Type_RTShadow, 1);
+            comparer.vImSGew.Add(LsiXV_007EX.Type_HD, 0);
+            comparer.vImSGew.Add(LsiXV_007EX.Type_RegionActivity, 3);
+
+            // The native method reads Count directly. Keep null-list behavior
+            // as a null-reference failure rather than silently treating it as empty.
+            if (overrideModeList.Count >= 1)
+                overrideModeList.Sort(comparer.ua_0081oetm);
         }
 
         private void Start()
