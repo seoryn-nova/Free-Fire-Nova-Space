@@ -106,6 +106,13 @@ namespace GCommon
 
         public void FixedRunOneFrame()
         {
+            // Native RVA 0x1F639AC:
+            // return if m_CurrentGame (+0x0C) is null; otherwise forward directly.
+            BaseGame currentGame = m_CurrentGame;
+            if (currentGame == null)
+                return;
+
+            currentGame.FixedRunOneFrame();
         }
 
         public float GetEngineTime()
