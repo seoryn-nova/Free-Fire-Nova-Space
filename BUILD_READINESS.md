@@ -306,3 +306,24 @@ The integration branch now contains:
 6. Implement and validate the private online backend, starting with real Clash Squad sessions.
 
 No Unity Editor compile, Android APK build, install, device smoke test, or playable online match has been verified by this branch update.
+
+## 16. Generic singleton and click-effect layout recovery — 27 November 2026
+
+A new IL2CPP dump review identified another concrete source-reconstruction target. The Unity export had flattened the generic base and both click-effect components into AssetRipper dummy classes.
+
+### Recovered declarations
+
+- `MonoSingleton<T>` is TypeDef 14021, an abstract generic `MonoBehaviour` base with static instance accessors and virtual `Awake`, `Init`, and `OnDestroy` hooks.
+- `FrontEndClickEffect` is TypeDef 10512. Its recovered base is `MonoSingleton<FrontEndClickEffect>`; its public Animator field is at instance offset `+0x0C`.
+- `InGameClickEffect` is TypeDef 10522. Its recovered base is `MonoSingleton<InGameClickEffect>`; its public Animator field is at `+0x0C`, followed by the private registration flag at `+0x10`.
+- `UICamera.OnCustomInput` is TypeDef 2727, a parameterless delegate. The `UICamera.onCustomInput` static field is present in the metadata.
+
+The matching Unity source declarations were restored. Existing MonoScript GUIDs for `MonoSingleton.cs`, `FrontEndClickEffect.cs`, and `InGameClickEffect.cs` were preserved. A source-contract audit was added to the recovery workflow.
+
+### Limits and next validation
+
+The IL2CPP declaration dump renders the generic singleton's static `m_Instance` / `instance` types as `float`, which is inconsistent with the concrete self-type instantiations. The source currently models this as `T` based on the generic singleton contract; the native static accessors still require direct behavior-level verification.
+
+The click-effect visual methods (`Init`, `Show`, `Hide`, and the custom-input callbacks) were only present as method stubs in the available C# dump. They are explicitly left as compatibility placeholders; the source changes do **not** claim working click animations. The `UICamera` file is also only partially restored for the custom-input delegate contract, not as a complete NGUI camera implementation.
+
+The previous 13 serialized-layout diagnostics have not yet been re-run against a fresh AssetRipper export or Unity import after these source changes. Therefore no reduction in the diagnostic count is claimed.
