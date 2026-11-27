@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Audit serialized helper types referenced by Free Fire 1.62.2 SceneGraphics.
+
+Checks recovered source declarations, field offsets, support data types, and
+original Unity MonoScript GUIDs. It does not execute the original renderer,
+texture override, reflection, or dynamic-mesh algorithms.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+
+FIELD_RE = re.compile(
+    r"^\s*(public|private|protected)\s+(.+?)\s+([A-Za-z_][A-Za-z0-9_]*)\s*;\s*//\s*\+(0x[0-9A-Fa-f]{2,3})\s*$",
+    re.MULTILINE,
+)
+
+EXPECTED_FIELDS = {
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs": {
+        "type": 0x08,
+        "sub_type": 0x0C,
+        "textureOverridePaths": 0x10,
+        "textureNames": 0x0C,
+        "texturePaths": 0x10,
+        "overrideModeList": 0x14,
+        "Rr_005DZW_0080q": 0x18,
+    },
+    "Assets/Scripts/Assembly-CSharp/CameraReflection.cs": {
+        "clearFlag": 0x0C,
+        "backgroundColor": 0x10,
+        "sizeType": 0x20,
+        "horizonY": 0x24,
+    },
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGenerator.cs": {
+        "m_type": 0x0C,
+        "m_streamCollider": 0x10,
+        "m_isExclude": 0x11,
+    },
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGeneratorGroup.cs": {
+        "m_dynamicPrefabList": 0x0C,
+        "m_dynamicGroupPrefabList": 0x10,
+        "m_distributionList": 0x14,
+    },
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicMeshVisibleHelper.cs": {
+        "ShowWithType": 0x0C,
+    },
+}
+
+SOURCE_CONTRACTS = {
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs": (
+        r"class\s+TextureOverride\s*:\s*MonoBehaviour",
+        r"\[ExecuteInEditMode\]",
+        r"enum\s+LsiXV_007EX",
+        r"class\s+OverrideMode",
+        r"public\s+bool\s+NeedRegistToSceneGraphics\s*\(",
+        r"public\s+Material\s+GetMaterial\s*\(",
+        r"public\s+Material\s+ApplyOverrideTextures\s*\(",
+    ),
+    "Assets/Scripts/Assembly-CSharp/CameraReflection.cs": (
+        r"class\s+CameraReflection\s*:\s*MonoBehaviour",
+        r"enum\s+SizeEnum",
+        r"Sixteenth\s*=\s*0x40",
+        r"Eighth\s*=\s*0x80",
+        r"Quarter\s*=\s*0x100",
+        r"Half\s*=\s*0x200",
+        r"One\s*=\s*0x400",
+        r"enum\s+ReflectDistrict",
+        r"public\s+const\s+int\s+DISTRICT_COUNT\s*=\s*3",
+    ),
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGenerator.cs": (
+        r"class\s+DynamicGenerator\s*:\s*MonoBehaviour",
+        r"enum\s+vBmRBI_005E",
+        r"Type_Generic\s*=\s*0",
+        r"Type_Pumpkin\s*=\s*6",
+        r"Type_Total\s*=\s*7",
+    ),
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGeneratorGroup.cs": (
+        r"class\s+DynamicGeneratorGroup\s*:\s*MonoBehaviour",
+    ),
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicMeshVisibleHelper.cs": (
+        r"class\s+DynamicMeshVisibleHelper\s*:\s*MonoBehaviour",
+        r"public\s+bool\s+NeedShowWithType\s*\(",
+    ),
+    "Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs": (
+        r"class\s+RbVxQ_007CA",
+        r"class\s+DistributionData",
+        r"class\s+DynamicPrefabInfo",
+        r"class\s+_0080eVf_007EbK",
+        r"class\s+KUkv_0082mP",
+        r"public\s+DynamicGenerator\.vBmRBI_005E\s+m_type\s*;\s*//\s*\+0x0C",
+        r"public\s+DynamicGenerator\.vBmRBI_005E\s+m_type\s*;\s*//\s*\+0x10",
+        r"public\s+DynamicMeshVisibleHelper\s+AKGXkBM\s*;\s*//\s*\+0x0C",
+    ),
+}
+
+EXPECTED_GUIDS = {
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs.meta": "54c5332ac46f19f02747bc653ef8f20e",
+    "Assets/Scripts/Assembly-CSharp/CameraReflection.cs.meta": "37087ea9bc4e5185113d2a431ce6c247",
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGenerator.cs.meta": "3dd3211549a2767a933038996ae25670",
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGeneratorGroup.cs.meta": "0f2130fd021cce392133246a3432d899",
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicMeshVisibleHelper.cs.meta": "99e6b5a52ac7f7c9bb9bb23bf5d48a75",
+}
+
+
+def parse_fields(source: str) -> dict[str, int]:
+    return {
+        field_name: int(offset, 16)
+        for _visibility, _type_name, field_name, offset in FIELD_RE.findall(source)
+    }
+
+
+def audit(project_root: Path) -> list[str]:
+    failures: list[str] = []
+
+    for relative_path, expected_offsets in EXPECTED_FIELDS.items():
+        source_path = project_root / relative_path
+        if not source_path.is_file():
+            failures.append(f"Missing source file: {relative_path}")
+            continue
+        source = source_path.read_text(encoding="utf-8-sig")
+        actual_offsets = parse_fields(source)
+        if set(actual_offsets) != set(expected_offsets):
+            failures.append(
+                f"{relative_path}: field-name mismatch; "
+                f"missing={sorted(set(expected_offsets) - set(actual_offsets))}, "
+                f"extra={sorted(set(actual_offsets) - set(expected_offsets))}"
+            )
+        for field_name, expected_offset in expected_offsets.items():
+            actual_offset = actual_offsets.get(field_name)
+            if actual_offset != expected_offset:
+                failures.append(
+                    f"{relative_path}: {field_name} expected +{expected_offset:#x}, "
+                    f"found {'missing' if actual_offset is None else f'+{actual_offset:#x}'}"
+                )
+
+    for relative_path, patterns in SOURCE_CONTRACTS.items():
+        source_path = project_root / relative_path
+        if not source_path.is_file():
+            failures.append(f"Missing dependency/support source: {relative_path}")
+            continue
+        source = source_path.read_text(encoding="utf-8-sig")
+        for pattern in patterns:
+            if not re.search(pattern, source, re.MULTILINE):
+                failures.append(f"{relative_path}: missing source contract /{pattern}/")
+
+    for relative_path, expected_guid in EXPECTED_GUIDS.items():
+        meta_path = project_root / relative_path
+        if not meta_path.is_file():
+            failures.append(f"Missing Unity meta file: {relative_path}")
+            continue
+        meta = meta_path.read_text(encoding="utf-8-sig")
+        match = re.search(r"^guid:\s*([0-9a-f]{32})\s*$", meta, re.MULTILINE)
+        actual_guid = match.group(1) if match else None
+        if actual_guid != expected_guid:
+            failures.append(
+                f"{relative_path}: expected GUID {expected_guid}, found {actual_guid or '<missing>'}"
+            )
+
+    return failures
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project-root", type=Path, default=Path("FF NOVA SPACE"))
+    args = parser.parse_args()
+
+    failures = audit(args.project_root)
+    if failures:
+        for failure in failures:
+            print(f"FAIL: {failure}", file=sys.stderr)
+        return 1
+
+    print("PASS: TextureOverride, CameraReflection, DynamicGenerator, DynamicGeneratorGroup and DynamicMeshVisibleHelper layouts match.")
+    print("PASS: dynamic prefab support types and original Unity GUIDs are present.")
+    print("LIMIT: renderer, texture, reflection and dynamic-mesh method bodies remain placeholders.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
