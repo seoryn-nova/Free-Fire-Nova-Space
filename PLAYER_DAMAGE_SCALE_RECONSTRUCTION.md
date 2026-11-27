@@ -1,67 +1,100 @@
-# Free Fire 1.62.2 — Damage Scale Map Reconstruction
+# Free Fire 1.62.2 — Damage Scale Map and PlayerAttributes Reconstruction
 
-**Status:** isolated helper reconstructed from native ARMv7 disassembly  
-**Native type:** GCommon.Obfuscate.dlaSAEu  
-**Native field layout:** dictionary at object offset +0x8; cached aggregate float at +0xC  
-**Implementation:** FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/Obfuscate/dlaSAEu.cs
+**Status:** substantial partial reconstruction from ARMv7 native instructions and IL2CPP metadata  
+**Target:** Android ARMv7 / Unity 2018.4.11f1  
+**Native helper:** GCommon.Obfuscate.dlaSAEu  
+**Validation:** tools/validate_player_damage_recovery.py
 
-## Evidence-backed behavior
+## Evidence sources
 
-| Native RVA | Recovered operation | Implemented API |
-|---|---|---|
-| 0x1ED6478 | Constructor allocates Dictionary<string,float> | dlaSAEu() |
-| 0x1ED6504 | Replaces the dictionary and sets cached aggregate to 1.0f | Initialize() |
-| 0x1ED658C | Clears dictionary, then recomputes aggregate | Clear() |
-| 0x1ED660C | Starts at 1.0f, multiplies all stored values | RecomputeAggregate() |
-| 0x1ED67D8 | Gets a key; absent key returns 1.0f | GetScale() |
-| 0x1ED6898 | Stores Mathf.Max(0,value), then recomputes | SetScale() |
-| 0x1ED6968 | Removes a key, then recomputes | RemoveScale() |
-| 0x1ED69F0 | Boolean false returns aggregate; true returns -1.0f | GetAggregate() |
+The implementation was cross-checked against fields.csv, methods.csv, dump.cs, and libil2cpp-decoded.so from the repository's 1.62.2 IL2CPP analysis artifact. Field offsets below are native object offsets; method addresses are native RVAs.
 
-The Mathf.Max call used by the setter was independently identified in the method index at RVA 0x2917944.
+## dlaSAEu — multiplicative scale map
 
-## Important semantic details
-
-- The aggregate is a product, not a sum.
-- Missing keys contribute the neutral factor 1.0f.
-- Negative input values are clamped to 0.0f.
-- Removing an absent key still triggers a recomputation.
-- Clearing the map yields an aggregate of 1.0f.
-- The native constructor allocates the dictionary but does not write the cached aggregate field; that field is zero-initialized until the separate initialization routine runs. The reconstruction retains that distinction. Call Initialize() at the equivalent owner lifecycle point.
-
-## PlayerAttributes field recovery
-
-Selected direct fields and accessors are restored in `COW.GamePlay.PlayerAttributes` using native getters/setters and the recovered field index:
-
-| Native offset | Restored member |
+| Native RVA | Recovered operation |
 |---|---|
-| `+0x40` | `SkillBiteArmorRate`, `GetBiteArmorRate()` |
-| `+0x44` | `FSModeBitArmorRate` |
-| `+0x48` | `FSModeFireAccuracy` |
-| `+0x4C` | `FSModeHeadShotDamageRate` |
-| `+0x50` | FS-mode weapon-type damage-rate dictionary |
-| `+0x54` | `FSModeReduceActiveSkillCDRate` |
-| `+0x58` | `FSModeUseMedikitFasterRate` (constructor default 1.0) |
-| `+0x5C` | `SkillAmmoRecoveryRate` |
-| `+0x60` | `InVehicleDamageReductionRate`, `GetDamageReductionRate()` |
-| `+0x64` | `FrontDamageReductionRate` |
-| `+0x68` | `FrontDamageReductionAngleMax` |
-| `+0x6C` | `BuffDamageRate`, `GetDamageRate()` (constructor default 1.0) |
-| `+0x70` / `+0x71` | `IsAmmoFree` / `IsIsUnkillableBuffTriggered` |
-| `+0x74` | `SkillStreeBoySpeedScale` (constructor default 1.0) |
-| `+0x78` / `+0x7C` | `SkillScatterRate` / `SkillScatterRateSighting` |
-| `+0x9C` | Per-scale-type `dlaSAEu` dictionary |
-| `+0xC8` / `+0xCC` | `HeadShotDamageDecreaseScale` / `LimbDamageIncreaseScale` |
-| `+0xE0` | `CostHPAddDamageScale` (constructor default 1.0) |
+| 0x1ED6478 | Constructor allocates Dictionary<string,float>; aggregate remains zero-initialized |
+| 0x1ED6504 | Replaces dictionary and sets aggregate to 1.0 |
+| 0x1ED658C | Clears dictionary and recomputes aggregate |
+| 0x1ED660C | Multiplies all values starting from 1.0 |
+| 0x1ED67D8 | Missing key returns 1.0 |
+| 0x1ED6898 | Stores Mathf.Max(0,value), then recomputes |
+| 0x1ED6968 | Removes key, then recomputes |
+| 0x1ED69F0 | bool=false returns aggregate; bool=true returns -1.0 |
 
-The `+0xC8` and `+0xCC` offsets were cross-checked against the actual ARMv7 getter bodies, not inferred from adjacent field names.
+The aggregate is a product, not a sum. Missing factors are neutral (1.0). Negative values clamp to zero. Removing an absent key still triggers recomputation. PlayerAttributes lazily creates and initializes a scale map on its first GetScaleMapByScaleType(int) call.
 
-## Boundaries
+## PlayerAttributes fields and constructor defaults
 
-This is only the scale-map utility. It is not the complete damage formula and does not implement hit location, armor, headshot, frontal reduction, weapon-type factors, shields, vehicles, or server authority.
+The native constructor is at RVA 0xC2E168. It allocates the reload-scale, mark-state, special-run-speed, FS-mode weapon-rate and per-scale-type dictionaries. It also initializes these scale fields to 1.0:
 
-The original PlayerAttributes Dummy stub has now been replaced by a partial implementation that owns a dictionary of these maps and lazily constructs/initializes them in GetScaleMapByScaleType(int). The same commit restores selected damage-related fields and direct getters/setters whose native bodies are simple field loads/stores. The Player class and the complete damage-calculation call chain remain Dummy/unrestored, so this is not yet wired into live player damage. The native boolean parameter on the aggregate getter is reproduced as observed (true returns -1.0f); its higher-level meaning is not yet known.
+- +0x1C, +0x20, +0x24, +0x28
+- +0x58, +0x6C, +0x74
+- +0xA0, +0xA4, +0xA8
+- +0xB4, +0xB8, +0xBC, +0xC0, +0xC4
+- +0xDC, +0xE0, +0xE8
 
-## Validation
+DamageDecreaseRateInPreparation at +0xE4 is an original public field and remains a field, not a property, so its Unity-serialized member shape is preserved.
 
-The implementation was transcribed from the matching native function addresses and checked against the symbol index. Unity C# compilation and runtime tests have not yet been run in this environment.
+## Direct field accessors
+
+These methods are single native field loads/stores and are restored as C# properties:
+
+| Offset | C# member |
+|---|---|
+| +0x1C | DriveSpeedScale |
+| +0x24 / +0x28 | EatSpeedScale / FistStrengthenScale |
+| +0x2C / +0x30 | AmmoWeightReduceThreadHold / AmmoWeightReduceRemaining |
+| +0x34 / +0x38 / +0x3C | EPBonusOfKill / ArmorBonusOfKill / ExtraHP |
+| +0x40 | SkillBiteArmorRate; GetBiteArmorRate() |
+| +0x44 / +0x48 / +0x4C | FSModeBitArmorRate / FSModeFireAccuracy / FSModeHeadShotDamageRate |
+| +0x54 / +0x58 / +0x5C | FSModeReduceActiveSkillCDRate / FSModeUseMedikitFasterRate / SkillAmmoRecoveryRate |
+| +0x60 | InVehicleDamageReductionRate; GetDamageReductionRate() |
+| +0x64 / +0x68 | FrontDamageReductionRate / FrontDamageReductionAngleMax |
+| +0x6C | BuffDamageRate; GetDamageRate() |
+| +0x70 / +0x71 | IsAmmoFree / IsIsUnkillableBuffTriggered; IsUnKillable() |
+| +0x74 / +0x78 / +0x7C | SkillStreeBoySpeedScale / SkillScatterRate / SkillScatterRateSighting |
+| +0xA0 / +0xA4 | GrenadeDamageScale / GrenadeRangeScale |
+| +0xB4 / +0xB8 / +0xBC / +0xC0 / +0xC4 | ScatterSpeedClientScale / SkillStreetBoyScatterMaxScale / ScatterMaxClientScale / AttackDelayScale / ItemHealingEffectScale |
+| +0xC8 / +0xCC | HeadShotDamageDecreaseScale / LimbDamageIncreaseScale |
+| +0xD0 / +0xD4 / +0xD8 | ExtraSkySurfingMaxHSpeed / ExtraSkyDivingMaxHSpeed / ExtraParachutingMaxVSpeed |
+| +0xE0 / +0xE8 | CostHPAddDamageScale / FireIntervalScale |
+
+Owner is a setter-only property backed by +0x0C. SpecialRunSpeedScale, ShowEnermyTargetOnMap, ShowEnermyTargetOnHud, GrenadeThrowSpeedScale, and DamageDecreaseRateInPreparation retain field shape.
+
+## Additional recovered behavior
+
+| RVA | Method | Recovered behavior |
+|---|---|---|
+| 0xC2EDFC | GetSpecialRunSpeedScale(int) | key -999 => -1.0; otherwise dictionary lookup; missing key => 1.0 |
+| 0xC2EED4 | SetDebugSpeedScale(float) | direct store to +0x20 |
+| 0xC2F294 | AddReloadScale(int,float) | current stored value, or 1.0 if absent, plus supplied delta |
+| 0xC2F3A0 | GetReloadScale(int) | dictionary lookup; missing key => 1.0 |
+| 0xC2F78C | GetCurrentMarkState(uint) | searches the mark ID across state lists |
+| 0xC2F9D4 | AddMarkState(MarkState,uint) | creates a per-state List<uint> if absent, then appends |
+| 0xC2FB44 | RemvoeMarkState(MarkState,uint) | removes the ID from the selected list |
+| 0xC2FC08 | ClearMarkState(MarkState) | clears the selected list without deleting its dictionary key |
+
+The nested enum values are Moco=0 and DeliveryMarkEnemy=1. The native spelling RemvoeMarkState is preserved to match the original API.
+
+## Still unresolved
+
+The following native methods have nontrivial logic and are not replaced with guesses:
+
+- GetSpeedByType (RVA 0xC2E350)
+- GetScatterRate (RVA 0xC2F17C)
+- GetSkySurfingMaxHSpeed / GetSkyDivingMaxHSpeed / GetParachutingMaxVSpeed
+- UpdateExtraLimitedTimeDamageRate / GetExtraLimitedTimesDamageRate
+- UpdateExtraDamageLimitedTimes / GetDamageLimitedTimes
+- UpdateDamageEffectTimes / GetDamageEffectTimes
+- HasUnusedLimitedTimesDamage / IsLimitedTimesDamageValidWeapon
+- IsSkillDamageLimitedScaleEffecting / GetSkillDamageScale
+- The full native combat calculator and server-authoritative damage path
+
+This restoration improves PlayerAttributes coverage but does not constitute the complete combat system or a playable online mode. The main damage calculator still has conditional branches for mode, skill, weapon, body region, armour/AP and death/event handling.
+
+## Validation gates
+
+Run py -3 tools/validate_player_damage_recovery.py.
+
+This checks original script GUIDs, field offsets, supported method contracts and serialized member shapes. Unity import, C# compilation, scene integration, Android build and device behavior have not yet been verified.
