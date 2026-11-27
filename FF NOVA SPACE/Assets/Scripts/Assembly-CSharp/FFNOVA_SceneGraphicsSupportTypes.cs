@@ -25,6 +25,22 @@ namespace COW
 
 namespace COW.GamePlay
 {
+    /// <summary>
+    /// Minimal match-type contract for the recovered CurrentMatch path.
+    /// The complete original TypeDef 4316 state model is still outstanding.
+    /// Native getter JQ_007Dcw_005DN reads a string at original instance offset +0x138.
+    /// </summary>
+    internal class _0060Z_0082tmgF
+    {
+        // Recovery-owned state slot; this is not claimed to reproduce the full original layout.
+        public string MatchTypeName;
+
+        public string JQ_007Dcw_005DN
+        {
+            get { return MatchTypeName; }
+        }
+    }
+
     /// <summary>Recovered shadow selection enum from COW.GamePlay metadata.</summary>
     public enum BNSo_007CW_007E
     {
