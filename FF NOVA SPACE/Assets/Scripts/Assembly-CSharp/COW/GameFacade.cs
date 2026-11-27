@@ -1,66 +1,48 @@
-using UnityEngine;
+using System;
+using System.Reflection;
+using GCommon;
 
 namespace COW
 {
-	public class GameFacade : MonoBehaviour
-	{
-		/*
-		Dummy class. This could have happened for several reasons:
+    /// <summary>
+    /// Focused GameFacade recovery for Free Fire 1.62.2.
+    /// Other facade services remain to be reconstructed separately.
+    /// </summary>
+    internal class GameFacade
+    {
+        // IL2CPP static fields: CurrentGame at +0x00; LevelVisualStyle at +0xBC.
+        public static BaseGame CurrentGame;
+        public static uint LevelVisualStyle;
 
-		1. No dll files were provided to AssetRipper.
+        /// <summary>
+        /// Mirrors the native CurrentMatch type gate and JQ_007Dcw_005DN getter.
+        /// Reflection keeps the still-partial obfuscated match class out of this file.
+        /// </summary>
+        public static string GetCurrentMatchTypeName()
+        {
+            object currentGame = CurrentGame;
+            if (currentGame == null)
+                return null;
 
-			Unity asset bundles and serialized files do not contain script information to decompile.
-				* For Mono games, that information is contained in .NET dll files.
-				* For Il2Cpp games, that information is contained in compiled C++ assemblies and the global metadata.
-				
-			AssetRipper usually expects games to conform to a normal file structure for Unity games of that platform.
-			A unexpected file structure could cause AssetRipper to not find the required files.
+            Type matchType = currentGame.GetType();
+            while (matchType != null &&
+                   matchType.FullName != "COW.GamePlay._0060Z_0082tmgF")
+            {
+                matchType = matchType.BaseType;
+            }
 
-		2. Incorrect dll files were provided to AssetRipper.
+            if (matchType == null)
+                return null;
 
-			Any of the following could cause this:
-				* Il2CppInterop assemblies
-				* Deobfuscated assemblies
-				* Older assemblies (compared to when the bundle was built)
-				* Newer assemblies (compared to when the bundle was built)
+            PropertyInfo matchName = matchType.GetProperty(
+                "JQ_007Dcw_005DN",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
+            );
 
-			Note: Although assembly publicizing is bad, it alone cannot cause empty scripts. See: https://github.com/AssetRipper/AssetRipper/issues/653
+            if (matchName == null)
+                return null;
 
-		3. Assembly Reconstruction has not been implemented.
-
-			Asset bundles contain a small amount of information about the script content.
-			This information can be used to recover the serializable fields of a script.
-
-			See: https://github.com/AssetRipper/AssetRipper/issues/655
-	
-		4. This script is unnecessary.
-
-			If this script has no asset or script references, it can be deleted.
-			Be sure to resolve any compile errors before deleting because they can hide references.
-
-		5. Script Content Level 0
-
-			AssetRipper was set to not load any script information.
-
-		6. Cpp2IL failed to decompile Il2Cpp data
-
-			If this happened, there will be errors in the AssetRipper.log indicating that it happened.
-			This is an upstream problem, and the AssetRipper developer has very little control over it.
-			Please post a GitHub issue at: https://github.com/SamboyCoding/Cpp2IL/issues
-
-		7. An incorrect path was provided to AssetRipper.
-
-			This is characterized by "Mixed game structure has been found at" in the AssetRipper.log file.
-			AssetRipper expects games to conform to a normal file structure for Unity games of that platform.
-			An unexpected file structure could cause AssetRipper to not find the required files for script decompilation.
-			Generally, AssetRipper expects users to provide the root folder of the game. For example:
-				* Windows: the folder containing the game's .exe file
-				* Mac: the .app file/folder
-				* Linux: the folder containing the game's executable file
-				* Android: the apk file
-				* iOS: the ipa file
-				* Switch: the folder containing exefs and romfs
-
-		*/
-	}
+            return matchName.GetValue(currentGame, null) as string;
+        }
+    }
 }
