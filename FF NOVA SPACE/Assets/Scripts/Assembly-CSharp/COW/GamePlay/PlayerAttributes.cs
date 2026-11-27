@@ -25,13 +25,21 @@ namespace COW.GamePlay
         // Recovered by native field offsets / direct getter and setter bodies.
         private float _skillBiteArmorRate;                 // +0x40
         private float _fsModeBitArmorRate;                 // +0x44
+        private float _fsModeFireAccuracy;                 // +0x48
         private float _fsModeHeadShotDamageRate;           // +0x4C
+        private float _fsModeReduceActiveSkillCDRate;      // +0x54
+        private float _fsModeUseMedikitFasterRate = 1.0f;  // +0x58, native ctor sets 1.0
+        private float _skillAmmoRecoveryRate;              // +0x5C
         private float _inVehicleDamageReductionRate;       // +0x60
         private float _frontDamageReductionRate;           // +0x64
         private float _frontDamageReductionAngleMax;      // +0x68
         private float _buffDamageRate = 1.0f;              // +0x6C, native ctor sets 1.0
-        private float _fsModeUseMedikitFasterRate = 1.0f;  // +0x58, native ctor sets 1.0
         private float _skillStreetBoySpeedScale = 1.0f;    // +0x74, native ctor sets 1.0
+        private float _skillScatterRate;                   // +0x78
+        private float _skillScatterRateSighting;           // +0x7C
+        private bool _isAmmoFree;                           // +0x70
+        private bool _isUnkillableBuffTriggered;            // +0x71
+        private float _costHPAddDamageScale = 1.0f;         // +0xE0, native ctor sets 1.0
         private float _headShotDamageDecreaseScale;        // +0xC8
         private float _limbDamageIncreaseScale;            // +0xCC
 
@@ -136,6 +144,71 @@ namespace COW.GamePlay
         {
             get { return _limbDamageIncreaseScale; }
             set { _limbDamageIncreaseScale = value; }
+        }
+
+        public float FSModeFireAccuracy
+        {
+            get { return _fsModeFireAccuracy; }
+            set { _fsModeFireAccuracy = value; }
+        }
+
+        public float FSModeReduceActiveSkillCDRate
+        {
+            get { return _fsModeReduceActiveSkillCDRate; }
+            set { _fsModeReduceActiveSkillCDRate = value; }
+        }
+
+        public float FSModeUseMedikitFasterRate
+        {
+            get { return _fsModeUseMedikitFasterRate; }
+            set { _fsModeUseMedikitFasterRate = value; }
+        }
+
+        public float SkillAmmoRecoveryRate
+        {
+            get { return _skillAmmoRecoveryRate; }
+            set { _skillAmmoRecoveryRate = value; }
+        }
+
+        public float SkillStreeBoySpeedScale
+        {
+            get { return _skillStreetBoySpeedScale; }
+            set { _skillStreetBoySpeedScale = value; }
+        }
+
+        public float SkillScatterRate
+        {
+            get { return _skillScatterRate; }
+            set { _skillScatterRate = value; }
+        }
+
+        public float SkillScatterRateSighting
+        {
+            get { return _skillScatterRateSighting; }
+            set { _skillScatterRateSighting = value; }
+        }
+
+        public bool IsAmmoFree
+        {
+            get { return _isAmmoFree; }
+            set { _isAmmoFree = value; }
+        }
+
+        public bool IsIsUnkillableBuffTriggered
+        {
+            get { return _isUnkillableBuffTriggered; }
+            set { _isUnkillableBuffTriggered = value; }
+        }
+
+        public bool IsUnKillable()
+        {
+            return _isUnkillableBuffTriggered;
+        }
+
+        public float CostHPAddDamageScale
+        {
+            get { return _costHPAddDamageScale; }
+            set { _costHPAddDamageScale = value; }
         }
 
         // Native GetBiteArmorRate reads the same field as SkillBiteArmorRate.
