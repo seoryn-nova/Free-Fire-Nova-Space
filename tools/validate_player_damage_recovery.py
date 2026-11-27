@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Static contract checks for the partial 1.62.2 damage reconstruction.
+"""Static contract checks for the partial Free Fire 1.62.2 reconstruction.
 
-This does not compile C# or prove runtime equivalence. Unity Editor/device tests
-remain mandatory.
+This validates recovered declarations and selected behavior transcribed from
+ARMv7 instructions. It does not compile C# or prove runtime equivalence.
 """
 from pathlib import Path
 import re
@@ -15,9 +15,20 @@ ATTR_META = Path(str(ATTR) + ".meta")
 SCALE = PROJECT / "Assets/Scripts/Assembly-CSharp/GCommon/Obfuscate/dlaSAEu.cs"
 SCALE_META = Path(str(SCALE) + ".meta")
 
-def need(ok, message):
-    if not ok:
+
+def need(condition, message):
+    if not condition:
         raise AssertionError(message)
+
+
+def block_after(text, start, end):
+    need(start in text, "Missing code marker: " + start)
+    tail = text.split(start, 1)[1]
+    if end:
+        need(end in tail, "Missing end marker: " + end)
+        return tail.split(end, 1)[0]
+    return tail
+
 
 def main():
     attr = ATTR.read_text(encoding="utf-8")
@@ -25,13 +36,15 @@ def main():
     scale = SCALE.read_text(encoding="utf-8")
     scale_meta = SCALE_META.read_text(encoding="utf-8")
 
-    # Preserve the script GUID of the original PlayerAttributes component.
-    need(re.search(r"(?m)^guid: 46e8fd3647cbd920424609ddd0608915$", attr_meta) is not None,
+    need("guid: 46e8fd3647cbd920424609ddd0608915" in attr_meta,
          "PlayerAttributes .meta GUID changed")
+    need("guid: d1a22b003e4f4e5891f1a72201620001" in scale_meta,
+         "dlaSAEu .meta GUID changed")
+    need("Dummy class." not in attr, "PlayerAttributes still contains AssetRipper dummy stub")
 
-    # Core native scale-map contract.
     for marker in (
         "public class dlaSAEu",
+        "public dlaSAEu()",
         "public void Initialize()",
         "public void Clear()",
         "public float GetScale(string key)",
@@ -44,11 +57,20 @@ def main():
     ):
         need(marker in scale, "dlaSAEu contract missing: " + marker)
 
-    need(re.search(r"(?m)^guid: d1a22b003e4f4e5891f1a72201620001$", scale_meta) is not None,
-         "dlaSAEu .meta GUID mismatch")
-
-    # Fields/methods whose native ARMv7 accesses were directly mapped.
     expected_offsets = {
+        "+0x0C": "_owner",
+        "+0x10": "_reloadScales",
+        "+0x14": "_markStates",
+        "+0x18": "SpecialRunSpeedScale",
+        "+0x1C": "_driveSpeedScale",
+        "+0x20": "_debugSpeedScale",
+        "+0x24": "_eatSpeedScale",
+        "+0x28": "_fistStrengthenScale",
+        "+0x2C": "_ammoWeightReduceThreadHold",
+        "+0x30": "_ammoWeightReduceRemaining",
+        "+0x34": "_epBonusOfKill",
+        "+0x38": "_armorBonusOfKill",
+        "+0x3C": "_extraHP",
         "+0x40": "_skillBiteArmorRate",
         "+0x44": "_fsModeBitArmorRate",
         "+0x48": "_fsModeFireAccuracy",
@@ -66,49 +88,106 @@ def main():
         "+0x74": "_skillStreetBoySpeedScale",
         "+0x78": "_skillScatterRate",
         "+0x7C": "_skillScatterRateSighting",
+        "+0x98": "ShowEnermyTargetOnMap",
+        "+0x99": "ShowEnermyTargetOnHud",
         "+0x9C": "_scaleMaps",
+        "+0xA0": "_grenadeDamageScale",
+        "+0xA4": "_grenadeRangeScale",
+        "+0xA8": "_nativeFloatA8",
+        "+0xAC": "_skillDamageLimitedScaleMin",
+        "+0xB0": "_skillDamageLimitedScaleMax",
+        "+0xB4": "_scatterSpeedClientScale",
+        "+0xB8": "_skillStreetBoyScatterMaxScale",
+        "+0xBC": "_scatterMaxClientScale",
+        "+0xC0": "_attackDelayScale",
+        "+0xC4": "_itemHealingEffectScale",
         "+0xC8": "_headShotDamageDecreaseScale",
         "+0xCC": "_limbDamageIncreaseScale",
+        "+0xD0": "_extraSkySurfingMaxHSpeed",
+        "+0xD4": "_extraSkyDivingMaxHSpeed",
+        "+0xD8": "_extraParachutingMaxVSpeed",
+        "+0xDC": "GrenadeThrowSpeedScale",
         "+0xE0": "_costHPAddDamageScale",
+        "+0xE4": "DamageDecreaseRateInPreparation",
+        "+0xE8": "_fireIntervalScale",
     }
+    lines = attr.splitlines()
     for offset, field in expected_offsets.items():
-        need(field in attr, "Missing recovered field " + field)
-        # The comment is intentionally on the same line as the backing field.
-        lines = [line for line in attr.splitlines() if field in line]
-        need(any(offset in line for line in lines), "Field offset annotation mismatch: " + field)
+        matches = [line for line in lines if field in line]
+        need(matches, "Missing recovered field " + field)
+        need(any(offset in line for line in matches),
+             "Field offset annotation mismatch: {} {}".format(offset, field))
 
-    for method in (
-        "GetScaleMapByScaleType",
-        "GetFSModeWeaponTypeDamageRate",
-        "UpFSModeWeaponTypeDamageRate",
-        "GetBiteArmorRate",
-        "GetDamageReductionRate",
-        "GetDamageRate",
-        "IsUnKillable",
-        "HeadShotDamageDecreaseScale",
-        "LimbDamageIncreaseScale",
+    for member in (
+        "DriveSpeedScale", "EatSpeedScale", "FistStrengthenScale",
+        "AmmoWeightReduceThreadHold", "AmmoWeightReduceRemaining",
+        "EPBonusOfKill", "ArmorBonusOfKill", "ExtraHP",
+        "SkillBiteArmorRate", "FSModeBitArmorRate", "FSModeFireAccuracy",
+        "FSModeHeadShotDamageRate", "FSModeReduceActiveSkillCDRate",
+        "FSModeUseMedikitFasterRate", "SkillAmmoRecoveryRate",
+        "InVehicleDamageReductionRate", "FrontDamageReductionRate",
+        "FrontDamageReductionAngleMax", "BuffDamageRate",
+        "IsAmmoFree", "IsIsUnkillableBuffTriggered", "SkillStreeBoySpeedScale",
+        "SkillScatterRate", "SkillScatterRateSighting", "GrenadeDamageScale",
+        "GrenadeRangeScale", "ScatterSpeedClientScale",
+        "SkillStreetBoyScatterMaxScale", "ScatterMaxClientScale",
+        "AttackDelayScale", "ItemHealingEffectScale",
+        "HeadShotDamageDecreaseScale", "LimbDamageIncreaseScale",
+        "ExtraSkySurfingMaxHSpeed", "ExtraSkyDivingMaxHSpeed",
+        "ExtraParachutingMaxVSpeed", "CostHPAddDamageScale", "FireIntervalScale",
     ):
-        need(method in attr, "Missing recovered PlayerAttributes member " + method)
+        need(member in attr, "Missing PlayerAttributes member " + member)
 
-    # Lazy map creation must initialise the scale helper before insertion.
-    map_body = attr.split("public dlaSAEu GetScaleMapByScaleType", 1)[1].split(
-        "public Dictionary<uint, float> GetFSModeWeaponTypeDamageRate", 1
-    )[0]
+    need("public Player Owner" in attr and "set { _owner = value; }" in attr,
+         "Owner setter shape mismatch")
+    need(re.search(r"public int DamageDecreaseRateInPreparation\s*;", attr) is not None,
+         "DamageDecreaseRateInPreparation must remain a public field")
+
+    special = block_after(attr, "public float GetSpecialRunSpeedScale", "public void SetDebugSpeedScale")
+    need("if (speedType == -999)" in special and "return -1.0f;" in special,
+         "SpecialRunSpeedScale -999 sentinel changed")
+    need("TryGetValue(speedType, out value) ? value : 1.0f" in special,
+         "SpecialRunSpeedScale missing-key default changed")
+
+    debug = block_after(attr, "public void SetDebugSpeedScale", "public void AddReloadScale")
+    need("_debugSpeedScale = value;" in debug, "SetDebugSpeedScale no longer writes +0x20")
+
+    add_reload = block_after(attr, "public void AddReloadScale", "public float GetReloadScale")
+    get_reload = block_after(attr, "public float GetReloadScale", "public bool GetCurrentMarkState")
+    need("current = 1.0f;" in add_reload and "_reloadScales[reloadType] = current + delta;" in add_reload,
+         "AddReloadScale accumulation contract changed")
+    need("TryGetValue(reloadType, out value) ? value : 1.0f" in get_reload,
+         "GetReloadScale missing-key default changed")
+
+    need("Moco = 0" in attr and "DeliveryMarkEnemy = 1" in attr,
+         "PlayerAttributes mark-state enum values changed")
+    for marker in (
+        "public bool GetCurrentMarkState(uint markId)",
+        "public void AddMarkState(MarkState state, uint markId)",
+        "public void RemvoeMarkState(MarkState state, uint markId)",
+        "public void ClearMarkState(MarkState state)",
+    ):
+        need(marker in attr, "Missing mark-state operation " + marker)
+    need("entry.Value.Contains(markId)" in attr, "GetCurrentMarkState list search missing")
+    need("ids.Add(markId);" in attr and "ids.Remove(markId);" in attr and "ids.Clear();" in attr,
+         "Mark-state list mutation contract changed")
+
+    map_body = block_after(attr, "public dlaSAEu GetScaleMapByScaleType", "public Dictionary<uint, float> GetFSModeWeaponTypeDamageRate")
     need("map = new dlaSAEu();" in map_body and "map.Initialize();" in map_body and
          "_scaleMaps.Add(scaleType, map);" in map_body,
          "Scale-map lazy-create/initialise sequence changed")
-
-    # Weapon-type update semantics: insert-if-absent, otherwise remove.
-    weapon_body = attr.split("public void UpFSModeWeaponTypeDamageRate", 1)[1].split(
-        "public float SkillBiteArmorRate", 1
-    )[0]
+    weapon_body = block_after(attr, "public void UpFSModeWeaponTypeDamageRate", "public float DriveSpeedScale")
     need("if (!_fsModeWeaponTypeDamageRates.ContainsKey(weaponType))" in weapon_body and
          "_fsModeWeaponTypeDamageRates.Add(weaponType, rate);" in weapon_body and
          "_fsModeWeaponTypeDamageRates.Remove(weaponType);" in weapon_body,
          "FS-mode weapon-rate update semantics changed")
 
-    print("PASS: dlaSAEu static contract, PlayerAttributes field/accessor map and original script GUID.")
-    print("NOTE: static checks do not substitute for Unity C# compilation or combat runtime tests.")
+    need(attr.count("{") == attr.count("}"), "PlayerAttributes braces are unbalanced")
+    need(scale.count("{") == scale.count("}"), "dlaSAEu braces are unbalanced")
+
+    print("PASS: original GUIDs; 53 field offsets; direct accessors; scale/reload/mark-state behavior.")
+    print("NOTE: Unity C# compilation and combat runtime behavior still require Editor/device testing.")
+
 
 if __name__ == "__main__":
     try:
