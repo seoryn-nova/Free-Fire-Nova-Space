@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using GCommon.Obfuscate;
 using UnityEngine;
 
@@ -56,6 +58,7 @@ namespace COW.GamePlay
         public float GrenadeThrowSpeedScale = 1.0f;          // +0xDC
         private float _fireIntervalScale = 1.0f;             // +0xE8
         public Dictionary<int, float> SpecialRunSpeedScale = new Dictionary<int, float>(); // +0x18
+        public EffectOwnerData EffectOwner;                    // +0x80
         public bool ShowEnermyTargetOnMap;                    // +0x98
         public bool ShowEnermyTargetOnHud;                    // +0x99
         private Player _owner;                               // +0x0C
@@ -517,4 +520,68 @@ namespace COW.GamePlay
                 _fsModeWeaponTypeDamageRates = new Dictionary<uint, float>();
         }
     }
+    /// <summary>
+    /// Data-layout reconstruction of the original COW.GamePlay.{QAb..} value type.
+    /// Native metadata establishes a 0x18-byte struct with fields at 0x0, 0x4,
+    /// 0x8, 0x9 and 0x10. The original obfuscated type name is not a legal C#
+    /// identifier, so the project uses this descriptive replacement.
+    /// </summary>
+    [Serializable]
+    [StructLayout(LayoutKind.Explicit, Size = 0x18)]
+    public struct EffectOwnerData : IEquatable<EffectOwnerData>
+    {
+        [FieldOffset(0x00)] private uint _rawValue;
+        [FieldOffset(0x04)] private uint _maskedValue;
+        [FieldOffset(0x08)] private byte _highByte;
+        [FieldOffset(0x09)] private byte _lowByte;
+        [FieldOffset(0x10)] private ulong _singleBitMask;
+
+        private EffectOwnerData(uint value)
+        {
+            _rawValue = value;
+            _maskedValue = value & 0x00FFFFFFu;
+            _highByte = (byte)(value >> 24);
+            _lowByte = (byte)value;
+            _singleBitMask = 1UL << ((int)value & 0x3F);
+        }
+
+        /// <summary>Recreates the native uint-to-value conversion at RVA 0x895CE8.</summary>
+        public static EffectOwnerData FromUInt(uint value)
+        {
+            return new EffectOwnerData(value);
+        }
+
+        /// <summary>The native value-to-uint conversion at RVA 0x895CE4 returns the first word.</summary>
+        public uint ToUInt()
+        {
+            return _rawValue;
+        }
+
+        /// <summary>Native equality helper at RVA 0x895D40 compares the first 32-bit word.</summary>
+        public bool Equals(EffectOwnerData other)
+        {
+            return _rawValue == other._rawValue;
+        }
+
+        public override bool Equals(object obj)
+        {
+            return obj is EffectOwnerData && Equals((EffectOwnerData)obj);
+        }
+
+        public override int GetHashCode()
+        {
+            return _rawValue.GetHashCode();
+        }
+
+        public static bool operator ==(EffectOwnerData left, EffectOwnerData right)
+        {
+            return left.Equals(right);
+        }
+
+        public static bool operator !=(EffectOwnerData left, EffectOwnerData right)
+        {
+            return !left.Equals(right);
+        }
+    }
+
 }
