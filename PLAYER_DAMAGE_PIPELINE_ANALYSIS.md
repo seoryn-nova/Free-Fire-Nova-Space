@@ -65,8 +65,10 @@ Additional restored helper operations:
 - AddReloadScale / GetReloadScale: scale updates accumulate from 1.0 and missing keys return 1.0
 - Mark-state tracking for Moco (0) and DeliveryMarkEnemy (1)
 - FS-mode weapon-rate insertion/removal and per-scale-type dlaSAEu maps
+- Limited-damage counters at +0xAC/+0xB0, including the native "unused count" comparison
+- The limited-damage weapon allow-list bitmask 0x3857 (Rifle, Sniper, HandGun, ShotGun, SubMachineGun, HealingGun, ChargeGun and HeavyWeapon)
 
-This does not mean the complete damage formula has been restored. GetSkillDamageScale, GetSpeedByType, GetScatterRate, extra-limited-time damage routines and several combat branches remain unresolved.
+This does not mean the complete damage formula has been restored. GetSkillDamageScale, GetSpeedByType, GetScatterRate, sky-speed composition and several combat branches remain unresolved.
 
 ## Confirmed calculator dependencies
 
@@ -76,7 +78,7 @@ This does not mean the complete damage formula has been restored. GetSkillDamage
 | Player attributes | Player.get_Attributes() 0x7F8B8C | obtains attacker/target attributes |
 | Head-shot rate | PlayerAttributes.get_FSModeHeadShotDamageRate() 0xC2EF84 | reads field +0x4C |
 | Skill scaling | GetSkillDamageScale 0xC2FD18 | invoked with a skill/context object; full contract not yet decoded |
-| Skill scale limiting | IsSkillDamageLimitedScaleEffecting 0xC2FCD0 | checks PlayerAttributes fields +0xAC, +0xB0 and a skill discriminator at +0x58 |
+| Skill scale limiting | IsSkillDamageLimitedScaleEffecting 0xC2FCD0 | checks the same +0xAC/+0xB0 limited-damage counters and a skill discriminator at +0x58 |
 | Scale-map lookup | GetScaleMapByScaleType 0xC2ECE4 | lazy dictionary lookup/create |
 | Aggregate factor | dlaSAEu.GetAggregate(false) 0x1ED69F0 | reads cached product of string-keyed factors |
 | FS-mode weapon factor | GetFSModeWeaponTypeDamageRate 0xC2EF94 | accesses the weapon-type factor map |
