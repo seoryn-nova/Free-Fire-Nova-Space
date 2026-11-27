@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace GCommon
 {
     /// <summary>
@@ -70,24 +72,52 @@ namespace GCommon
 
         public TimeService()
         {
-            // Native constructor RVA 0x1E6FD1C delegates to shared initialization.
-            // The common time-service initializer has not yet been reconstructed.
+            // Native RVA 0x1E6FD1C branches to a one-instruction return helper.
         }
 
         public void Reset()
         {
+            // Native RVA 0x1E6FD54 clears GameTime, LastGameTime, DeltaTime,
+            // DeltaTickCount and TickCount. FixedDeltaTime mode is retained.
+            m_TickCount = 0u;
+            m_GameTime = 0f;
+            m_LastGameTime = 0f;
+            m_DeltaTime = 0f;
+            m_DeltaTickCount = 0u;
         }
 
         public void UseFixedDeltaTime(float fixedDeltaTime)
         {
+            // Native RVA 0x1E6FD6C stores +0x20 and sets the +0x1C flag.
+            m_FixedDeltaTime = fixedDeltaTime;
+            m_UsingFixedDeltaTime = true;
         }
 
         public void UpdateTime()
         {
+            // Native RVA 0x1E6FD7C increments TickCount, wrapping uint.MaxValue to 1.
+            m_TickCount = m_TickCount == uint.MaxValue ? 1u : m_TickCount + 1u;
+
+            if (m_UsingFixedDeltaTime)
+            {
+                m_DeltaTime += m_FixedDeltaTime;
+                m_DeltaTickCount++;
+            }
+            else
+            {
+                m_DeltaTime = Time.deltaTime;
+                m_DeltaTickCount = 1u;
+            }
+
+            m_LastGameTime = m_GameTime;
+            m_GameTime += Time.deltaTime;
         }
 
         public void ClearDeltaTime()
         {
+            // Native RVA 0x1E6FE08 clears the delta time and delta tick counter only.
+            m_DeltaTime = 0f;
+            m_DeltaTickCount = 0u;
         }
     }
 }
