@@ -32,6 +32,10 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_texture_override_constructor_initializes_mode_list(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]
+        self.assertIn(r"public\s+TextureOverride\(\)[\s\S]*?overrideModeList\s*=\s*new\s+List<OverrideMode>\(\)", patterns)
+
     def test_texture_override_awake_restores_native_priority_sort(self):
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]
         required = (
