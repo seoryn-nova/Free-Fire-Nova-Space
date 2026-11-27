@@ -54,6 +54,8 @@ SOURCE_CONTRACTS = {
         r"internal\s+class\s+GameFacade",
         r"public\s+static\s+BaseGame\s+CurrentGame",
         r"public\s+static\s+uint\s+LevelVisualStyle",
+        r"public\s+static\s+void\s+SetCurrentGame\(BaseGame\s+game\)",
+        r"CurrentGame\s*=\s*game",
         r"GetCurrentMatchTypeName",
         r"COW\.GamePlay\._0060Z_0082tmgF",
         r"JQ_007Dcw_005DN",
