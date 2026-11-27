@@ -56,9 +56,30 @@ SOURCE_CONTRACTS = {
         r"public\s+static\s+uint\s+LevelVisualStyle",
         r"public\s+static\s+void\s+SetCurrentGame\(BaseGame\s+game\)",
         r"CurrentGame\s*=\s*game",
+        r"public\s+static\s+_0060Z_0082tmgF\s+CurrentMatch\s*\(",
+        r"currentGame\s+as\s+COWGameBase",
+        r"cowGame\s+as\s+MatchGame",
+        r"return\s+matchGame\.GetMatch\(\)",
         r"GetCurrentMatchTypeName",
-        r"COW\.GamePlay\._0060Z_0082tmgF",
-        r"JQ_007Dcw_005DN",
+        r"match\.JQ_007Dcw_005DN",
+    ),
+    "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs": (
+        r"public\s+abstract\s+class\s+BaseGame",
+        r"protected\s+UIBaseScene\s+m_UIScene\s*;\s*//\s*\+0x08",
+        r"protected\s+bool\s+m_IsPaused\s*;\s*//\s*\+0x34",
+        r"public\s+abstract\s+ResourceID\[\]\s+GetResourceID\(\)",
+        r"public\s+abstract\s+Type\s+GetUISceneType\(\)",
+    ),
+    "Assets/Scripts/Assembly-CSharp/COW/COWGameBase.cs": (
+        r"public\s+abstract\s+class\s+COWGameBase\s*:\s*BaseGame",
+        r"GameFacade\.SetCurrentGame\(this\)",
+        r"protected\s+override\s+void\s+OnAwake\(\)",
+    ),
+    "Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs": (
+        r"internal\s+abstract\s+class\s+MatchGame\s*:\s*COWGameBase",
+        r"protected\s+_0060Z_0082tmgF\s+m_Match\s*;\s*//\s*\+0x38",
+        r"public\s+_0060Z_0082tmgF\s+GetMatch\(\)",
+        r"return\s+m_Match\s*;",
     ),
     "Assets/Scripts/Assembly-CSharp/COW/GamePlay/SceneGraphicsQuality.cs": (
         r"class\s+SceneGraphicsQuality\s*:\s*MonoBehaviour",
@@ -126,6 +147,10 @@ SOURCE_CONTRACTS = {
         r"public\s+bool\s+NeedShowWithType\s*\(",
     ),
     "Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs": (
+        r"class\s+_0060Z_0082tmgF",
+        r"public\s+string\s+MatchTypeName",
+        r"public\s+string\s+JQ_007Dcw_005DN",
+        r"return\s+MatchTypeName",
         r"enum\s+BNSo_007CW_007E",
         r"None\s*=\s*0",
         r"DummyShadow\s*=\s*1",
@@ -142,6 +167,9 @@ SOURCE_CONTRACTS = {
 }
 
 EXPECTED_GUIDS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs.meta": "c6e2ea577932105193040081d825fa69",
+    "Assets/Scripts/Assembly-CSharp/COW/COWGameBase.cs.meta": "e9977f6b0a2521175136c71ee347285d",
+    "Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs.meta": "e1bd65a17787978e11d6e6fe4666b4f2",
     "Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs.meta": "303e3212627edbcc27eeb56b264be7f9",
     "Assets/Scripts/Assembly-CSharp/COW/GamePlay/SceneGraphicsQuality.cs.meta": "8dcff79766126f3600210e8154cb5f24",
     "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs.meta": "54c5332ac46f19f02747bc653ef8f20e",
