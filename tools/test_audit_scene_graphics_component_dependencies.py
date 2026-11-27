@@ -45,6 +45,15 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_dynamic_mesh_visibility_match_contract_is_required(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicMeshVisibleHelper.cs"]
+        required = (
+            r"global::COW\.GameFacade\.GetCurrentMatchTypeName\(\)",
+            r"currentMatchType\.ToLower\(\)",
+            r"ShowWithType\[i\]\.ToLower\(\)\s*==\s*normalizedMatchType",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_facade_and_shadow_enum_contracts_are_audited(self):
         self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs", SOURCE_CONTRACTS)
         self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GamePlay/SceneGraphicsQuality.cs", SOURCE_CONTRACTS)
