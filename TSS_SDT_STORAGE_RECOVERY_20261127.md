@@ -44,3 +44,14 @@ The storage/read/write path is therefore reconstructed with high confidence, but
 - `FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs`
 
 Each source file has a new Unity `.meta` sidecar. Existing script GUIDs and scenes were not modified.
+
+## Additional source-level smoke test
+
+A standalone .NET 8 smoke-test project now compiles the three production C# files directly from the Unity project tree:
+
+- `tools/TssSdtSmokeTests/TssSdtSmokeTests.csproj`
+- `tools/TssSdtSmokeTests/Program.cs`
+
+It checks the production implementations for array size and XOR-key ranges, zero-initialized slot reads, repeated long-value round trips across ring rotation, null/empty wrapper behavior, and thousand-scale float conversion. It does not copy or reimplement the production classes.
+
+The GitHub Actions workflow `.github/workflows/ffnova-recovery-model-tests.yml` runs this source-level smoke test alongside the existing Python reference-model and IL2CPP metadata tests. A green run is still required; these checks do not replace Unity 2018.4.11f1 import/compile, Android build, or device validation.
