@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_singleton_derived_types import EXPECTED_GUIDS, audit
+from audit_singleton_derived_types import EXPECTED_FIELDS, EXPECTED_GUIDS, audit
 
 
 FIXTURES = {
@@ -40,11 +40,6 @@ FIXTURES = {
         class MaterialLODManager : MonoSingleton<MaterialLODManager> {
             class TextureLODInfoManager {}
             class MaterialLODInfoManager {}
-            public List<TextureLODInfoManager> m_TextureLODList; // +0x00C
-            private Dictionary<string, TextureLODInfoManager> m_textureLODDict; // +0x010
-            private Dictionary<string, int> m_loadedMatDict; // +0x014
-            private Dictionary<string, MaterialLODInfoManager> m_materialLOD; // +0x018
-            private string m_materialLODResPath; // +0x01C
             public void ApplyMaterial() {}
             public void ApplyTexture() {}
             public void UnloadMaterial() {}
@@ -53,10 +48,6 @@ FIXTURES = {
     """,
     "Assets/Scripts/Assembly-CSharp/COW/DrawLineManager.cs": """
         class DrawLineManager : MonoSingleton<DrawLineManager> {
-            public List<Rect> EditorUIRectList; // +0x0C
-            public MapEditorType CurrentMapEditorType; // +0x10
-            public List<GameObject> LineList; // +0x6C
-            public Stack<GameObject> LinesUndo; // +0x70
             public override void Init() {}
             public void Undo() {}
             public void SetColor() {}
@@ -75,6 +66,15 @@ class SingletonDerivedTypeAuditTests(unittest.TestCase):
             path = root / relative_path
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(source, encoding="utf-8")
+
+        for relative_path, expected_fields in EXPECTED_FIELDS.items():
+            path = root / relative_path
+            source = path.read_text(encoding="utf-8")
+            field_lines = [
+                f"        private int {field_name}; // +0x{offset:03X}"
+                for field_name, offset in expected_fields.items()
+            ]
+            path.write_text(source + "\\n" + "\\n".join(field_lines) + "\\n", encoding="utf-8")
 
         for relative_path, guid in EXPECTED_GUIDS.items():
             path = root / relative_path
