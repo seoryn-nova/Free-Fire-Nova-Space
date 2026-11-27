@@ -13,11 +13,15 @@ on:
       - "tools/test_audit_recovered_click_effect_types.py"
       - "tools/audit_scene_graphics_field_layout.py"
       - "tools/test_audit_scene_graphics_field_layout.py"
+      - "tools/audit_singleton_derived_types.py"
+      - "tools/test_audit_singleton_derived_types.py"
       - "tools/validate_player_movement_metadata.py"
       - "tools/TssSdtSmokeTests/**"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtLongSlot.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/MaterialLODManager.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/DrawLineManager.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/MonoSingleton.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/FrontEndClickEffect.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/InGameClickEffect.cs"
@@ -61,6 +65,8 @@ jobs:
           python -m py_compile tools/test_audit_recovered_click_effect_types.py
           python -m py_compile tools/audit_scene_graphics_field_layout.py
           python -m py_compile tools/test_audit_scene_graphics_field_layout.py
+          python -m py_compile tools/audit_singleton_derived_types.py
+          python -m py_compile tools/test_audit_singleton_derived_types.py
 
       - name: Test TssSdt storage reference model
         run: python -m unittest discover -s tools -p "test_tss_sdt_storage_model.py" -v
@@ -82,6 +88,11 @@ jobs:
         run: |
           python -m unittest discover -s tools -p "test_audit_scene_graphics_field_layout.py" -v
           python tools/audit_scene_graphics_field_layout.py
+
+      - name: Audit generic singleton and derived type layouts
+        run: |
+          python -m unittest discover -s tools -p "test_audit_singleton_derived_types.py" -v
+          python tools/audit_singleton_derived_types.py
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
