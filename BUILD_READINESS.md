@@ -729,3 +729,13 @@ The scheduling primitives used by `GameEngine.DelayCall` have been recovered at 
 `UniqueIDGenerator` uses `m_NextID +0x08`. `GetUniqueID()` increments the uint and wraps `uint.MaxValue` to zero before the next increment, so zero is never returned by this method. `IObjectPoolCallback` has been corrected from an AssetRipper MonoBehaviour shell to its original interface type. The `ObjectPool<T>` generic class and its `Queue<T>` field/constructor are declared so the GameEngine type contract can compile.
 
 **Important limitation:** `ObjectPool<T>.AllocObject()` and its active-object bookkeeping are not yet restored; its native generic implementation validates and registers the pool object through additional runtime metadata. Consequently `GameEngine.DelayCall()` remains incomplete and is not claimed to schedule working callbacks yet. The native TimerAction lifecycle is now implemented independently and covered by static source audits.
+ 
+## 36. GameEngine fixed-frame forwarding recovered — 27 November 2026
+
+The ARMv7 body of `GameEngine.FixedRunOneFrame()` at RVA `0x1F639AC` is a direct guard-and-forwarder:
+
+1. Load `m_CurrentGame` from GameEngine instance offset `+0x0C`.
+2. Return immediately if it is null.
+3. Otherwise call `BaseGame.FixedRunOneFrame()` on that object.
+
+The Unity source now implements exactly that branch. This does not claim that the downstream BaseGame fixed-frame dispatcher is complete: its initial entity/ticker registration path remains under native analysis, so the full fixed simulation loop is still not runnable yet.
