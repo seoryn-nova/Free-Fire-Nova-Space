@@ -49,14 +49,28 @@ namespace COW.Graphics
 
         public bool NeedRegistToSceneGraphics()
         {
-            // Original predicate body is unavailable; do not infer registration rules.
+            // Native RVA 0x17B5948: null/empty list => false; otherwise true
+            // iff at least one OverrideMode has type value 3 (RegionActivity).
+            if (overrideModeList == null || overrideModeList.Count < 1)
+                return false;
+
+            for (int i = 0; i < overrideModeList.Count; i++)
+            {
+                if (overrideModeList[i].type == LsiXV_007EX.Type_RegionActivity)
+                    return true;
+            }
+
             return false;
         }
 
         public Material GetMaterial()
         {
-            // Original renderer/material selection logic is unavailable.
-            return null;
+            // Native RVA 0x17B5A5C lazily obtains MeshRenderer if the cached
+            // component is null, then returns Renderer.sharedMaterial.
+            if (Rr_005DZW_0080q == null)
+                Rr_005DZW_0080q = GetComponent<MeshRenderer>();
+
+            return Rr_005DZW_0080q == null ? null : Rr_005DZW_0080q.sharedMaterial;
         }
 
         public Material ApplyOverrideTextures()
