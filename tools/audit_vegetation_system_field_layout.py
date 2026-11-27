@@ -82,6 +82,14 @@ REQUIRED_ACCESSORS = {
     ),
 }
 
+REQUIRED_NATIVE_METHODS = {
+    "Assets/Scripts/Assembly-CSharp/COW/Graphics/TreeSystem.cs": (
+        r"WQ_005Efvaa\s+group\s*=\s*LH_007BrgGb\[s_007FmHBQG\._0060eAuqPr\]",
+        r"return\s+group\.G_0080NEAfE\[s_007FmHBQG\._005ETfNEWn\]",
+        r"return\s+group\.kNvuNjC\[s_007FmHBQG\._005ETfNEWn\]",
+    ),
+}
+
 REQUIRED_ACCESSORS = {
     "Assets/Scripts/Assembly-CSharp/COW/Graphics/TreeSystem.cs": (
         r"get \{ return sFoUm_0080_005D; \}",
@@ -206,6 +214,15 @@ def audit(project_root: Path) -> list[str]:
             if not re.search(pattern, source):
                 failures.append(f"{relative_path}: missing ARMv7-verified accessor /{pattern}/")
 
+    for relative_path, patterns in REQUIRED_NATIVE_METHODS.items():
+        source_path = project_root / relative_path
+        if not source_path.is_file():
+            continue
+        source = source_path.read_text(encoding="utf-8-sig")
+        for pattern in patterns:
+            if not re.search(pattern, source):
+                failures.append(f"{relative_path}: missing ARMv7-backed method logic /{pattern}/")
+
     support_path = project_root / "Assets/Scripts/Assembly-CSharp/COW/Graphics/FFNOVA_VegetationDataTypes.cs"
     if not support_path.is_file():
         failures.append("Missing FFNOVA_VegetationDataTypes.cs")
@@ -270,6 +287,7 @@ def main() -> int:
     print("PASS: TreeSystem's 162 and GrassSystem's 86 field type/name/offset records match the source manifest.")
     print("PASS: TreeSystem/GrassSystem list accessors point at the ARMv7-verified backing fields.")
     print("PASS: TreeSystem/GrassSystem list accessors map to ARMv7-verified backing fields.")
+    print("PASS: TreeSystem material/property-block lookups use the recovered nested list indexes.")
     print("PASS: nested vegetation types, Grass ScriptableObjects, and VegColorComponent declarations are present.")
     print("PASS: original Tree/Grass MonoScript GUIDs remain unchanged.")
     print("LIMIT: all vegetation generation/simulation methods remain metadata stubs; no Unity build is performed.")
