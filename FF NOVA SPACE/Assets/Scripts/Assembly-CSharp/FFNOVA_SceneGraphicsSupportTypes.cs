@@ -25,6 +25,14 @@ namespace COW
 
 namespace COW.GamePlay
 {
+    /// <summary>Recovered shadow selection enum from COW.GamePlay metadata.</summary>
+    public enum BNSo_007CW_007E
+    {
+        None = 0,
+        DummyShadow = 1,
+        RTShadow = 2
+    }
+
     /// <summary>
     /// Minimal type shell for a private SceneGraphics cache field. The full
     /// gameplay camera controller implementation remains a separate recovery.
