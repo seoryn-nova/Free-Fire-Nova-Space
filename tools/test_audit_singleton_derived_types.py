@@ -74,7 +74,7 @@ class SingletonDerivedTypeAuditTests(unittest.TestCase):
                 f"        private int {field_name}; // +0x{offset:03X}"
                 for field_name, offset in expected_fields.items()
             ]
-            path.write_text(source + "\\n" + "\\n".join(field_lines) + "\\n", encoding="utf-8")
+            path.write_text(source + "\n" + "\n".join(field_lines) + "\n", encoding="utf-8")
 
         for relative_path, guid in EXPECTED_GUIDS.items():
             path = root / relative_path
