@@ -19,6 +19,25 @@ FIELD_RE = re.compile(
 )
 
 EXPECTED_FIELDS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs": {
+        "instance": 0x00,
+        "GlobalTimerActionPool": 0x04,
+        "m_CurrentGame": 0x0C,
+        "m_EngineTimer": 0x10,
+        "m_LoadingSceneResourceID": 0x14,
+        "m_PendingGameType": 0x18,
+        "m_PendingGameContext": 0x1C,
+        "m_LoadingPreloadedResourceProgress": 0x20,
+        "m_LoadingInProcess": 0x24,
+        "m_UseAdditiveLoading": 0x25,
+        "m_OnLoadAndRunFinished": 0x28,
+        "m_UniqueIDGen": 0x2C,
+        "m_TimerActions": 0x30,
+        "m_ExpiredTimerActions": 0x34,
+        "m_TimerActionsToBeCalled": 0x38,
+        "BugReportSetKeyValue": 0x08,
+        "m_LoadingPendingGameProgress": 0x3C,
+    },
     "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs": {
         "type": 0x08,
         "sub_type": 0x0C,
@@ -50,6 +69,18 @@ EXPECTED_FIELDS = {
 }
 
 SOURCE_CONTRACTS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs": (
+        r"class\s+GameEngine\s*:\s*MonoBehaviour",
+        r"public\s+static\s+GameEngine\s+instance",
+        r"private\s+BaseGame\s+m_CurrentGame\s*;\s*//\s*\+0x0C",
+        r"private\s+ResourceID\s+m_LoadingSceneResourceID\s*;\s*//\s*\+0x14",
+        r"return\s+m_LoadingPreloadedResourceProgress",
+        r"return\s+m_LoadingPendingGameProgress",
+        r"return\s+m_EngineTimer",
+        r"return\s+m_PendingGameType",
+        r"return\s+m_CurrentGame",
+        r"m_LoadingSceneResourceID\s*=\s*id",
+    ),
     "Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs": (
         r"internal\s+class\s+GameFacade",
         r"public\s+static\s+BaseGame\s+CurrentGame",
@@ -167,6 +198,7 @@ SOURCE_CONTRACTS = {
 }
 
 EXPECTED_GUIDS = {
+    "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs.meta": "04cf974047d2ffa0201ea851bbc84a43",
     "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs.meta": "c6e2ea577932105193040081d825fa69",
     "Assets/Scripts/Assembly-CSharp/COW/COWGameBase.cs.meta": "e9977f6b0a2521175136c71ee347285d",
     "Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs.meta": "e1bd65a17787978e11d6e6fe4666b4f2",
