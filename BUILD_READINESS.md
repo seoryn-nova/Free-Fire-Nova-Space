@@ -577,3 +577,23 @@ Indices 0–3 remain null in the working array by design of the observed native 
 ### Validation boundary
 
 The SceneGraphics source audit checks the mode predicates, path merge loops, GameFacade/SceneGraphicsQuality declarations, enum values, and preserved MonoScript GUIDs. This remains static source validation. Unity import, runtime material assignment, and visual map testing are still outstanding.
+
+## 26. DynamicMeshVisibleHelper match-type predicate recovered — 27 November 2026
+
+The native method `DynamicMeshVisibleHelper.NeedShowWithType()` at RVA `0x13B6790` is now implemented using the shared current-match-type bridge.
+
+### Recovered decision flow
+
+1. Resolve the current match through the GameFacade current-match type gate and its `JQ_007Dcw_005DN` string property.
+2. Return false when there is no current match or when its match-type string is null/empty.
+3. Lowercase the current match type.
+4. Iterate `ShowWithType` and lowercase each entry.
+5. Return true on the first string equality match; otherwise false.
+
+String lowercasing uses the default current-culture `ToLower()` behavior, matching the native String.ToLower calls. No case-insensitive comparer or invariant-culture shortcut has been substituted.
+
+The array and individual entries are accessed directly. Null `ShowWithType` or null array entries retain the native null-failure behavior rather than being silently treated as an empty list.
+
+### Validation boundary
+
+The SceneGraphics component audit now checks the current-match bridge, null/empty current-match guard, lowercasing, array iteration, and equality predicate. This is source-level evidence only; the full match class and a running in-game current-match object have not yet been reconstructed or exercised in Unity.
