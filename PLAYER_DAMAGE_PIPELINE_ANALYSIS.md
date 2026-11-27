@@ -68,9 +68,10 @@ Additional restored helper operations:
 - Limited-damage counters at +0xAC/+0xB0, including the native "unused count" comparison
 - The limited-damage weapon allow-list bitmask 0x3857 (Rifle, Sniper, HandGun, ShotGun, SubMachineGun, HealingGun, ChargeGun and HeavyWeapon)
 - Original 12-value PlayerAttributes movement selector restored as `MovementSpeedType`; native `GetSpeedByType` primary switch mapped (Run/Crouch/Creep/Dying/Dash/Swimming/SwimmingSurf/SwimmingDash/JetFly variants)
-- `COW.GameVarDef` (TypeDef 3437) is now mapped as the sky-speed settings provider; 11 movement defaults were restored from its native static constructor, and all three `GetSky*Max*Speed` helpers now have C# implementations backed by the recovered formulas
+- `COW.GameVarDef` (TypeDef 3437) is now mapped as the sky-speed settings provider; 12 movement defaults were restored from its native static constructor, and all three `GetSky*Max*Speed` helpers now have C# implementations backed by the recovered formulas
+- Player skyboard and jet-pack backing fields mapped at `+0x3D4` and `+0x644`; `SkyboardData.swimSurfingSpeed` mapped at `+0x40`, and the four `eoFJwfC` jet-speed wrappers mapped at `+0x10..+0x1C`
 
-This does not mean the complete damage formula has been restored. GetSkillDamageScale, the remaining shared-tail dependencies of GetSpeedByType, GetScatterRate, the remaining 1,043 `GameVarDef` static fields, remaining `GetSpeedByType` owner-dependent branches, and several combat branches remain unresolved. The primary GetSpeedByType switch is documented in PLAYER_DAMAGE_SCALE_RECONSTRUCTION.md; its full C# implementation is blocked by the missing Player and global movement-settings APIs.
+This does not mean the complete damage formula has been restored. GetSkillDamageScale, the remaining shared-tail dependencies of GetSpeedByType, GetScatterRate, the remaining 1,042 `GameVarDef` static fields, remaining `GetSpeedByType` owner-dependent branches, and several combat branches remain unresolved. The primary GetSpeedByType switch is documented in PLAYER_DAMAGE_SCALE_RECONSTRUCTION.md; its full C# implementation is blocked by the still-missing Player/SkyboardData/eoFJwfC source models and their dependent item/mode logic.
 
 ## Confirmed calculator dependencies
 
