@@ -188,6 +188,29 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
             },
         )
 
+    def test_timer_field_layout_and_expiry_contract_is_required(self):
+        expected = EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs"]
+        self.assertEqual(expected, {"m_ExpiredTime": 0x08})
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/Timer.cs"]
+        self.assertIn(r"return\s+m_ExpiredTime\s*<=\s*gameTime\s*&&\s*m_ExpiredTime\s*>=\s*0\.0f", patterns)
+
+    def test_timer_action_repeat_and_deferred_dispatch_contract_is_required(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/TimerAction.cs"]
+        required = (
+            r"timerActionsToBeCalled\.Add\(actionId,\s*m_Action\)",
+            r"m_ExpiredTime\s*\+=\s*m_Duration",
+            r"m_Action\s*=\s*null",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
+    def test_unique_id_wrap_contract_is_required(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/UniqueIDGenerator.cs"]
+        self.assertIn(r"if\s*\(m_NextID\s*==\s*uint\.MaxValue\)", patterns)
+
+    def test_object_pool_callback_is_interface_and_queue_constructor_is_present(self):
+        self.assertIn(r"public\s+interface\s+IObjectPoolCallback", SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/IObjectPoolCallback.cs"])
+        self.assertIn(r"m_FreeObjects\s*=\s*new\s+Queue<T>\(\)", SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs"])
+
     def test_expected_helper_field_manifests_are_complete(self):
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]), 7)
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/CameraReflection.cs"]), 4)
