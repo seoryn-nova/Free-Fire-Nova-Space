@@ -3,6 +3,7 @@ name: Unity scene script reference audit
 on:
   push:
     branches:
+      - main
       - analysis/player-combat-2026-11-20
     paths:
       - "tools/audit_unity_scene_scripts.py"
@@ -12,6 +13,7 @@ on:
       - "FF NOVA SPACE/Assets/Scenes/**/*.unity"
       - "FF NOVA SPACE/Assets/Scripts/**/*.cs.meta"
       - ".github/workflows/unity-scene-script-audit.yml"
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
