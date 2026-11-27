@@ -216,9 +216,9 @@ SOURCE_CONTRACTS = {
     ),
     "Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs": (
         r"class\s+_0060Z_0082tmgF",
-        r"public\s+string\s+MatchTypeName",
+        r"private\s+string\s+m_MatchTypeName\s*;\s*//\s*\+0x138",
         r"public\s+string\s+JQ_007Dcw_005DN",
-        r"return\s+MatchTypeName",
+        r"return\s+m_MatchTypeName",
         r"enum\s+BNSo_007CW_007E",
         r"None\s*=\s*0",
         r"DummyShadow\s*=\s*1",
