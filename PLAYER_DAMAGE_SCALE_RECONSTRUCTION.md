@@ -60,7 +60,7 @@ These methods are single native field loads/stores and are restored as C# proper
 | +0xD0 / +0xD4 / +0xD8 | ExtraSkySurfingMaxHSpeed / ExtraSkyDivingMaxHSpeed / ExtraParachutingMaxVSpeed |
 | +0xE0 / +0xE8 | CostHPAddDamageScale / FireIntervalScale |
 
-Owner is a setter-only property backed by +0x0C. SpecialRunSpeedScale, ShowEnermyTargetOnMap, ShowEnermyTargetOnHud, GrenadeThrowSpeedScale, and DamageDecreaseRateInPreparation retain field shape.
+Owner is a setter-only property backed by +0x0C. The public EffectOwner field at +0x80 is represented by a 0x18-byte explicit-layout EffectOwnerData struct; the native conversion stores five raw components at offsets 0x00, 0x04, 0x08, 0x09 and 0x10, while equality compares the first 32-bit word. The replacement type name is descriptive because the original type name is obfuscated. SpecialRunSpeedScale, ShowEnermyTargetOnMap, ShowEnermyTargetOnHud, GrenadeThrowSpeedScale, and DamageDecreaseRateInPreparation retain field shape.
 
 ## Additional recovered behavior
 
@@ -74,6 +74,12 @@ Owner is a setter-only property backed by +0x0C. SpecialRunSpeedScale, ShowEnerm
 | 0xC2F9D4 | AddMarkState(MarkState,uint) | creates a per-state List<uint> if absent, then appends |
 | 0xC2FB44 | RemvoeMarkState(MarkState,uint) | removes the ID from the selected list |
 | 0xC2FC08 | ClearMarkState(MarkState) | clears the selected list without deleting its dictionary key |
+| 0xC2F480 | UpdateExtraLimitedTimeDamageRate(float) | adds the supplied delta to +0xA8 |
+| 0xC2F494 | GetExtraLimitedTimesDamageRate() | returns the accumulated float at +0xA8 |
+| 0xC2F49C / 0xC2F4AC | UpdateExtraDamageLimitedTimes / GetDamageLimitedTimes | adds to / reads integer counter +0xAC |
+| 0xC2F4B4 / 0xC2F4C4 | UpdateDamageEffectTimes / GetDamageEffectTimes | adds to / reads integer counter +0xB0 |
+| 0xC2F4CC | HasUnusedLimitedTimesDamage() | true iff +0xAC is at least 1 and +0xB0 is lower than +0xAC |
+| 0xC2F4F0 | IsLimitedTimesDamageValidWeapon(enum) | fixed allow-list mask 0x3857; values above 13 are rejected |
 
 The nested enum values are Moco=0 and DeliveryMarkEnemy=1. The native spelling RemvoeMarkState is preserved to match the original API.
 
@@ -84,10 +90,6 @@ The following native methods have nontrivial logic and are not replaced with gue
 - GetSpeedByType (RVA 0xC2E350)
 - GetScatterRate (RVA 0xC2F17C)
 - GetSkySurfingMaxHSpeed / GetSkyDivingMaxHSpeed / GetParachutingMaxVSpeed
-- UpdateExtraLimitedTimeDamageRate / GetExtraLimitedTimesDamageRate
-- UpdateExtraDamageLimitedTimes / GetDamageLimitedTimes
-- UpdateDamageEffectTimes / GetDamageEffectTimes
-- HasUnusedLimitedTimesDamage / IsLimitedTimesDamageValidWeapon
 - IsSkillDamageLimitedScaleEffecting / GetSkillDamageScale
 - The full native combat calculator and server-authoritative damage path
 
