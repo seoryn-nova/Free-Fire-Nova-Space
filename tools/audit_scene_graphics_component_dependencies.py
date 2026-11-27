@@ -141,6 +141,11 @@ SOURCE_CONTRACTS = {
         r"class\s+ObjectPool<T>\s+where\s+T\s*:\s*IObjectPoolCallback,\s*new\(\)",
         r"protected\s+Queue<T>\s+m_FreeObjects\s*;\s*//\s*\+0x08",
         r"m_FreeObjects\s*=\s*new\s+Queue<T>\(\)",
+        r"m_FreeObjects\.Count\s*<\s*1",
+        r"m_FreeObjects\.Dequeue\(\)",
+        r"pooledObject\.IsInPool\(\)",
+        r"m_FreeObjects\.Enqueue\(obj\)",
+        r"m_FreeObjects\.Clear\(\)",
     ),
     "Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs": (
         r"m_TickCount\s*=\s*m_TickCount\s*==\s*uint\.MaxValue\s*\?\s*1u\s*:\s*m_TickCount\s*\+\s*1u",
