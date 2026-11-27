@@ -54,10 +54,33 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
-    def test_facade_current_game_setter_contract_is_required(self):
+    def test_facade_current_game_setter_and_match_path_are_required(self):
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs"]
-        self.assertIn(r"public\s+static\s+void\s+SetCurrentGame\(BaseGame\s+game\)", patterns)
-        self.assertIn(r"CurrentGame\s*=\s*game", patterns)
+        required = (
+            r"public\s+static\s+void\s+SetCurrentGame\(BaseGame\s+game\)",
+            r"CurrentGame\s*=\s*game",
+            r"public\s+static\s+_0060Z_0082tmgF\s+CurrentMatch\s*\(",
+            r"currentGame\s+as\s+COWGameBase",
+            r"cowGame\s+as\s+MatchGame",
+            r"return\s+matchGame\.GetMatch\(\)",
+            r"match\.JQ_007Dcw_005DN",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
+    def test_current_match_inheritance_and_match_field_layout_are_required(self):
+        base_patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs"
+        ]
+        cow_patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/COW/COWGameBase.cs"
+        ]
+        match_patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs"
+        ]
+        self.assertIn(r"public\s+abstract\s+class\s+BaseGame", base_patterns)
+        self.assertIn(r"public\s+abstract\s+class\s+COWGameBase\s*:\s*BaseGame", cow_patterns)
+        self.assertIn(r"internal\s+abstract\s+class\s+MatchGame\s*:\s*COWGameBase", match_patterns)
+        self.assertIn(r"protected\s+_0060Z_0082tmgF\s+m_Match\s*;\s*//\s*\+0x38", match_patterns)
 
     def test_facade_and_shadow_enum_contracts_are_audited(self):
         self.assertIn("Assets/Scripts/Assembly-CSharp/COW/GameFacade.cs", SOURCE_CONTRACTS)
