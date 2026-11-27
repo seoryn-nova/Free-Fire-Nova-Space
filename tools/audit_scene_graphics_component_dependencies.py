@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 FIELD_RE = re.compile(
-    r"^\s*(public|private|protected)\s+(.+?)\s+([A-Za-z_][A-Za-z0-9_]*)\s*;\s*//\s*\+(0x[0-9A-Fa-f]{2,3})\s*$",
+    r"^\s*(public|private|protected)\s+(static\s+)?(.+?)\s+([A-Za-z_][A-Za-z0-9_]*)\s*;\s*//\s*\+(0x[0-9A-Fa-f]{2,3})\s*$",
     re.MULTILINE,
 )
 
@@ -241,7 +241,7 @@ EXPECTED_GUIDS = {
 def parse_fields(source: str) -> dict[str, int]:
     return {
         field_name: int(offset, 16)
-        for _visibility, _type_name, field_name, offset in FIELD_RE.findall(source)
+        for _visibility, _static_modifier, _type_name, field_name, offset in FIELD_RE.findall(source)
     }
 
 
