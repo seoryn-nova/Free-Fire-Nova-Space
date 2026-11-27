@@ -75,7 +75,7 @@ def audit(project_root: Path) -> list[str]:
     if len(fields) != 115:
         failures.append(f"Expected 115 offset-annotated fields, found {len(fields)}")
 
-    canonical_manifest = "\\n".join(
+    canonical_manifest = "\n".join(
         "{}|{}|{}|{:03X}".format(visibility, " ".join(type_name.split()), field_name, offset)
         for visibility, type_name, field_name, offset in fields
     )
