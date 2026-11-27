@@ -13,6 +13,13 @@ namespace COW.GamePlay
     /// </summary>
     public class PlayerAttributes : MonoBehaviour
     {
+        // Native enum PlayerAttributes.UGL^j: values recovered from dump.cs.
+        public enum MarkState
+        {
+            Moco = 0,
+            DeliveryMarkEnemy = 1
+        }
+
         // Recovered original members:
         // +0x50 Dictionary<uint,float> FS-mode weapon type damage rates.
         // +0x9C Dictionary<int,dlaSAEu> per-scale-type multiplier maps.
@@ -23,6 +30,7 @@ namespace COW.GamePlay
 
         // Additional PlayerAttributes members recovered from fields.csv / methods.csv.
         private Dictionary<int, float> _reloadScales = new Dictionary<int, float>(); // +0x10
+        private Dictionary<MarkState, List<uint>> _markStates = new Dictionary<MarkState, List<uint>>(); // +0x14
         private float _driveSpeedScale = 1.0f;             // +0x1C
         private float _debugSpeedScale = 1.0f;             // +0x20
         private float _eatSpeedScale = 1.0f;               // +0x24
@@ -120,6 +128,58 @@ namespace COW.GamePlay
             EnsureReloadScales();
             float value;
             return _reloadScales.TryGetValue(reloadType, out value) ? value : 1.0f;
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2F78C searches the identifier across the mark-state lists.
+        /// </summary>
+        public bool GetCurrentMarkState(uint markId)
+        {
+            EnsureMarkStates();
+            foreach (KeyValuePair<MarkState, List<uint>> entry in _markStates)
+            {
+                if (entry.Value != null && entry.Value.Contains(markId))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2F9D4 creates the per-state list on first use, then appends
+        /// the identifier. The native List.Add path is preserved (no deduplication).
+        /// </summary>
+        public void AddMarkState(MarkState state, uint markId)
+        {
+            EnsureMarkStates();
+            List<uint> ids;
+            if (!_markStates.TryGetValue(state, out ids) || ids == null)
+            {
+                ids = new List<uint>();
+                _markStates[state] = ids;
+            }
+            ids.Add(markId);
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2FB44 removes the identifier from the selected state list.
+        /// </summary>
+        public void RemvoeMarkState(MarkState state, uint markId)
+        {
+            EnsureMarkStates();
+            List<uint> ids;
+            if (_markStates.TryGetValue(state, out ids) && ids != null)
+                ids.Remove(markId);
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2FC08 clears the selected state list without deleting its key.
+        /// </summary>
+        public void ClearMarkState(MarkState state)
+        {
+            EnsureMarkStates();
+            List<uint> ids;
+            if (_markStates.TryGetValue(state, out ids) && ids != null)
+                ids.Clear();
         }
 
         /// <summary>
@@ -333,6 +393,12 @@ namespace COW.GamePlay
         public float GetDamageRate()
         {
             return _buffDamageRate;
+        }
+
+        private void EnsureMarkStates()
+        {
+            if (_markStates == null)
+                _markStates = new Dictionary<MarkState, List<uint>>();
         }
 
         private void EnsureReloadScales()
