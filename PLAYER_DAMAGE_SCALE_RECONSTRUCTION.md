@@ -113,13 +113,27 @@ After the primary switch, the native method enters shared conditional logic that
 
 **Why the C# method is not yet implemented:** `Player.cs` is still an AssetRipper dummy shell, so the required owner APIs (`get_CurSkyboardData`, `get_CurrentJetPackData`, `GetItemOnHand`) and their state are not available in the reconstructed project. The native lookup also reads the original global movement-settings object, whose managed type and field API have not yet been mapped. The enum is restored, but a partial C# method with guessed defaults would silently diverge from the original client.
 
+## Sky-speed accessors
+
+The three native max-speed helpers are no longer formula-unknown. Their ARMv7 bodies at RVAs `0xC2F5A8`, `0xC2F644`, and `0xC2F6E0` all load the same global movement-settings object through the class-static pointer at `+0x5C`, then add a PlayerAttributes field:
+
+| Native method | Recovered formula | Source field |
+|---|---|---|
+| `GetSkySurfingMaxHSpeed()` | global movement settings `+0x90` (144) + PlayerAttributes `+0xD0` | `ExtraSkySurfingMaxHSpeed` |
+| `GetSkyDivingMaxHSpeed()` | global movement settings `+0x74` (116) + PlayerAttributes `+0xD4` | `ExtraSkyDivingMaxHSpeed` |
+| `GetParachutingMaxVSpeed()` | global movement settings `+0xB0` (176) + PlayerAttributes `+0xD8` | `ExtraParachutingMaxVSpeed` |
+
+Each helper returns a direct floating-point addition; there is no clamp or multiplier in these three bodies. The class-static initialization guard is boilerplate and does not alter the result formula.
+
+**Implementation dependency still open:** the global movement-settings object's declaring managed type and its source-facing accessor have not yet been identified in the reconstructed project. The formulas and offsets are known, but adding methods that dereference an invented singleton or a guessed type would not be safe. The corresponding C# wrappers remain pending that type mapping.
+
 ## Still unresolved
 
 The following native methods have nontrivial logic and are not replaced with guesses:
 
 - Remaining shared-tail conditions and managed dependencies inside GetSpeedByType (RVA 0xC2E350); the primary 12-way switch is now mapped
 - GetScatterRate (RVA 0xC2F17C)
-- GetSkySurfingMaxHSpeed / GetSkyDivingMaxHSpeed / GetParachutingMaxVSpeed
+- Managed source binding for the now-recovered GetSkySurfingMaxHSpeed / GetSkyDivingMaxHSpeed / GetParachutingMaxVSpeed formulas (global movement-settings provider not yet mapped)
 - IsSkillDamageLimitedScaleEffecting / GetSkillDamageScale
 - The full native combat calculator and server-authoritative damage path
 
