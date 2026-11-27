@@ -46,6 +46,10 @@ namespace COW.Graphics
 
         private void Start()
         {
+            // Native RVA 0x17B5920 calls UnityEngine.Application.get_isPlaying().
+            // Texture overrides are applied only in a running Player, not Edit Mode.
+            if (Application.isPlaying)
+                ApplyOverrideTextures();
         }
 
         public bool NeedRegistToSceneGraphics()
