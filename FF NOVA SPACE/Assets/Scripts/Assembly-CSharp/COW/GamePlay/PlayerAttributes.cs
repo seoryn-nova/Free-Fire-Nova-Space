@@ -285,7 +285,7 @@ namespace COW.GamePlay
         }
 
         /// <summary>
-        /// Weapon categories recovered from ytMNhlw.Utan}] in dump.cs.
+        /// Weapon categories recovered from the ytMNhlw weapon enum in dump.cs.
         /// The numeric values are preserved; the clean enum name is a reconstruction.
         /// </summary>
         public enum DamageLimitedWeaponType
