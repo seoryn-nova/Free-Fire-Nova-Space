@@ -110,11 +110,9 @@ namespace GCommon
 
         public float GetEngineTime()
         {
-            // Native RVA 0x1F639BC checks m_EngineTimer then tail-calls
-            // TimeService.GameTime (RVA 0x1E6FD24, field +0x08).
-            if (m_EngineTimer == null)
-                return 0f;
-
+            // Native RVA 0x1F639BC follows the null-reference failure path if
+            // m_EngineTimer is missing, then tail-calls TimeService.GameTime
+            // (RVA 0x1E6FD24, direct field load from +0x08).
             return m_EngineTimer.GameTime;
         }
 
