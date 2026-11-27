@@ -27,6 +27,22 @@ namespace GCommon
 
         public void CollectObject(T obj)
         {
+            // Native RVA 0x1D0138C:
+            // - Null object: return.
+            // - Already marked as pooled: report the invalid double-collect and return.
+            // - Otherwise invoke OnCollected, then dispatch CollectObjectInternal.
+            if (obj == null)
+                return;
+
+            if (obj.IsInPool())
+            {
+                // Native code logs an unresolved static error string here.
+                // Preserve the state guard without inventing its text.
+                return;
+            }
+
+            obj.OnCollected();
+            CollectObjectInternal(obj);
         }
 
         public virtual void Clear()
