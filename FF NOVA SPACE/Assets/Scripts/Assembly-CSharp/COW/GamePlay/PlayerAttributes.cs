@@ -30,8 +30,10 @@ namespace COW.GamePlay
         private float _frontDamageReductionRate;           // +0x64
         private float _frontDamageReductionAngleMax;      // +0x68
         private float _buffDamageRate = 1.0f;              // +0x6C, native ctor sets 1.0
-        private float _headShotDamageDecreaseScale;        // +0xD0
-        private float _limbDamageIncreaseScale;            // +0xD4
+        private float _fsModeUseMedikitFasterRate = 1.0f;  // +0x58, native ctor sets 1.0
+        private float _skillStreetBoySpeedScale = 1.0f;    // +0x74, native ctor sets 1.0
+        private float _headShotDamageDecreaseScale;        // +0xC8
+        private float _limbDamageIncreaseScale;            // +0xCC
 
         /// <summary>
         /// Recovered GetScaleMapByScaleType behavior.
