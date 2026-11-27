@@ -191,7 +191,7 @@ def main():
     need("TryGetValue(reloadType, out value) ? value : 1.0f" in get_reload,
          "GetReloadScale missing-key default changed")
 
-    speed_enum = block_after(attr, "public enum MovementSpeedType", "public enum MarkState")
+    speed_enum = block_after(attr, "public enum MovementSpeedType", "// Recovered original members:")
     for marker in (
         "Run = 0", "Crouch = 1", "Creep = 2", "Dying = 3",
         "Dash = 4", "Swimming = 5", "SwimmingSurf = 6",
