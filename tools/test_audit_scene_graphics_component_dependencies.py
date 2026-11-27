@@ -212,6 +212,18 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_object_pool_collect_object_native_sequence_is_required(self):
+        patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs"
+        ]
+        required = (
+            r"public\s+void\s+CollectObject\(T\s+obj\)[\s\S]*?if\s*\(obj\s*==\s*null\)\s*return",
+            r"if\s*\(obj\.IsInPool\(\)\)\s*return",
+            r"obj\.OnCollected\(\)",
+            r"CollectObjectInternal\(obj\)",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_object_pool_callback_base_native_state_transitions_are_required(self):
         expected = EXPECTED_FIELDS[
             "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs"
