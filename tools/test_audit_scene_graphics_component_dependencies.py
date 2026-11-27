@@ -108,11 +108,18 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
-    def test_time_service_field_layout_and_direct_getters_are_required(self):
+    def test_time_service_field_layout_getters_and_update_logic_are_required(self):
         expected = EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs"]
         self.assertEqual(len(expected), 7)
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs"]
-        self.assertEqual(len(patterns), 7)
+        required = (
+            r"m_TickCount\\s*=\\s*m_TickCount\\s*==\\s*uint\\.MaxValue",
+            r"m_DeltaTime\\s*\\+=\\s*m_FixedDeltaTime",
+            r"m_DeltaTime\\s*=\\s*Time\\.deltaTime",
+            r"m_LastGameTime\\s*=\\s*m_GameTime",
+            r"m_GameTime\\s*\\+=\\s*Time\\.deltaTime",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
 
     def test_base_game_native_boolean_and_mode_defaults_are_required(self):
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs"]
