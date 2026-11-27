@@ -32,6 +32,16 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_scenegraphics_dynamic_mesh_visibility_refresh_loop_is_recovered(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"]
+        required = (
+            r"foreach\s*\(RbVxQ_007CA\._0080eVf_007EbK\s+mesh\s+in\s+d_0060eYdd_005B\)",
+            r"DynamicMeshVisibleHelper\s+helper\s*=\s*mesh\.AKGXkBM",
+            r"if\s*\(helper\s*==\s*null\)\s*continue",
+            r"mesh\.QnXUicc\s*=\s*helper\.NeedShowWithType\(\)",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_scenegraphics_constructor_initializes_texture_registry_collections(self):
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"]
         self.assertIn(r"z_007DGA_007FMi\s*=\s*new\s+Dictionary<string,\s*TextureOverride>\(\)", patterns)
