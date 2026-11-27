@@ -135,6 +135,22 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
             ))
         )
 
+    def test_game_engine_timer_setup_delay_and_cancel_contracts_are_required(self):
+        patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs"
+        ]
+        required = (
+            r"GlobalTimerActionPool\s*=\s*new\s+ObjectPool<TimerAction>\(\)",
+            r"m_EngineTimer\s*=\s*new\s+TimeService\(\)",
+            r"m_UniqueIDGen\s*=\s*new\s+UniqueIDGenerator\(\)",
+            r"TimerAction\s+timerAction\s*=\s*GlobalTimerActionPool\.AllocObject\(\)",
+            r"timerAction\.SetActionAt\(gameTime,\s*expiryTime,\s*action,\s*isRepeated\)",
+            r"m_TimerActions\.Add\(id,\s*timerAction\)",
+            r"GlobalTimerActionPool\.CollectObject\(timerAction\)",
+            r"m_TimerActions\.Remove\(id\)",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_game_engine_fixed_frame_forwarder_is_required(self):
         patterns = SOURCE_CONTRACTS[
             "Assets/Scripts/Assembly-CSharp/GCommon/GameEngine.cs"
