@@ -130,7 +130,7 @@ def main():
     )
     for field in default_scale_fields:
         need(
-            re.search(r"\\b{}\\s*=\\s*1\\.0f\\s*;".format(re.escape(field)), attr) is not None,
+            re.search(r"\b{}\s*=\s*1\.0f\s*;".format(re.escape(field)), attr) is not None,
             "Native constructor default mismatch: " + field,
         )
 
