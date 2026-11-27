@@ -125,7 +125,7 @@ The three native max-speed helpers are no longer formula-unknown. Their ARMv7 bo
 
 Each helper returns a direct floating-point addition; there is no clamp or multiplier in these three bodies. The class-static initialization guard is boilerplate and does not alter the result formula.
 
-**Implementation dependency still open:** the global movement-settings object's declaring managed type and its source-facing accessor have not yet been identified in the reconstructed project. The formulas and offsets are known, but adding methods that dereference an invented singleton or a guessed type would not be safe. The corresponding C# wrappers remain pending that type mapping.
+**Managed provider recovered:** the object is `COW.GameVarDef` (TypeDef 3437), not `GameConfig`. The matching metadata field rows and the ARMv7 static constructor at RVA `0x10EA8CC` confirm the source names and default values. The project now restores the 11 movement fields used by the first-pass movement path and the three C# max-speed accessors. The original type contains 1,054 fields; the remaining fields and any other dependent methods are intentionally not fabricated.
 
 ## Still unresolved
 
@@ -133,7 +133,7 @@ The following native methods have nontrivial logic and are not replaced with gue
 
 - Remaining shared-tail conditions and managed dependencies inside GetSpeedByType (RVA 0xC2E350); the primary 12-way switch is now mapped
 - GetScatterRate (RVA 0xC2F17C)
-- Managed source binding for the now-recovered GetSkySurfingMaxHSpeed / GetSkyDivingMaxHSpeed / GetParachutingMaxVSpeed formulas (global movement-settings provider not yet mapped)
+- Remaining GameVarDef static fields and any configuration paths beyond the 11 movement fields restored so far (the original type has 1,054 fields)
 - IsSkillDamageLimitedScaleEffecting / GetSkillDamageScale
 - The full native combat calculator and server-authoritative damage path
 
