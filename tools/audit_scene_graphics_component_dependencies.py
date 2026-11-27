@@ -144,6 +144,12 @@ SOURCE_CONTRACTS = {
         r"protected\s+override\s+void\s+OnAwake\(\)",
     ),
     "Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs": (
+        r"public\\s+virtual\\s+bool\\s+IsOnlineGame\\(\\)\\s*\\{\\s*return\\s+false;\\s*\\}",
+        r"public\\s+override\\s+bool\\s+NotUsingAB\\(\\)\\s*\\{\\s*return\\s+!mUseAB;\\s*\\}",
+        r"mUseAB\\s*=\\s*useAB",
+        r"m_streamSceneAB\\s*=\\s*ab",
+        r"mSceneABPath\\s*=\\s*abPath",
+        r"mStreamSceneAbPath\\s*=\\s*streamABPath",
         r"internal\s+abstract\s+class\s+MatchGame\s*:\s*COWGameBase",
         r"protected\s+_0060Z_0082tmgF\s+m_Match\s*;\s*//\s*\+0x38",
         r"public\s+_0060Z_0082tmgF\s+GetMatch\(\)",
