@@ -16,11 +16,9 @@ namespace COW.GamePlay
         // Recovered original members:
         // +0x50 Dictionary<uint,float> FS-mode weapon type damage rates.
         // +0x9C Dictionary<int,dlaSAEu> per-scale-type multiplier maps.
-        private Dictionary<uint, float> _fsModeWeaponTypeDamageRates =
-            new Dictionary<uint, float>(); // +0x50
+        private Dictionary<uint, float> _fsModeWeaponTypeDamageRates = new Dictionary<uint, float>(); // +0x50
 
-        private Dictionary<int, dlaSAEu> _scaleMaps =
-            new Dictionary<int, dlaSAEu>(); // +0x9C
+        private Dictionary<int, dlaSAEu> _scaleMaps = new Dictionary<int, dlaSAEu>(); // +0x9C
 
         // Recovered by native field offsets / direct getter and setter bodies.
         private float _skillBiteArmorRate;                 // +0x40
