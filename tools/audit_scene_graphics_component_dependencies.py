@@ -292,6 +292,8 @@ SOURCE_CONTRACTS = {
         r"int\s+secondPriority\s*=\s*4",
         r"vImSGew\.TryGetValue\(first\.type,\s*out\s+firstPriority\)",
         r"vImSGew\.TryGetValue\(second\.type,\s*out\s+secondPriority\)",
+        r"if\s*\(!vImSGew\.TryGetValue\(first\.type,\s*out\s+firstPriority\)\)\s*firstPriority\s*=\s*4",
+        r"if\s*\(!vImSGew\.TryGetValue\(second\.type,\s*out\s+secondPriority\)\)\s*secondPriority\s*=\s*4",
         r"return\s+firstPriority\.CompareTo\(secondPriority\)",
         r"Rr_005DZW_0080q\s*=\s*GetComponent<MeshRenderer>\(\)",
         r"comparer\.vImSGew\.Add\(LsiXV_007EX\.Type_Snow,\s*2\)",
