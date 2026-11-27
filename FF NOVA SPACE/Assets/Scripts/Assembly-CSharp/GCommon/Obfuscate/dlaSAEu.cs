@@ -7,8 +7,8 @@ namespace GCommon.Obfuscate
     /// FFNOVA reconstruction of the Free Fire 1.62.2 dlaSAEu scale-map helper.
     /// The original native implementation stores string-to-float values and a cached
     /// multiplicative aggregate. See PLAYER_DAMAGE_SCALE_RECONSTRUCTION.md for the
-    /// ARMv7 method addresses and recovered behavioral contract.
-    /// This class is independent of PlayerAttributes; that integration is not yet restored.
+    /// ARMv7 method addresses and recovered behavioral contract. PlayerAttributes
+    /// now owns a dictionary of these maps and lazily creates/initializes them.
     /// </summary>
     public class dlaSAEu
     {
