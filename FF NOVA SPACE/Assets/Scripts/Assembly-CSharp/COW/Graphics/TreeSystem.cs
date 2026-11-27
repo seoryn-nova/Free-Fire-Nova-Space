@@ -398,8 +398,10 @@ public class TreeSystem : MonoBehaviour
 
 	public List<e_007Frosuy> IYHQokN
 	{
-		get { return null; }
-		private set { }
+		// Native getter RVA 0x17B6A94: LDR r0, [r0, #0x70].
+		get { return sFoUm_0080_005D; }
+		// Native setter RVA 0x17B6A9C: STR r1, [r0, #0x70].
+		private set { sFoUm_0080_005D = value; }
 	}
 
 	public TreeSystem() { }
