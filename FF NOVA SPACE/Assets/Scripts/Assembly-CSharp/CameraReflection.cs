@@ -29,7 +29,8 @@ public class CameraReflection : MonoBehaviour
     public CameraClearFlags clearFlag;   // +0x0C
     public Color backgroundColor;        // +0x10
     public SizeEnum sizeType;            // +0x20
-    [SerializeField] private float horizonY; // +0x24
+    [SerializeField]
+    private float horizonY; // +0x24
 
     public CameraReflection()
     {
