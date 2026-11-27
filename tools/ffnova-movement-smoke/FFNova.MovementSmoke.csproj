@@ -12,7 +12,10 @@
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtLongSlot.cs" Link="Game/TssSdtLongSlot.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtSmallFloat.cs" Link="Game/TssSdtSmallFloat.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/SkyboardData.cs" Link="Game/SkyboardData.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GameVarDef.cs" Link="Game/GameVarDef.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GamePlay/eoFJwfC.cs" Link="Game/eoFJwfC.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GamePlay/Player.cs" Link="Game/Player.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GamePlay/PlayerAttributes.cs" Link="Game/PlayerAttributes.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/GCommon/Obfuscate/dlaSAEu.cs" Link="Game/dlaSAEu.cs" />
   </ItemGroup>
 </Project>
