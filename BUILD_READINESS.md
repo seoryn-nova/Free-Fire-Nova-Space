@@ -810,3 +810,22 @@ The native `TextureOverride.Start()` method at RVA `0x17B5920` calls `UnityEngin
 The C# source now preserves that exact gate. This prevents edit-mode execution from mutating the shared material while ensuring the runtime startup path applies the configured texture overrides.
 
 The SceneGraphics component audit and unit tests require the `Application.isPlaying` gate and the call to `ApplyOverrideTextures()`. This is a direct source translation from ARMv7; Unity Editor/play-mode visual testing is still outstanding.
+
+## 37. TextureOverride Awake comparer and mode ordering recovered — 27 November 2026
+
+Native `TextureOverride.Awake()` at RVA `0x17B56C8` initializes the cached `MeshRenderer`, creates the generated mode comparer, fills its `Dictionary<LsiXV_007EX,int>`, and sorts `overrideModeList` when its Count is at least one.
+
+### Native mode priorities
+
+| Override mode | Enum value | Sort priority |
+|---|---:|---:|
+| HD | 2 | 0 |
+| RTShadow | 1 | 1 |
+| Snow | 0 | 2 |
+| RegionActivity | 3 | 3 |
+
+The native comparator at RVA `0x17B5E74` uses `OverrideMode.type.CompareTo` semantics: when the two enum values are equal, it returns `first.sub_type.CompareTo(second.sub_type)`. When the enum values differ, it looks up both priorities and compares the integer values; an unrecognized type receives priority 4. `List<OverrideMode>.Sort(Comparison<OverrideMode>)` therefore orders lower-priority-number entries first.
+
+This ordering is significant because `ApplyOverrideTextures()` iterates the sorted list and later matching modes overwrite earlier texture-path slots. RegionActivity consequently sorts after HD/RTShadow/Snow; type-specific duplicate entries are secondarily ordered by `sub_type`.
+
+The C# source now restores the comparer class, the four exact priority values, renderer caching in Awake, and the native List.Sort call. The audit and tests guard the comparator and priority table. This is a direct control-flow reconstruction from ARMv7; actual Unity Awake/Sort execution and visual texture verification remain outstanding.
