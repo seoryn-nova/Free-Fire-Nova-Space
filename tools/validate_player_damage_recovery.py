@@ -52,6 +52,7 @@ def main():
         "DashSpeedScale": "1.4f",
         "CrouchSpeed": "1.9f",
         "CreepSpeed": "0.8f",
+        "ShoalSpeedScale": "0.7f",
         "DieingSpeed": "0.5f",
         "SkyDivingMaxHSpeed": "5.0f",
         "SkySurfingMaxHSpeed": "20.0f",
