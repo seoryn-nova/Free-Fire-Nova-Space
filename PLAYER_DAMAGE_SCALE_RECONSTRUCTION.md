@@ -113,7 +113,7 @@ The corresponding owner data members are also pinned down in metadata and native
 - `SkyboardData.swimSurfingSpeed` is at `+0x40`.
 - The first four `eoFJwfC` jet movement wrappers are `TssSdtSmallFloat` fields at `+0x10`, `+0x14`, `+0x18`, and `+0x1C`.
 
-The Player and data classes above are still AssetRipper shells or absent from the reconstructed C# tree. Their native field offsets and getter instructions are mapped, but the source types and the `TssSdtSmallFloat` storage wrapper still need reconstruction before the whole 12-way method can be implemented safely.
+The owner relationships are now independently verified from the IL2CPP field table and native accessors: `Player` stores `SkyboardData` at `+0x3D4` and `eoFJwfC` at `+0x644`; `SkyboardData.swimSurfingSpeed` is at `+0x40`; and the first four `eoFJwfC` movement wrappers are `TssSdtSmallFloat` fields at `+0x10..+0x1C`. The wrapper itself stores a `TssSdtLongSlot`, whose array/key/index field layout is now mapped. However, `Player.cs` remains an AssetRipper shell, these data classes are still absent from the reconstructed C# source, and the native allocation/XOR/index/reuse behavior of `TssSdtLongSlot` is not yet recovered. The exact mapping and a repeatable CSV validator are documented in [PLAYER_MOVEMENT_MODEL_RECOVERY.md](PLAYER_MOVEMENT_MODEL_RECOVERY.md).
 
 The `SkyboardData` offset is independently supported by the IL2CPP field metadata: the encrypted field offset for `swimSurfingSpeed` decodes to `+0x40` using the metadata page mask `0x1F1F1F1F`. The branch tests this value against zero before selecting it or the global fallback.
 
@@ -142,7 +142,7 @@ The following native methods have nontrivial logic and are not replaced with gue
 - Remaining shared-tail conditions and managed dependencies inside GetSpeedByType (RVA 0xC2E350); the primary 12-way switch is now mapped
 - GetScatterRate (RVA 0xC2F17C)
 - Remaining 1,042 GameVarDef static fields (12 of 1,054 restored) and any configuration paths outside the movement subset
-- Player/COW.SkyboardData/eoFJwfC/TssSdtSmallFloat source types for the owner-dependent movement branches
+- Native allocation/XOR/index/reuse semantics of TssSdtLongSlot and TssSdtSmallFloat; the owner field/type mappings are verified, but Player remains a dummy shell and those data-model source classes are not yet reconstructed
 - IsSkillDamageLimitedScaleEffecting / GetSkillDamageScale
 - The full native combat calculator and server-authoritative damage path
 
@@ -150,6 +150,6 @@ This restoration improves PlayerAttributes coverage but does not constitute the 
 
 ## Validation gates
 
-Run py -3 tools/validate_player_damage_recovery.py.
+Run py -3 tools/validate_player_damage_recovery.py and py -3 tools/validate_player_movement_metadata.py with the symbol-index CSV exports. See [PLAYER_MOVEMENT_MODEL_RECOVERY.md](PLAYER_MOVEMENT_MODEL_RECOVERY.md) for the movement metadata command and evidence.
 
 This checks original script GUIDs, field offsets, supported method contracts and serialized member shapes. Unity import, C# compilation, scene integration, Android build and device behavior have not yet been verified.
