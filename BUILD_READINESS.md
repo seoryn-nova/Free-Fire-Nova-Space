@@ -635,3 +635,26 @@ Those class declarations and the relevant field/API contracts have now been rest
 The recovered `BaseGame`, `COWGameBase`, and `MatchGame` method bodies are still mostly compatibility stubs. The `_0060Z_0082tmgF` support class currently carries only the match-type-name bridge needed by the graphics predicates; it does **not** reconstruct the complete match object's state or networking model. `COWGameBase.IsMatchGame()` is also a conservative type predicate pending exact reconstruction of its native state checks.
 
 This is a source-level hierarchy and call-chain recovery. It has not yet been compiled or tested inside Unity, and it does not make match gameplay or server-authoritative networking operational.
+
+## 29. GameEngine current-game and loading-state accessors recovered — 27 November 2026
+
+The AssetRipper `GCommon.GameEngine` shell has been replaced with the original IL2CPP field layout and the directly verifiable accessors.
+
+### Field layout
+
+The source now declares the original static singleton fields and instance members from `m_CurrentGame` (`+0x0C`) through `m_LoadingPendingGameProgress` (`+0x3C`), including the engine timer, pending game type/context, loading progress flags, and timer-action collections. The original MonoScript GUID `04cf974047d2ffa0201ea851bbc84a43` is preserved.
+
+### Direct ARMv7 behavior restored
+
+- `GetCurrentGame()` (`0x1F62C6C`) returns `m_CurrentGame` with a direct load from `+0x0C`.
+- `SetLoadingSceneResourceID(ResourceID)` (`0x1F62C74`) writes its argument to `m_LoadingSceneResourceID` at `+0x14`.
+- `LoadingPreloadedResourceProgress` (`0x1F62B7C`) reads `+0x20`.
+- `LoadingPendingGameProgress` (`0x1F62B84`) reads `+0x3C`.
+- `EngineTimer` (`0x1F62B8C`) reads `+0x10`.
+- `PendingGameType` (`0x1F62B94`) reads `+0x18`.
+
+### Deliberately not guessed
+
+`Awake()` (`0x1F62B9C`) performs singleton registration, global/static checks, initializes the engine timer, and constructs timer-action dictionaries. Its full dependency chain is not yet restored, so the source keeps the method explicitly incomplete rather than pretending a singleton-only assignment is the original initialization. The loading coroutines, scheduling methods, and `LoadAndRun` orchestration also remain stubs.
+
+The SceneGraphics/source audit now checks the complete GameEngine field-offset manifest, direct getters/setter, and preserved Unity GUID. This is not a Unity compile or a working game-loader implementation.
