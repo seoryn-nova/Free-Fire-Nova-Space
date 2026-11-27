@@ -776,3 +776,29 @@ The outer `CollectObject(T)` body at native RVA `0x1D0138C` is now implemented:
 - Otherwise `OnCollected()` runs and virtual `CollectObjectInternal(obj)` is invoked, which enqueues the item.
 
 This restores the normal collection state transition. The exceptional duplicate-collect diagnostic text is intentionally omitted rather than fabricated. Public `AllocObject()` remains incomplete because its native body performs additional generic type and active-instance bookkeeping beyond the queue helper.
+
+## 39. GameEngine initialization and delay/cancel timer API restored — 27 November 2026
+
+Native GameEngine initialization and timer scheduling are now connected to the recovered TimerAction/UniqueIDGenerator/Queue code.
+
+### Static initialization and Awake
+
+- The static constructor at RVA `0x1F644A4` creates the shared `ObjectPool<TimerAction>` and stores it in the GameEngine static field at +0x04.
+- `Awake()` at RVA `0x1F62B9C` stores `this` into the static `instance` field, creates `TimeService` (+0x10), `UniqueIDGenerator` (+0x2C), `Dictionary<uint, TimerAction>` (+0x30), `List<uint>` (+0x34), and `Dictionary<uint, Action>` (+0x38).
+
+### DelayCall
+
+The method at RVA `0x1F62C7C` now:
+1. Allocates a TimerAction from the shared pool.
+2. Reads current GameTime and calculates absolute expiry as current GameTime + delayTime.
+3. Calls `SetActionAt(gameTime, expiryTime, action, isRepeated)`.
+4. Gets a fresh ID from UniqueIDGenerator.
+5. Adds the ID/TimerAction pair to `m_TimerActions` and returns the ID.
+
+### CancelDelayCall
+
+The method at RVA `0x1F62E34` tries to find the ID. If absent, it returns. If present, it collects the TimerAction back into the global pool, then removes the ID from the dictionary.
+
+### Remaining validation boundary
+
+The generic pool now has the native queue internals, callback state transitions, a basic recycle-or-new allocation path, and collection path. The ARMv7 AllocObject body also contains an additional post-allocation validation branch for recycled objects; its final generic helper condition/logging has not been fully resolved. The C# implementation preserves the verified normal allocation path but does not claim byte-for-byte equivalence of that exceptional diagnostic/validation branch. GameEngine.RunOneFrame and its full deferred-callback dispatch remain outstanding.
