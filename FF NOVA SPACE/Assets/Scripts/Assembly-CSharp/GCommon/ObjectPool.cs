@@ -20,9 +20,13 @@ namespace GCommon
 
         public T AllocObject()
         {
-            // Native generic allocation also validates pool membership and
-            // updates active-object bookkeeping; this path is not a safe stub.
-            return default(T);
+            // Native RVA 0x1D011B0 first asks AllocObjectInternal for a recycled
+            // object; if none is available it constructs a new T, then calls
+            // IObjectPoolCallback.OnAllocated().
+            IObjectPoolCallback pooled = AllocObjectInternal();
+            T obj = pooled == null ? new T() : (T)pooled;
+            obj.OnAllocated();
+            return obj;
         }
 
         public void CollectObject(T obj)
