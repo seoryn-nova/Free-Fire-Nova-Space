@@ -32,6 +32,10 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_scenegraphics_visibility_native_side_effect_is_explicitly_flagged(self):
+        patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"]
+        self.assertIn(r"conditional side effect at RVA 0x775150", patterns)
+
     def test_scenegraphics_dynamic_mesh_visibility_refresh_loop_is_recovered(self):
         patterns = SOURCE_CONTRACTS["Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"]
         required = (
