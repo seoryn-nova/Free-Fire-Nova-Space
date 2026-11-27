@@ -199,6 +199,19 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
             },
         )
 
+    def test_object_pool_queue_internal_methods_are_recovered(self):
+        patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPool.cs"
+        ]
+        required = (
+            r"m_FreeObjects\.Count\s*<\s*1",
+            r"m_FreeObjects\.Dequeue\(\)",
+            r"pooledObject\.IsInPool\(\)",
+            r"m_FreeObjects\.Enqueue\(obj\)",
+            r"m_FreeObjects\.Clear\(\)",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_object_pool_callback_base_native_state_transitions_are_required(self):
         expected = EXPECTED_FIELDS[
             "Assets/Scripts/Assembly-CSharp/GCommon/ObjectPoolCallbackBase.cs"
