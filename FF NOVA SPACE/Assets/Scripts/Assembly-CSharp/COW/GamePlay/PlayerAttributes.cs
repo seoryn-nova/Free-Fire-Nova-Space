@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using COW;
 using GCommon.Obfuscate;
 using UnityEngine;
 
@@ -372,6 +373,33 @@ namespace COW.GamePlay
         public float ExtraSkySurfingMaxHSpeed { get { return _extraSkySurfingMaxHSpeed; } set { _extraSkySurfingMaxHSpeed = value; } }
         public float ExtraSkyDivingMaxHSpeed { get { return _extraSkyDivingMaxHSpeed; } set { _extraSkyDivingMaxHSpeed = value; } }
         public float ExtraParachutingMaxVSpeed { get { return _extraParachutingMaxVSpeed; } set { _extraParachutingMaxVSpeed = value; } }
+
+        /// <summary>
+        /// Native RVA 0xC2F5A8: GameVarDef.SkySurfingMaxHSpeed (+0x90)
+        /// plus this instance's ExtraSkySurfingMaxHSpeed (+0xD0).
+        /// </summary>
+        public float GetSkySurfingMaxHSpeed()
+        {
+            return GameVarDef.SkySurfingMaxHSpeed + _extraSkySurfingMaxHSpeed;
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2F644: GameVarDef.SkyDivingMaxHSpeed (+0x74)
+        /// plus this instance's ExtraSkyDivingMaxHSpeed (+0xD4).
+        /// </summary>
+        public float GetSkyDivingMaxHSpeed()
+        {
+            return GameVarDef.SkyDivingMaxHSpeed + _extraSkyDivingMaxHSpeed;
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2F6E0: GameVarDef.ParachutingMaxVSpeed (+0xB0)
+        /// plus this instance's ExtraParachutingMaxVSpeed (+0xD8).
+        /// </summary>
+        public float GetParachutingMaxVSpeed()
+        {
+            return GameVarDef.ParachutingMaxVSpeed + _extraParachutingMaxVSpeed;
+        }
         public int DamageDecreaseRateInPreparation;          // +0xE4 (original public field)
         public float FireIntervalScale { get { return _fireIntervalScale; } set { _fireIntervalScale = value; } }
 
