@@ -1,0 +1,271 @@
+# Free Fire 1.62.2 — Build Readiness Assessment
+
+**Checked:** 2026-11-20  
+**Working branch:** `analysis/player-combat-2026-11-20`  
+**Unity project:** `FF NOVA SPACE/`  
+**Unity editor version:** `2018.4.11f1`
+
+> **Correction to the first revision:** the Unity project was already present in the repository. It is nested under `FF NOVA SPACE/`, not at the repository root. The earlier statement that the Unity project structure was absent was incorrect; this report supersedes that conclusion.
+
+## 1. What is present and verified
+
+The repository contains a Unity project structure:
+
+- `FF NOVA SPACE/Assets/`
+- `FF NOVA SPACE/Packages/manifest.json`
+- `FF NOVA SPACE/ProjectSettings/`
+- `FF NOVA SPACE/Library/`
+
+The editor version is explicitly recorded as `2018.4.11f1`. The package manifest contains Unity built-in modules and does not declare third-party UPM packages.
+
+### Build scenes
+
+The current branch's `ProjectSettings/EditorBuildSettings.asset` was parsed directly:
+
+- 2,521 scene entries.
+- 2,521 enabled entries.
+- 0 zero GUIDs.
+- 0 duplicate GUIDs.
+- First entry: `Assets/Scenes/Launcher.unity` at build index 0.
+- Last entry: `Assets/Scenes/level2520.unity` at build index 2520.
+
+The scene export contains 2,521 `.unity` files and 2,521 matching `.unity.meta` files. The existing scene-reference repair workflow and CSV mapping already preserve the original zero-based build order. **Do not rebuild or reorder this scene list.**
+
+### Asset and input data
+
+The repository contains the extracted OBB and APK data required for a fresh AssetRipper pass:
+
+| Source | Files | Bytes |
+|---|---:|---:|
+| `bin/Data` | 33,181 | 1,795,730,091 |
+| `com.dts.freefireth/assets/bin/Data` | 21 | 39,573,698 |
+| **Total** | **33,202** | **1,835,303,789** |
+
+The OBB side includes `sharedassets1.assets` through `sharedassets2520.assets`. APK Data includes `globalgamemanagers`, the split `globalgamemanagers.assets`, `level0`, `sharedassets0.assets` splits, `global-metadata.dat`, and Unity runtime resources.
+
+The Android APK tree also contains ARMv7 native libraries, including `libil2cpp.so` and `libunity.so`. These are useful analysis inputs; they are not a replacement for the managed source needed by a normal Unity build.
+
+## 2. What is not yet build-ready
+
+The project is structurally present, but the current AssetRipper source export does not preserve the original gameplay scripts or all of their serialized component data.
+
+### Script source state
+
+The `Assets/Scripts/Assembly-CSharp` export contains 5,034 C# files. Representative original gameplay and scene-streaming files such as `COW/GamePlay/Player.cs`, `COW/MatchGame.cs`, and the initial `SceneCollection.cs` were AssetRipper dummy classes. Their original type declarations and behavior were not reconstructed by that export.
+
+The separate ILSpy artifact contains 8,713 C# files generated from Il2CppDumper DummyDll reference assemblies. It provides names, signatures, field declarations, offsets, tokens, and RVAs; the original native method bodies are not present in that C# output. It must not be treated as a complete playable source tree.
+
+### Scene MonoBehaviour references
+
+Four representative exported scenes were checked directly. Every parseable `m_Script` reference in each of these samples used the same AssetRipper placeholder GUID, `0000000deadbeef15deadf00d0000000`, rather than the original script `.meta` GUIDs:
+
+| Scene | MonoBehaviour script references | Placeholder GUID references |
+|---|---:|---:|
+| `level1.unity` | 37 | 37 |
+| `level4.unity` | 39 | 39 |
+| `level22.unity` | 48 | 48 |
+| `level36.unity` | 468 | 468 |
+
+The sample scenes therefore do not currently bind their serialized MonoBehaviour components to the restored source scripts. Their exported MonoBehaviour blocks also lack the original serialized fields. Replacing script GUIDs by guesswork would attach unknown components to the wrong classes and risk corrupting scene data.
+
+This is the **primary scene reconstruction blocker**. It must be solved by re-importing the original OBB/APK data with AssetRipper using the matching IL2CPP metadata/script information, then validating that the original MonoScript references and serialized fields have been restored.
+
+### Scene-streaming declarations restored on this branch
+
+The following field/type declarations have now been restored from the matching ILSpy type metadata while preserving their existing `.meta` sidecars:
+
+- `SceneCollection`
+- `SceneCollectionExt`
+- `SceneSplit`
+- `SceneSplitManager`
+- `SceneSplitterSettings`
+- `WorldStreamer.Streamer`
+- `IPreviewLayer`
+
+The restoration is documented in `SCENE_STREAMING_LAYOUT.md`. It restores data layout and the preview interface contract only. It does **not** recreate the original scene-loading/unloading algorithms. The two `Streamer` preview callback bodies are compatibility placeholders, not recovered original logic.
+
+## 3. Android player settings still require a deliberate test-build configuration
+
+The tracked `ProjectSettings.asset` identifies product name `Free Fire` and bundle version `1.62.2`, but the following values are not explicitly configured in that file:
+
+- Android application identifier.
+- Android minimum and target SDK values.
+- Android target architecture selection.
+- Scripting backend.
+- Android plugin directory (`Assets/Plugins/Android`) is not present in the current Assets tree.
+
+The original APK contains ARMv7 native libraries under `com.dts.freefireth/lib/armeabi-v7a/`, but they have not yet been validated as a compatible Unity project plugin set. Do not copy the original `libil2cpp.so` into a new source build as a substitute for compiling the scripts. Unity builds its own native player from the selected scripting backend and project assemblies.
+
+For an isolated owner-controlled test build, configure a separate application identifier and verify plugin/ABI requirements in Unity 2018.4.11f1. Do not overwrite the original package identity or signing configuration.
+
+## 4. Fastest safe route to a real APK test
+
+1. **Prepare a complete Android root** with the corrected `tools/prepare_assetripper_input.py` and `AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md`. The output must preserve `assets/bin/Data` and `lib/armeabi-v7a` under one root so AssetRipper can detect IL2CPP. Do not use the older Data-only staging folder.
+2. **Verify IL2CPP detection before export.** AssetRipper should identify Android / IL2CPP and find both `global-metadata.dat` and `libil2cpp.so`. Stop if the backend is Unknown.
+3. **Re-import and validate script restoration.** Confirm original MonoScript identities and serialized fields; run the scene-script audit against the new export. The known placeholder GUID count must be zero before scene files are accepted.
+4. **Re-export into a new output folder.** Do not export over `FF NOVA SPACE/`. Compare scene/component data and only then bring validated files into a separate test copy of the working project.
+5. **Complete missing runtime implementations.** Start with scene streaming and launcher/bootstrap dependencies, then proceed to local player movement, camera, weapon presentation, and test-only match behavior. Keep each reconstructed subsystem separate and testable.
+6. **Run a Unity editor compile and Android smoke build on the target machine.** Use Unity 2018.4.11f1 first. Fix compilation/package/ABI errors before attempting the full playable flow.
+
+## 5. Build verification status
+
+No Unity editor build has been executed in this analysis environment. The available container does not have Unity Editor or Unity's Android build toolchain installed, so an APK has **not** been compiled or device-tested here. Repository structure and serialized references have been inspected, but that is not equivalent to a successful Unity build.
+
+The `Library/ScriptAssemblies` folder currently contains only a small set of cached assemblies and no tracked `Assembly-CSharp.dll`; treat it as an incomplete/stale cache signal, not as proof that the full project has compiled.
+
+## 6. Admin panel — deferred until a private test backend exists
+
+The requested Discord OAuth panel remains deferred until there is a playable environment and a backend controlled by the project owner. Its eventual scope can include staff roles, player search, test-currency and cosmetic entitlements, test verification badges, account-only bans, IP/network bans, expiry/reason fields, and immutable audit logs. It must operate only on the project's own private/test backend, never on official Free Fire/Garena accounts or services.
+
+## Current decision
+
+**Do not rebuild the Unity project from scratch.** The project, scene order, scene GUID references, OBB data, APK Data, and analysis artifacts are already in the repository. The next high-value step is a correct AssetRipper re-import that restores original MonoScript identities and serialized component data. Once that is verified, complete missing runtime code and perform the first Android smoke build in the matching Unity editor.
+
+
+## 7. Read-only scene-script reference audit
+
+A new utility was added at `tools/audit_unity_scene_scripts.py`. It scans every `.unity` file under `Assets/Scenes`, builds an index from all `.cs.meta` GUIDs, and reports:
+
+- total scene files and `m_Script` references;
+- references resolving to a project `.cs.meta` GUID;
+- occurrences of the known AssetRipper placeholder GUID `0000000deadbeef15deadf00d0000000`;
+- other references not found in the project script index (which may include Unity/plugin references and must be reviewed separately);
+- unreadable scenes and duplicate script GUID diagnostics.
+
+It is read-only and does not rewrite GUIDs or scene files. After re-import, run:
+
+```powershell
+py tools\audit_unity_scene_scripts.py
+py -m unittest discover -s tools -p "test_audit_unity_scene_scripts.py" -v
+py tools\audit_unity_scene_scripts.py --fail-on-placeholder
+```
+
+The final command returns a failing exit code while any known AssetRipper placeholder references or unreadable scenes remain. Unknown GUIDs are reported separately and are not automatically treated as failures because some references can belong to Unity or external plugins.
+
+
+## AlphaIsland scene component restoration progress
+
+The 26 original `SceneSplitManager` component payloads have now been reattached in `level2494.unity`–`level2519.unity` using the existing script GUID and the original object/GameObject PathIDs. The restored fields (`sceneName`, `color`, `position`, `size`) were checked against `FFNOVA_ALPHAISLAND_SCENE_SPLITS.json` in two batches; all 26 passed. This removes the placeholder script reference for the AlphaIsland split component in those 26 scenes. The separate placeholder components in other scenes remain and have not been mass-replaced.
+
+
+### Full-project scene-script audit result (2026-11-20)
+
+A new read-only GitHub Actions workflow scanned all 2,521 scene files. It found 26,772 m_Script references: 26,733 use the known AssetRipper placeholder GUID across 2,502 scenes; only 33 resolve to current project C# .meta GUIDs; 6 point to other GUIDs; 0 scenes were unreadable; and 0 duplicate script .meta GUIDs were found. This confirms the blocker affects almost the entire exported scene set, not just the four samples. Do not bulk-replace placeholder GUIDs. Full counts and the six unknown GUIDs are recorded in [SCENE_SCRIPT_AUDIT_BASELINE.md](SCENE_SCRIPT_AUDIT_BASELINE.md). Workflow run: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44778345664.
+
+
+## 8. Correct Android IL2CPP input layout and staging correction
+
+The previous staging utility produced a Data-only folder. After inspecting AssetRipper's Android platform detector, this was corrected: the current importer expects the root to contain `assets/bin/Data` and `lib`; it searches recursively below `lib` for `libil2cpp.so` and reads metadata from `assets/bin/Data/Managed/Metadata/global-metadata.dat`. A Data-only folder does not satisfy the Android root layout and may fail to be detected as IL2CPP.
+
+The updated utility now stages the complete extracted APK root plus OBB Data overlaid into `assets/bin/Data`, preserving the native `lib/armeabi-v7a` tree. Its default output root is `FFNOVA_ASSETRIPPER_ANDROID/`. It verifies the presence of the metadata file, `libil2cpp.so`, and `libunity.so` before staging.
+
+The CI fixture tests for the updated staging logic pass (three tests). Those tests validate layout recognition, required native inputs, and collision rejection. The full 1.8 GB repository data scan has not yet been run by this workflow; run the documented `--dry-run` command on the actual checkout before creating the hardlink staging tree.
+
+Use Script Content Level 2 initially: current AssetRipper documentation describes this as the default level that exports full methods for Mono and dummy method bodies for IL2CPP. It can still generate IL2CPP type/field declarations when the backend is recognized, but it does not restore original gameplay method bodies. Level 3 offers safe IL2CPP method recovery where available and may be Premium-only; do not make it a prerequisite for recovering script identities and serialized fields.
+
+References: [AssetRipper AndroidGameStructure](https://github.com/AssetRipper/AssetRipper/blob/master/Source/AssetRipper.Import/Platforms/AndroidGameStructure.cs), [AssetRipper common issues](https://assetripper.com/guide/common-issues.html), and [scene audit baseline](SCENE_SCRIPT_AUDIT_BASELINE.md).
+
+
+
+### Full APK/OBB Android-root preflight result
+
+The corrected staging tool was run in dry-run mode against the actual repository trees in GitHub Actions run 44779493588. It scanned the complete extracted APK root (766 files, 144,723,913 bytes) and OBB Data (33,181 files, 1,795,730,091 bytes), found zero path collisions, and verified the Android layout and the required IL2CPP inputs. The expected staged root contains 33,947 files and totals 1,940,454,004 bytes (1.81 GiB). Dry-run created no files. This validates the source tree and merge plan; the hardlink-creation mode and actual AssetRipper import still need to be run.
+
+
+## 9. Recovered IL2CPP import gate passed
+
+The full APK+OBB validation workflow succeeded: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44785305499. The recovered binary and sanitized metadata were verified by SHA-256, overlaid only into the staging tree, and AssetRipper successfully initialized IL2CPP with metadata 24.1. The log confirms `Initialized Binary in 57ms`, `Processed 86752 OK`, application model creation, and successful asset processing. No Unknown-backend fallback or MethodSpec error remained.
+
+This is an import/processing success, not a Unity compile or playable APK. A separate export workflow is now running: https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44785947853. It will deliver the Unity export only if the scene-script audit confirms there are no known placeholder script GUIDs.
+
+
+The successful full APK+OBB import log reports 2,521 unique `levelN` names spanning `level0` through `level2520`, with no numeric gaps. Six duplicate name detections are present in the log, so actual exported scene count and GUID/order mapping remain the authoritative validation gate.
+
+
+## 10. First export quality findings
+
+The first complete AssetRipper Unity export finished its asset export, but the scene/MonoBehaviour quality gate rejected it. The old export log has 44 invalid Script ID warnings in four class names and 13 serialized MonoBehaviour layout mismatch errors in three class names. These diagnostics are not fixed by replacing scene GUIDs: AssetRipper's source defines invalid Script ID as a missing exact type match in the loaded assembly manager. See ASSET_RIPPER_IL2CPP_FAILURE_ANALYSIS.md.
+
+A narrow Cpp2IL/Il2CppDumper assembly override experiment is running to test the two game-specific DummyDll assemblies against the 44/13 baseline. A second full export is also running with reliable diagnostics upload and safe scene-order restoration.
+
+
+## 11. Export root layout correction
+
+AssetRipper's `CoreConfiguration.ProjectRootPath` is defined as `ExportRootPath/ExportedProject`. The first attempt to validate the second export incorrectly treated the outer CLI output directory as the Unity project root, so the audit reported missing `Assets/`, `Packages/`, and `ProjectSettings/` despite a 4.7 GB export. The workflow has been corrected to inspect, restore scene settings, audit, and package the nested `FFNOVA_UNITY_EXPORT/ExportedProject/` directory. The original scene-order repair had not applied in that earlier run because it also looked at the outer directory. A new export/validation run is active: 44788758405.
+
+
+## 12. Il2CppDumper DummyDll substitution is not an improvement
+
+A controlled AssetRipper build with the two Il2CppDumper game assemblies injected after Cpp2IL initialization completed its build and full export. It produced exactly the same diagnostic counts as the unmodified Level2 pipeline: 44 invalid Script IDs, 13 MonoBehaviour layout mismatches, and 44 structure warnings; no C# decompilation errors appeared in that run. Keep the standard AssetRipper export as the baseline and do not spend further time on this two-assembly substitution unless new evidence appears.
+
+
+## 13. Fresh AssetRipper export and verified scene identity restoration
+
+**Final restoration workflow:** https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44809966355  
+**Final Unity project artifact:** [free-fire-1.62.2-recovered-unity-project-final](https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44809966355/artifacts/14664344886)  
+**Focused verification report artifact:** [free-fire-1.62.2-final-scene-metadata-reports](https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44809966355/artifacts/14666885230)  
+**Artifact size:** 1,508,087,964 bytes (compressed); approximately 4.7 GB extracted.
+
+The corrected workflow downloaded the full AssetRipper export into an isolated workspace and completed all of the following gates:
+
+- All 2,521 mapped original scene paths and .meta sidecars exist in the fresh export.
+- All 2,521 scene entries are enabled and ordered by the checked-in scene_order_mapping.csv.
+- Source levelN metadata and fresh original-name export scenes were matched by build index, with path and GUID checks on both projects.
+- The restoration tool scanned 81,931 project text files, remapped 2,520 scene GUIDs (one scene was already canonical), and rewrote 7,555 serialized GUID occurrences across 5,041 files.
+- All 2,521 original scene .meta sidecars were restored.
+- Five stale EditorBuildSettings GUID fields were normalized by their already-validated build index and scene path. The workflow updates those fields only; it does not globally rewrite a GUID that could belong to an unrelated asset.
+- The final build-settings validation passed: 2,521 scenes, 2,521 unique GUIDs, every scene file and sidecar present, and every build-settings GUID matching its scene .meta.
+
+The mapping recorded 10 scene-byte hash differences caused by AssetRipper YAML reserialization. The workflow allowed these only after independently validating scene count, build index, original/export path pairing, and both metadata GUID sources. These differences were reported; no scene path or order was inferred from hash similarity.
+
+### Remaining scene-script coverage
+
+The final scene audit reports:
+
+| Measure | Result |
+|---|---:|
+| Scenes scanned | 2,521 |
+| m_Script references | 26,772 |
+| References resolved to a project .cs.meta | 26,733 |
+| Known AssetRipper placeholder GUIDs | **0** |
+| Other unresolved script GUID references | **39** |
+| Unreadable scenes | 0 |
+| Duplicate script GUID diagnostics | 0 |
+
+The 39 unresolved references are limited to three GUIDs: DrawCircle (34), COW.SceneHelper (4), and DrawRectangle (1). These identities exist in the earlier checked-in project, but the corresponding references are not currently indexed by the fresh export's C# .meta set. A focused inspection workflow is checking whether the export contains those scripts under a different path/GUID and capturing their serialized component blocks. Do not mass-replace these references or add empty script stubs until the type identity and serialized fields are confirmed.
+
+The AssetRipper export diagnostics also retain 44 invalid Script ID warnings and 13 MonoBehaviour layout errors: COW.Graphics.SceneGraphics (8), COW.FrontEndClickEffect (4), and COW.InGameClickEffect (1). Four decompiler error entries concern Spine/Unity/MeshGeneratorBuffers.cs and COW/GamePlay/hrVfLa-.cs. The scene GUID repair does not correct these class-layout/decompilation issues.
+
+### Build status — do not overstate
+
+The repository now has a **scene-identity-restored Unity export**, not a completed playable build. No Unity Editor compilation, Android Gradle build, APK installation, or device smoke test has yet succeeded. Script method bodies from IL2CPP remain dummy/incomplete in the recovered C# output. The next release gate is to resolve the 39 script identities and the serialized-layout/decompilation failures, then run Unity 2018.4.11f1 compilation and an isolated Android smoke build using UNITY_LOCAL_BUILD_TEST.md.
+
+All changes remain on analysis/player-combat-2026-11-20; main was not modified.
+
+
+## 14. Latest verified script-identity restoration
+
+**Verification workflow:** https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/44812774462  
+**Machine-readable restore report:** artifact `free-fire-1.62.2-script-shell-restore-report` (ID `14668317276`)  
+**Input project artifact:** `free-fire-1.62.2-recovered-unity-project-final` (ID `14664344886`)
+
+The guarded restore job downloaded the final export into a temporary workspace, copied only the three exact source-matched empty script shells and their corresponding `.meta` files, and completed successfully. It verified these whole-project reference counts:
+
+| Script identity | References | Serialized files |
+|---|---:|---|
+| `DrawCircle` | 35 | 34 scene references across 9 scenes + 1 prefab reference |
+| `COW.SceneHelper` | 4 | 2 scenes |
+| `DrawRectangle` | 1 | 1 scene |
+
+The extra `DrawCircle` reference is in `Assets/Resources/ingame/levelobject/training/Training_Zeppelin.prefab`. This explains why the scene-only audit reports 39 unresolved references (34 + 4 + 1), whereas the broader serialized-asset restore tool counts 40.
+
+The post-copy report confirms all 40 allow-listed references resolve to the copied script identities. The unit-test job and the final-export verification job both passed. The copied C# files are empty AssetRipper shells: **they preserve Unity script identity only and do not restore gameplay behavior**.
+
+### Current remaining blockers
+
+- The final scene audit has **zero** known AssetRipper placeholder GUID references, 0 unreadable scenes, and 0 duplicate script GUID diagnostics.
+- The export log still records 44 invalid Script ID warnings and 13 serialized MonoBehaviour layout mismatches: `COW.Graphics.SceneGraphics` (8), `COW.FrontEndClickEffect` (4), and `COW.InGameClickEffect` (1). These are distinct from the 40 allow-listed shell references and remain unresolved.
+- Original IL2CPP gameplay method bodies are not present as reconstructed C# code.
+- No Unity Editor compile, Android Gradle build, APK installation, or device test has yet been verified.
+
+**Next release gate:** open the final export with Unity `2018.4.11f1`, record the first compile/import errors and `Editor.log`, then repair only failures backed by exact compiler or serialized-layout evidence. Do not reorder the 2,521 scenes or globally rewrite GUIDs.

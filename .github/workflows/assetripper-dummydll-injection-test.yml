@@ -1,0 +1,180 @@
+name: AssetRipper Il2CppDumper type override experiment
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - ".github/workflows/assetripper-dummydll-injection-test.yml"
+      - "tools/patch_assetripper_il2cpp_dummydll_overrides.py"
+      - "tools/test_patch_assetripper_il2cpp_dummydll_overrides.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out APK and OBB inputs plus staging and patch tools
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            bin/Data
+            com.dts.freefireth
+            tools/prepare_assetripper_input.py
+            tools/patch_assetripper_il2cpp_dummydll_overrides.py
+            tools/test_patch_assetripper_il2cpp_dummydll_overrides.py
+          sparse-checkout-cone-mode: false
+          path: source
+
+      - name: Check out pinned AssetRipper source
+        uses: actions/checkout@v4
+        with:
+          repository: nowl-it/AssetRipperCLI
+          ref: 036098ab525a3f9f693dc101edeb21faad4d32d8
+          path: AssetRipperCLI
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test and patch the pinned AssetRipper source
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s source/tools -p "test_patch_assetripper_il2cpp_dummydll_overrides.py" -v
+          python source/tools/patch_assetripper_il2cpp_dummydll_overrides.py \
+            --source AssetRipperCLI/Source/AssetRipper.Import/Structure/Assembly/Managers/IL2CppManager.cs
+          grep -n "ASSETRIPPER IL2CPP DUMPDLL OVERRIDE BLOCK" \
+            AssetRipperCLI/Source/AssetRipper.Import/Structure/Assembly/Managers/IL2CppManager.cs
+
+      - name: Set up .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev
+
+      - name: Download verified recovery artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: il2cpp-dummy-dlls-free-fire-1.62.2
+          run-id: 44750107222
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: recovery
+
+      - name: Extract decoded IL2CPP files and Il2CppDumper DummyDlls
+        run: |
+          set -euo pipefail
+          unzip -p recovery/Il2CppDumper-Native-Analysis-FF1622.zip \
+            libil2cpp-decoded.so > recovery/libil2cpp-decoded.so
+          unzip -p recovery/Il2CppDumper-Native-Analysis-FF1622.zip \
+            global-metadata-sanitized.dat > recovery/global-metadata-sanitized.dat
+          echo "4d4dac5bc9c447721a0f3b27b0de3c55c885dc46b997d6f3bf0d893eefb2d665  recovery/libil2cpp-decoded.so" \
+            | sha256sum --check
+          echo "072b7ce38b12a6d6f5afd6ccca0cc7740c565ee3cf3172db9fdb9c34571bfd69  recovery/global-metadata-sanitized.dat" \
+            | sha256sum --check
+
+          mkdir -p recovery/dummydlls
+          unzip -q recovery/Il2CppDumper-DummyDlls-FF1622.zip -d recovery/dummydlls
+          test -s recovery/dummydlls/Assembly-CSharp.dll
+          test -s recovery/dummydlls/Assembly-CSharp-firstpass.dll
+          echo "ASSETRIPPER_IL2CPP_DUMMY_DLL_DIR=$GITHUB_WORKSPACE/recovery/dummydlls" \
+            >> "$GITHUB_ENV"
+
+      - name: Prepare full Android root and overlay recovered IL2CPP files
+        run: |
+          set -euo pipefail
+          python source/tools/prepare_assetripper_input.py \
+            --obb-dir source/bin/Data \
+            --apk-root-dir source/com.dts.freefireth \
+            --output-dir "$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID" \
+            --mode hardlink
+
+          ROOT="$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID"
+          META="$ROOT/assets/bin/Data/Managed/Metadata/global-metadata.dat"
+          LIB="$ROOT/lib/armeabi-v7a/libil2cpp.so"
+          rm "$META" "$LIB"
+          install -m 0644 recovery/global-metadata-sanitized.dat "$META"
+          install -m 0755 recovery/libil2cpp-decoded.so "$LIB"
+          sha256sum "$META" "$LIB"
+
+      - name: Build custom AssetRipper CLI with Il2CppDumper type overrides
+        working-directory: AssetRipperCLI
+        run: |
+          set -euo pipefail
+          dotnet publish Source/AssetRipper.GUI.Free/AssetRipper.GUI.Free.csproj \
+            -c Release -r linux-x64 --self-contained true \
+            -p:PublishAot=false -o ./publish
+          find ./publish -maxdepth 2 -type f -printf '%p %m %s bytes\n' | head -n 40
+
+      - name: Export Unity project using Il2CppDumper type declarations
+        run: |
+          set -euo pipefail
+          APP="$GITHUB_WORKSPACE/AssetRipperCLI/publish/AssetRipper.GUI.Free"
+          test -x "$APP"
+          file "$APP"
+          "$APP" --cli \
+            -i "$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID" \
+            -o "$GITHUB_WORKSPACE/FFNOVA_UNITY_DUMPDLL_TEST" \
+            --script-content-level Level2 \
+            --log-path "$GITHUB_WORKSPACE/assetripper-dummydll-override-test.log"
+
+      - name: Measure MonoBehaviour restoration
+        if: always()
+        run: |
+          set -euo pipefail
+          LOG="$GITHUB_WORKSPACE/assetripper-dummydll-override-test.log"
+          if [ ! -f "$LOG" ]; then
+            echo "No AssetRipper log was produced."
+            exit 1
+          fi
+
+          INVALID="$(grep -c "Script ID is invalid" "$LOG" || true)"
+          MISMATCH="$(grep -c "Unable to read MonoBehaviour Structure" "$LOG" || true)"
+          WARNINGS="$(grep -c "Could not read MonoBehaviour structure" "$LOG" || true)"
+          echo "Script ID invalid count: $INVALID"
+          echo "MonoBehaviour layout mismatch count: $MISMATCH"
+          echo "MonoBehaviour structure warning count: $WARNINGS"
+
+          {
+            echo "## Il2CppDumper type override experiment"
+            echo ""
+            echo "- Script ID invalid: **$INVALID**"
+            echo "- MonoBehaviour layout mismatch: **$MISMATCH**"
+            echo "- MonoBehaviour structure warnings: **$WARNINGS**"
+            echo ""
+            echo "Baseline from the previous AssetRipper Level2 export:"
+            echo "- Script ID invalid: **44**"
+            echo "- MonoBehaviour layout mismatch: **13**"
+            echo "- MonoBehaviour structure warnings: **44**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "script_id_invalid=$INVALID" >> "$GITHUB_OUTPUT"
+          echo "layout_mismatch=$MISMATCH" >> "$GITHUB_OUTPUT"
+
+      - name: Upload custom AssetRipper test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assetripper-dummydll-override-test-log
+          path: assetripper-dummydll-override-test.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload experimental Unity export
+        if: always() && hashFiles('FFNOVA_UNITY_DUMPDLL_TEST/ProjectSettings/ProjectVersion.txt') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-fire-1.62.2-unity-dummydll-override-experiment
+          path: FFNOVA_UNITY_DUMPDLL_TEST/
+          if-no-files-found: warn
+          retention-days: 7
+          compression-level: 1

@@ -1,0 +1,152 @@
+name: AssetRipper recovered IL2CPP full input validation
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - ".github/workflows/asset-ripper-il2cpp-detection.yml"
+      - "tools/prepare_assetripper_input.py"
+      - "bin/Data/**"
+      - "com.dts.freefireth/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out APK and OBB inputs plus staging utility
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            bin/Data
+            com.dts.freefireth
+            tools/prepare_assetripper_input.py
+          sparse-checkout-cone-mode: false
+          path: source
+
+      - name: Download verified IL2CPP recovery artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: il2cpp-dummy-dlls-free-fire-1.62.2
+          run-id: 44750107222
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: recovery
+
+      - name: Extract the decoded native binary and sanitized metadata
+        working-directory: recovery
+        run: |
+          set -euo pipefail
+          test -f Il2CppDumper-Native-Analysis-FF1622.zip
+          unzip -p Il2CppDumper-Native-Analysis-FF1622.zip libil2cpp-decoded.so > libil2cpp-decoded.so
+          unzip -p Il2CppDumper-Native-Analysis-FF1622.zip global-metadata-sanitized.dat > global-metadata-sanitized.dat
+          echo "4d4dac5bc9c447721a0f3b27b0de3c55c885dc46b997d6f3bf0d893eefb2d665  libil2cpp-decoded.so" | sha256sum --check
+          echo "072b7ce38b12a6d6f5afd6ccca0cc7740c565ee3cf3172db9fdb9c34571bfd69  global-metadata-sanitized.dat" | sha256sum --check
+
+      - name: Prepare complete Android root from APK and OBB
+        run: |
+          set -euo pipefail
+          python3 source/tools/prepare_assetripper_input.py \
+            --obb-dir source/bin/Data \
+            --apk-root-dir source/com.dts.freefireth \
+            --output-dir "$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID" \
+            --mode hardlink
+
+      - name: Overlay validated IL2CPP pair into staging root only
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID"
+          META="$ROOT/assets/bin/Data/Managed/Metadata/global-metadata.dat"
+          LIB="$ROOT/lib/armeabi-v7a/libil2cpp.so"
+
+          test -f "$META"
+          test -f "$LIB"
+          test -f "$ROOT/lib/armeabi-v7a/libunity.so"
+
+          # Remove only the staging hardlinks. The APK/OBB sources remain untouched.
+          rm "$META" "$LIB"
+          install -m 0644 recovery/global-metadata-sanitized.dat "$META"
+          install -m 0755 recovery/libil2cpp-decoded.so "$LIB"
+
+          echo "Sanitized metadata:"
+          sha256sum "$META"
+          echo "Decoded IL2CPP library:"
+          sha256sum "$LIB"
+          echo "Unity native library remains present:"
+          ls -lh "$ROOT/lib/armeabi-v7a/libunity.so"
+
+      - name: Download checksum-pinned AssetRipper CLI
+        run: |
+          set -euo pipefail
+          mkdir -p AssetRipperCLI/publish
+          curl --fail --location --retry 3 --connect-timeout 30 \
+            https://github.com/nowl-it/AssetRipperCLI/releases/download/v1.0.1/AssetRipper_linux_x64.zip \
+            -o AssetRipperCLI/AssetRipper_linux_x64.zip
+          echo "b48292e40948ce2634e9187d4724fb4f45c01fa6f4fea2a5f4775aa611def17b  AssetRipperCLI/AssetRipper_linux_x64.zip" \
+            | sha256sum --check
+          unzip -q AssetRipperCLI/AssetRipper_linux_x64.zip -d AssetRipperCLI/publish
+
+      - name: Import APK and OBB with recovered IL2CPP inputs
+        run: |
+          set -o pipefail
+          APP="$(find AssetRipperCLI/publish -type f -executable ! -name '*.so' | sort | head -n 1)"
+          if [ -z "$APP" ]; then
+            echo "Could not locate the released AssetRipper executable"
+            exit 1
+          fi
+
+          "$APP" --cli \
+            -i "$GITHUB_WORKSPACE/FFNOVA_ASSETRIPPER_ANDROID" \
+            --script-content-level Level2 \
+            --log-path "$GITHUB_WORKSPACE/assetripper-recovered-il2cpp.log"
+
+      - name: Verify IL2CPP manager initialized successfully
+        if: always()
+        run: |
+          set -euo pipefail
+          LOG="$GITHUB_WORKSPACE/assetripper-recovered-il2cpp.log"
+          if [ ! -f "$LOG" ]; then
+            echo "AssetRipper did not produce an import log."
+            exit 1
+          fi
+
+          grep -F "Files use the 'IL2Cpp' scripting backend." "$LOG"
+          grep -F "Using actual IL2CPP Metadata version 24.1" "$LOG"
+          grep -F "Finished reading files" "$LOG"
+          grep -F "Successfully loaded and processed assets" "$LOG"
+
+          if grep -Fq "Switching to the 'Unknown' scripting backend" "$LOG"; then
+            echo "IL2CPP initialization failed and AssetRipper fell back to Unknown."
+            grep -A 14 -B 4 -F "Switching to the 'Unknown' scripting backend" "$LOG"
+            exit 1
+          fi
+
+          if grep -Eq "Fatal Exception initializing LibCpp2IL|GetMethodSpec: index" "$LOG"; then
+            echo "The prior LibCpp2IL MethodSpec initialization error remains."
+            grep -A 14 -B 4 -E "Fatal Exception initializing LibCpp2IL|GetMethodSpec: index" "$LOG"
+            exit 1
+          fi
+
+          echo "Recovered IL2CPP initialization passed."
+
+      - name: Publish key import diagnostics
+        if: always()
+        run: |
+          if [ -f assetripper-recovered-il2cpp.log ]; then
+            grep -Ein "IL2Cpp|Metadata version|Initializing Binary|Finished reading files|Successfully loaded|Switching to|MethodSpec|Fatal Exception" \
+              assetripper-recovered-il2cpp.log | tail -n 160 || true
+          fi
+
+      - name: Upload full import log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: assetripper-recovered-il2cpp-import-log
+          path: assetripper-recovered-il2cpp.log
+          if-no-files-found: warn
+          retention-days: 14

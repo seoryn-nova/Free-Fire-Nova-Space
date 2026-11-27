@@ -1,0 +1,87 @@
+name: Unity scene script reference audit
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - "tools/audit_unity_scene_scripts.py"
+      - "tools/test_audit_unity_scene_scripts.py"
+      - "tools/prepare_assetripper_input.py"
+      - "tools/test_prepare_assetripper_input.py"
+      - "FF NOVA SPACE/Assets/Scenes/**/*.unity"
+      - "FF NOVA SPACE/Assets/Scripts/**/*.cs.meta"
+      - ".github/workflows/unity-scene-script-audit.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/audit_unity_scene_scripts.py"
+      - "tools/test_audit_unity_scene_scripts.py"
+      - "tools/prepare_assetripper_input.py"
+      - "tools/test_prepare_assetripper_input.py"
+      - "FF NOVA SPACE/Assets/Scenes/**/*.unity"
+      - "FF NOVA SPACE/Assets/Scripts/**/*.cs.meta"
+      - ".github/workflows/unity-scene-script-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out only Unity scenes, script metadata, and audit tools
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/audit_unity_scene_scripts.py
+            tools/test_audit_unity_scene_scripts.py
+            tools/prepare_assetripper_input.py
+            tools/test_prepare_assetripper_input.py
+            FF NOVA SPACE/Assets/Scenes
+            FF NOVA SPACE/Assets/Scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run audit unit tests
+        run: |
+          python -m unittest discover -s tools -p "test_audit_unity_scene_scripts.py" -v
+          python -m unittest discover -s tools -p "test_prepare_assetripper_input.py" -v
+
+      - name: Scan all exported scenes
+        run: python tools/audit_unity_scene_scripts.py --json > scene-script-audit.json
+
+      - name: Publish audit summary
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("scene-script-audit.json").read_text(encoding="utf-8"))
+          summary = [
+              "## Unity scene script-reference audit",
+              "",
+              f"- Scenes scanned: **{report['scene_files']}**",
+              f"- m_Script references: **{report['m_script_references']}**",
+              f"- Resolved to project .cs.meta GUIDs: **{report['resolved_to_cs_meta']}**",
+              f"- AssetRipper placeholder references: **{report['placeholder_references']}**",
+              f"- Unknown/engine/plugin references: **{report['unknown_references']}**",
+              f"- Script .meta GUIDs indexed: **{report['script_meta_guid_count']}**",
+              "",
+              "The audit is read-only. Unknown GUIDs are reported separately and are not automatically treated as failures.",
+          ]
+          with open("$GITHUB_STEP_SUMMARY", "a", encoding="utf-8") as handle:
+              handle.write("\n".join(summary) + "\n")
+          PY
+
+      - name: Upload full scene-reference report
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-scene-script-audit
+          path: scene-script-audit.json
+          if-no-files-found: error
+          retention-days: 30

@@ -1,13 +1,22 @@
 #!/usr/bin/env python3
 """
-Prepare one AssetRipper input folder by combining:
-  - bin/Data                         (OBB-extracted files)
-  - com.dts.freefireth/assets/bin/Data (APK Data files)
+Prepare an AssetRipper-compatible Android game root from:
+  - com.dts.freefireth/      (the complete extracted APK tree)
+  - bin/Data                 (the OBB-extracted Unity Data files)
+
+The output preserves the Android layout expected by AssetRipper:
+  assets/bin/Data/           (APK Data overlaid with OBB Data)
+  lib/<abi>/                 (native libraries including libil2cpp.so)
+
+This matters for IL2CPP detection. AssetRipper's Android game structure looks
+for assets/bin/Data and libil2cpp.so below the root directory. A standalone
+Data/ folder is not a complete Android game root and can be classified as an
+unknown scripting backend.
 
 The source trees are never modified. Hardlinks are the default to avoid
 duplicating ~1.8 GB, but the resulting staging tree must be treated as
 READ-ONLY because editing a hardlinked file also changes its source.
-Use --mode copy for independent copies.
+Use --mode copy for independent files.
 """
 
 from __future__ import annotations
@@ -44,7 +53,11 @@ def is_inside(path: Path, parent: Path) -> bool:
         return False
 
 
-def scan_source(label: str, root: Path) -> SourceTree:
+def scan_source(
+    label: str,
+    root: Path,
+    destination_prefix: Path = Path(),
+) -> SourceTree:
     root = root.expanduser()
     if root.is_symlink():
         raise RuntimeError(f"Refusing to scan a symlink source directory: {root}")
@@ -53,6 +66,10 @@ def scan_source(label: str, root: Path) -> SourceTree:
         raise FileNotFoundError(f"{label} source directory does not exist: {root}")
     if not root.is_dir():
         raise NotADirectoryError(f"{label} source is not a directory: {root}")
+
+    prefix = Path(destination_prefix)
+    if prefix.is_absolute() or any(part in ("..", "") for part in prefix.parts):
+        raise ValueError(f"Unsafe destination prefix for {label}: {prefix}")
 
     files: list[FileEntry] = []
     directories: set[Path] = set()
@@ -64,7 +81,7 @@ def scan_source(label: str, root: Path) -> SourceTree:
             directory = current_path / dirname
             if directory.is_symlink():
                 raise RuntimeError(f"Symlink directory found; refusing ambiguous input: {directory}")
-            directories.add(directory.relative_to(root))
+            directories.add(prefix / directory.relative_to(root))
 
         for filename in filenames:
             source_file = current_path / filename
@@ -72,11 +89,28 @@ def scan_source(label: str, root: Path) -> SourceTree:
                 raise RuntimeError(f"Symlink file found; refusing ambiguous input: {source_file}")
             if not source_file.is_file():
                 raise RuntimeError(f"Non-regular file found; refusing to stage it: {source_file}")
-            relative = source_file.relative_to(root)
+            relative = prefix / source_file.relative_to(root)
             files.append(FileEntry(source_file, relative, source_file.stat().st_size))
 
     files.sort(key=lambda item: item.relative_path.as_posix().casefold())
     return SourceTree(label, root, files, directories)
+
+
+def validate_android_layout(apk_tree: SourceTree) -> None:
+    """Check that the APK tree can expose the Android + IL2CPP layout AssetRipper expects."""
+    paths = {entry.relative_path.as_posix() for entry in apk_tree.files}
+    required = (
+        "assets/bin/Data/Managed/Metadata/global-metadata.dat",
+        "lib/armeabi-v7a/libil2cpp.so",
+        "lib/armeabi-v7a/libunity.so",
+    )
+    missing = [path for path in required if path not in paths]
+    if missing:
+        raise RuntimeError(
+            "The extracted APK tree is missing required Android/IL2CPP files:\n  "
+            + "\n  ".join(missing)
+            + "\nExpected an APK root containing assets/bin/Data and lib/armeabi-v7a."
+        )
 
 
 def validate_combined_trees(trees: list[SourceTree]) -> tuple[int, int]:
@@ -122,7 +156,6 @@ def validate_combined_trees(trees: list[SourceTree]) -> tuple[int, int]:
                 f"  Directory path: {directory_paths[key]}"
             )
 
-        # A file cannot be a parent directory of another file.
         parts = key.split("/")
         for index in range(1, len(parts)):
             parent_key = "/".join(parts[:index])
@@ -133,14 +166,11 @@ def validate_combined_trees(trees: list[SourceTree]) -> tuple[int, int]:
                     f"  Nested file: {entry.source}"
                 )
 
-    # Also test directory ancestors, including empty directories. A file may
-    # otherwise block creation of a nested directory even when that directory
-    # currently contains no files.
     for key, directory in directory_paths.items():
         if key in file_paths:
             raise RuntimeError(
-                "A path is a directory in one source and a file in another:\\n"
-                f"  Directory: {directory}\\n"
+                "A path is a directory in one source and a file in another:\n"
+                f"  Directory: {directory}\n"
                 f"  File: {file_paths[key].source}"
             )
         parts = key.split("/")
@@ -148,8 +178,8 @@ def validate_combined_trees(trees: list[SourceTree]) -> tuple[int, int]:
             parent_key = "/".join(parts[:index])
             if parent_key in file_paths:
                 raise RuntimeError(
-                    "A file path conflicts with a nested directory:\\n"
-                    f"  File: {file_paths[parent_key].source}\\n"
+                    "A file path conflicts with a nested directory:\n"
+                    f"  File: {file_paths[parent_key].source}\n"
                     f"  Directory: {directory}"
                 )
 
@@ -159,7 +189,10 @@ def validate_combined_trees(trees: list[SourceTree]) -> tuple[int, int]:
 def parse_args() -> argparse.Namespace:
     repo_root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(
-        description="Combine OBB bin/Data and APK Unity Data into a safe AssetRipper input folder."
+        description=(
+            "Build a complete AssetRipper Android root from the extracted APK tree "
+            "plus OBB Unity Data."
+        )
     )
     parser.add_argument(
         "--obb-dir",
@@ -168,16 +201,16 @@ def parse_args() -> argparse.Namespace:
         help="OBB-extracted Data directory (default: <repo>/bin/Data)",
     )
     parser.add_argument(
-        "--apk-data-dir",
+        "--apk-root-dir",
         type=Path,
-        default=repo_root / "com.dts.freefireth" / "assets" / "bin" / "Data",
-        help="APK Unity Data directory (default: <repo>/com.dts.freefireth/assets/bin/Data)",
+        default=repo_root / "com.dts.freefireth",
+        help="Complete extracted APK root (default: <repo>/com.dts.freefireth)",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=repo_root / "FFNOVA_ASSETRIPPER_INPUT",
-        help="Output parent directory; a Data/ folder will be created inside it",
+        default=repo_root / "FFNOVA_ASSETRIPPER_ANDROID",
+        help="Output Android root directory (must not already exist)",
     )
     parser.add_argument(
         "--mode",
@@ -188,7 +221,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Validate and report the merge without creating files",
+        help="Validate the complete Android layout and report the merge without creating files",
     )
     return parser.parse_args()
 
@@ -197,36 +230,35 @@ def main() -> int:
     args = parse_args()
 
     try:
-        trees = [
-            scan_source("OBB", args.obb_dir),
-            scan_source("APK", args.apk_data_dir),
-        ]
+        apk_tree = scan_source("APK root", args.apk_root_dir)
+        obb_tree = scan_source(
+            "OBB Data",
+            args.obb_dir,
+            destination_prefix=Path("assets") / "bin" / "Data",
+        )
+        validate_android_layout(apk_tree)
 
-        if is_inside(trees[0].root, trees[1].root) or is_inside(trees[1].root, trees[0].root):
-            raise RuntimeError("The two source directories overlap; refusing an ambiguous merge.")
-
-        output_dir = args.output_dir.expanduser().resolve()
-        destination = output_dir / "Data"
-
+        trees = [apk_tree, obb_tree]
         for tree in trees:
-            if is_inside(destination, tree.root) or is_inside(tree.root, destination):
+            if is_inside(args.output_dir.expanduser().resolve(), tree.root) or is_inside(
+                tree.root, args.output_dir.expanduser().resolve()
+            ):
                 raise RuntimeError(
-                    f"Output Data directory overlaps the {tree.label} source: {destination}"
+                    f"Output directory overlaps the {tree.label} source: {args.output_dir}"
                 )
 
-        if destination.exists():
+        output_dir = args.output_dir.expanduser().resolve()
+        if output_dir.exists():
             raise FileExistsError(
-                f"Output already exists; nothing was changed:\n  {destination}\n"
+                f"Output already exists; nothing was changed:\n  {output_dir}\n"
                 "Choose a new --output-dir or move the old staging directory first."
             )
-        if output_dir.exists() and not output_dir.is_dir():
-            raise NotADirectoryError(f"Output parent exists but is not a directory: {output_dir}")
 
         total_files, total_bytes = validate_combined_trees(trees)
         total_gib = total_bytes / (1024 ** 3)
 
-        print("AssetRipper input preflight")
-        print("---------------------------")
+        print("AssetRipper Android-root preflight")
+        print("----------------------------------")
         for tree in trees:
             source_bytes = sum(item.size for item in tree.files)
             print(
@@ -237,14 +269,18 @@ def main() -> int:
         print(f"Combined files: {total_files:,}")
         print(f"Combined size: {total_bytes:,} bytes ({total_gib:.2f} GiB)")
         print(f"Mode: {args.mode}")
-        print(f"Destination: {destination}")
+        print(f"Android root destination: {output_dir}")
+        print("Verified layout: assets/bin/Data + lib/armeabi-v7a")
+        print("Verified IL2CPP inputs: global-metadata.dat + libil2cpp.so")
 
         if args.dry_run:
             print("\nDry run complete. No files or directories were created.")
             return 0
 
-        output_dir.mkdir(parents=True, exist_ok=True)
-        staging = Path(tempfile.mkdtemp(prefix=".Data-staging-", dir=output_dir))
+        output_dir.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(
+            tempfile.mkdtemp(prefix=f".{output_dir.name}-staging-", dir=output_dir.parent)
+        )
         created = 0
 
         try:
@@ -288,21 +324,34 @@ def main() -> int:
             if created != total_files:
                 raise IOError(f"File-count verification failed: {created} != {total_files}")
 
-            if destination.exists():
-                raise FileExistsError(
-                    f"Destination appeared during staging; refusing to replace it: {destination}"
+            required_output = (
+                staging / "assets" / "bin" / "Data" / "Managed" / "Metadata" / "global-metadata.dat",
+                staging / "lib" / "armeabi-v7a" / "libil2cpp.so",
+                staging / "lib" / "armeabi-v7a" / "libunity.so",
+            )
+            missing_output = [str(path) for path in required_output if not path.is_file()]
+            if missing_output:
+                raise IOError(
+                    "Staged Android root failed final IL2CPP layout verification:\n  "
+                    + "\n  ".join(missing_output)
                 )
 
-            os.replace(staging, destination)
+            if output_dir.exists():
+                raise FileExistsError(
+                    f"Destination appeared during staging; refusing to replace it: {output_dir}"
+                )
+
+            os.replace(staging, output_dir)
 
         except Exception:
             shutil.rmtree(staging, ignore_errors=True)
             raise
 
-        print("\nStaging completed successfully.")
+        print("\nAndroid-root staging completed successfully.")
         print(f"Files verified: {created:,}")
-        print(f"AssetRipper input parent: {output_dir}")
-        print(f"Data directory: {destination}")
+        print(f"AssetRipper Android root: {output_dir}")
+        print(f"Unity Data: {output_dir / 'assets' / 'bin' / 'Data'}")
+        print(f"Native libraries: {output_dir / 'lib'}")
 
         if args.mode == "hardlink":
             print(

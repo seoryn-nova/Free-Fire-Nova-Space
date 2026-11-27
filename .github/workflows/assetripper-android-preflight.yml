@@ -1,0 +1,35 @@
+name: AssetRipper Android input preflight
+
+on:
+  push:
+    branches:
+      - analysis/player-combat-2026-11-20
+    paths:
+      - "tools/prepare_assetripper_input.py"
+      - "AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md"
+      - ".github/workflows/assetripper-android-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out only APK and OBB inputs plus staging utility
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/prepare_assetripper_input.py
+            bin/Data
+            com.dts.freefireth
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate complete Android root and full APK+OBB merge
+        run: python tools/prepare_assetripper_input.py --dry-run

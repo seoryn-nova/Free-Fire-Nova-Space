@@ -3311,6 +3311,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 1}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0000000deadbeef15deadf00d0000000, type: 2}
+  m_Script: {fileID: 11500000, guid: 96e5eeaf60060183f7f44342092c0efd, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  sceneName: LS_x-1_z-1
+  color: {r: 0.5731733441352844, g: 0.39849263429641724, b: 0.26824966073036194, a: 1}
+  position: {x: -50, y: 0, z: -50}
+  size: {x: 50, y: 100, z: 50}
