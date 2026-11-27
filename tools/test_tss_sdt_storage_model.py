@@ -6,10 +6,10 @@ import unittest
 
 
 class LongSlotModel:
-    def __init__(self, key: int, length: int = 3):
+    def __init__(self, key: int, length: int = 3, initial_index: int = 0):
         self.values = [0] * length
         self.key = key
-        self.index = 0  # neutral empty-array cursor; native initial selector remains unresolved
+        self.index = initial_index % length
 
     def get_value(self) -> int:
         return self.values[self.index] ^ self.key
@@ -25,6 +25,11 @@ class LongSlotModel:
 class TssSdtStorageModelTests(unittest.TestCase):
     def test_new_zero_filled_slot_reads_zero(self):
         slot = LongSlotModel(key=0)
+        self.assertEqual(slot.get_value(), 0)
+
+    def test_initial_cursor_uses_int_key_modulo_three(self):
+        slot = LongSlotModel(key=0x1234, initial_index=65534)
+        self.assertEqual(slot.index, 2)
         self.assertEqual(slot.get_value(), 0)
 
     def test_xor_is_reversed_on_read(self):

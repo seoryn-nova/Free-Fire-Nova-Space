@@ -17,13 +17,10 @@ public class TssSdtLongSlot
         m_value = new long[TssSdtDataTypeFactory.GetValueArraySize()];
         m_xor_key = 0L;
 
-        // The native constructor derives the initial index from a shared
-        // obfuscated/random-index source and normalizes it against this array.
-        // That source/normalization helper has not yet been semantically
-        // resolved. Zero is a neutral initialization for a new zero-filled
-        // array (GetValue returns zero until the first SetValue), but it is
-        // not claimed to reproduce the original initial slot selection.
-        m_index = 0;
+        // Native code reads TssSdtDataTypeFactory.GetRandomValueIndex(),
+        // then calls __aeabi_uidivmod(index, arrayLength) and stores the
+        // remainder (R1) as the initial ring cursor.
+        m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % m_value.Length;
     }
 
     /// <summary>Native NewSlot constructs a new slot; the supplied slot is unused.</summary>

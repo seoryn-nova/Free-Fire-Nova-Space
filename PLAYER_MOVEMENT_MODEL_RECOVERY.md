@@ -81,7 +81,7 @@ Selected native method RVAs:
 | `TssSdtLongSlot.SetValue(long)` | `0x1BF06E0` |
 | `TssSdtLongSlot.CollectSlot(TssSdtLongSlot)` | `0x1BF0DD0` |
 
-**Important limit:** the field layout and method addresses are verified, but the complete allocation, XOR encoding, indexing, collection/reuse and null-handling behavior of `TssSdtLongSlot` has not yet been reconstructed from native instructions. Do not replace it with a plain `float` field or invent an XOR algorithm. The C# types remain absent from the Unity source tree pending behavior recovery.
+**Recovery update (27 November):** the three-slot allocation, XOR read/write, cursor rotation, and initial cursor selection have now been reconstructed from native ARMv7. `GetRandomValueIndex` returns the factory's current int XOR-key field; the constructor normalizes it by the array length using the ARM EABI divide/modulo helper. The exact float-to-Int64 edge-case behavior remains open. Source implementations are present on the active integration branch.
 
 ## Movement selector boundary
 
@@ -121,7 +121,7 @@ The validator checks the six TypeDef identities, protected field-offset decoding
 
 ## Next recovery step
 
-Recover and test the native behavior of `TssSdtLongSlot.NewSlot`, `GetValue`, `SetValue` and `CollectSlot`, then reconstruct `TssSdtSmallFloat` around that verified storage contract. Only after that should the `SkyboardData`/`eoFJwfC` source declarations be wired into the Unity project. The larger `Player` class and the rest of the movement shared tail remain separate recovery tasks.
+Next: validate the restored TssSdt source in Unity 2018.4.11f1, then complete the `eoFJwfC` CSV column mapping and trace the unresolved shared movement modifier tail. The larger `Player` and `AttackableEntity` APIs remain separate recovery tasks.
 
 ## 27 November 2026 update — TssSdt backing storage recovered
 
