@@ -835,3 +835,23 @@ The C# source now restores the comparer class, the four exact priority values, r
 The native `TextureOverride` constructor at RVA `0x17B563C` allocates a fresh `List<OverrideMode>` using the generic List constructor (`0x34FC7EC`) and stores the resulting reference into the instance field at offset `+0x14` (`overrideModeList`). It then forwards to the Unity `MonoBehaviour` base constructor.
 
 The C# constructor now initializes `overrideModeList` to a new empty list. This guarantees the expected normal lifecycle input to `Awake()`, which reads the list Count directly and sorts it when it contains at least one entry. The audit/test pair now requires this constructor behavior.
+
+## 39. SceneGraphics texture-override registry and region dispatch recovered — 27 November 2026
+
+The native `SceneGraphics` constructor initializes the texture override dictionary at `+0x1C4` and the dynamic-prefab registration set at `+0x1C8`. The corresponding Unity C# constructor now initializes both collections.
+
+### Texture override registration
+
+`RegistTextureOverride(key, value)` checks `Dictionary<string, TextureOverride>.ContainsKey(key)`. If the key already exists, it returns without replacing the registered component; otherwise it adds the key/value pair. Null keys and invalid dictionary state retain the underlying Dictionary failure behavior.
+
+### Applying registered overrides
+
+`ApplyTextureOverrideType()` checks the dictionary Count and returns when it is empty. It then iterates the dictionary entries, uses Unity object null semantics for each `TextureOverride`, and calls `ApplyOverrideTextures()` for every non-null component. The native enumerator is disposed at method exit; C# `foreach` preserves that lifecycle and mutation-during-enumeration behavior.
+
+### Region-change dispatch
+
+`OnRegionActiveTypeChanged()` invokes the three native calls in order: `RefreshDynamicPrefabMeshVisible()`, `ApplyTextureOverrideType()`, and `ApplyBillboardCDNUrl()`. Only the texture registry/apply methods and the dispatch order are reconstructed here; the dynamic visibility refresh and billboard CDN pipeline remain separate recovery targets.
+
+### Dynamic-prefab registration
+
+`RegistDynamicPrefabMesh(mesh)` resets `mesh.QnXUicc` to false, then inserts the object into the `HashSet` at `+0x1C8` only when it is not already present. The SceneGraphics source audit now guards the two collection fields, initialization, registration semantics, override application loop, and region-change order. Unity import/runtime verification remains outstanding.
