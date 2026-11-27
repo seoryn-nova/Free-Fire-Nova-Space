@@ -20,6 +20,39 @@ namespace COW.GamePlay
 
         private Dictionary<int, dlaSAEu> _scaleMaps = new Dictionary<int, dlaSAEu>(); // +0x9C
 
+
+        // Additional PlayerAttributes members recovered from fields.csv / methods.csv.
+        private Dictionary<int, float> _reloadScales = new Dictionary<int, float>(); // +0x10
+        private float _driveSpeedScale = 1.0f;             // +0x1C
+        private float _debugSpeedScale = 1.0f;             // +0x20
+        private float _eatSpeedScale = 1.0f;               // +0x24
+        private float _fistStrengthenScale = 1.0f;         // +0x28
+        private int _ammoWeightReduceThreadHold;            // +0x2C
+        private int _ammoWeightReduceRemaining;             // +0x30
+        private uint _epBonusOfKill;                         // +0x34
+        private uint _armorBonusOfKill;                      // +0x38
+        private int _extraHP;                                // +0x3C
+        private float _grenadeDamageScale = 1.0f;           // +0xA0
+        private float _grenadeRangeScale = 1.0f;            // +0xA4
+        private float _nativeFloatA8 = 1.0f;                // +0xA8, semantic name unresolved
+        private int _skillDamageLimitedScaleMin;             // +0xAC
+        private int _skillDamageLimitedScaleMax;             // +0xB0
+        private float _scatterSpeedClientScale = 1.0f;      // +0xB4
+        private float _skillStreetBoyScatterMaxScale = 1.0f;// +0xB8
+        private float _scatterMaxClientScale = 1.0f;        // +0xBC
+        private float _attackDelayScale = 1.0f;             // +0xC0
+        private float _itemHealingEffectScale = 1.0f;       // +0xC4
+        private float _extraSkySurfingMaxHSpeed;              // +0xD0
+        private float _extraSkyDivingMaxHSpeed;               // +0xD4
+        private float _extraParachutingMaxVSpeed;             // +0xD8
+        public float GrenadeThrowSpeedScale = 1.0f;          // +0xDC
+        private int _damageDecreaseRateInPreparation;        // +0xE4
+        private float _fireIntervalScale = 1.0f;             // +0xE8
+        public Dictionary<int, float> SpecialRunSpeedScale = new Dictionary<int, float>(); // +0x18
+        public bool ShowEnermyTargetOnMap;                    // +0x98
+        public bool ShowEnermyTargetOnHud;                    // +0x99
+        private Player _owner;                               // +0x0C
+
         // Recovered by native field offsets / direct getter and setter bodies.
         private float _skillBiteArmorRate;                 // +0x40
         private float _fsModeBitArmorRate;                 // +0x44
@@ -40,6 +73,55 @@ namespace COW.GamePlay
         private float _costHPAddDamageScale = 1.0f;         // +0xE0, native ctor sets 1.0
         private float _headShotDamageDecreaseScale;        // +0xC8
         private float _limbDamageIncreaseScale;            // +0xCC
+
+        /// <summary>
+        /// Exact behavior recovered from ARMv7 RVA 0xC2EDFC:
+        /// the reserved key -999 returns -1; otherwise a dictionary lookup is made,
+        /// with 1.0 as the missing-key default.
+        /// </summary>
+        public float GetSpecialRunSpeedScale(int speedType)
+        {
+            if (speedType == -999)
+                return -1.0f;
+
+            if (SpecialRunSpeedScale == null)
+                SpecialRunSpeedScale = new Dictionary<int, float>();
+
+            float value;
+            return SpecialRunSpeedScale.TryGetValue(speedType, out value) ? value : 1.0f;
+        }
+
+        /// <summary>
+        /// Exact behavior recovered from ARMv7 RVA 0xC2EED4: store to field +0x20.
+        /// The native field is kept separate from DriveSpeedScale at +0x1C.
+        /// </summary>
+        public void SetDebugSpeedScale(float value)
+        {
+            _debugSpeedScale = value;
+        }
+
+        /// <summary>
+        /// Add a reload-scale delta. Native RVA 0xC2F294 uses 1.0 as the
+        /// starting value when the key does not exist, then adds the supplied delta.
+        /// </summary>
+        public void AddReloadScale(int reloadType, float delta)
+        {
+            EnsureReloadScales();
+            float current;
+            if (!_reloadScales.TryGetValue(reloadType, out current))
+                current = 1.0f;
+            _reloadScales[reloadType] = current + delta;
+        }
+
+        /// <summary>
+        /// Native RVA 0xC2F3A0 returns the stored value or 1.0 for a missing key.
+        /// </summary>
+        public float GetReloadScale(int reloadType)
+        {
+            EnsureReloadScales();
+            float value;
+            return _reloadScales.TryGetValue(reloadType, out value) ? value : 1.0f;
+        }
 
         /// <summary>
         /// Recovered GetScaleMapByScaleType behavior.
@@ -88,6 +170,37 @@ namespace COW.GamePlay
             }
 
             _fsModeWeaponTypeDamageRates.Remove(weaponType);
+        }
+
+        // ARMv7-confirmed direct field accessors (single load/store at the listed offset).
+        public float DriveSpeedScale { get { return _driveSpeedScale; } set { _driveSpeedScale = value; } }
+        public float EatSpeedScale { get { return _eatSpeedScale; } set { _eatSpeedScale = value; } }
+        public float FistStrengthenScale { get { return _fistStrengthenScale; } set { _fistStrengthenScale = value; } }
+        public int AmmoWeightReduceThreadHold { get { return _ammoWeightReduceThreadHold; } set { _ammoWeightReduceThreadHold = value; } }
+        public int AmmoWeightReduceRemaining { get { return _ammoWeightReduceRemaining; } set { _ammoWeightReduceRemaining = value; } }
+        public uint EPBonusOfKill { get { return _epBonusOfKill; } set { _epBonusOfKill = value; } }
+        public uint ArmorBonusOfKill { get { return _armorBonusOfKill; } set { _armorBonusOfKill = value; } }
+        public int ExtraHP { get { return _extraHP; } set { _extraHP = value; } }
+        public float GrenadeDamageScale { get { return _grenadeDamageScale; } set { _grenadeDamageScale = value; } }
+        public float GrenadeRangeScale { get { return _grenadeRangeScale; } set { _grenadeRangeScale = value; } }
+        public float ScatterSpeedClientScale { get { return _scatterSpeedClientScale; } set { _scatterSpeedClientScale = value; } }
+        public float SkillStreetBoyScatterMaxScale { get { return _skillStreetBoyScatterMaxScale; } set { _skillStreetBoyScatterMaxScale = value; } }
+        public float ScatterMaxClientScale { get { return _scatterMaxClientScale; } set { _scatterMaxClientScale = value; } }
+        public float AttackDelayScale { get { return _attackDelayScale; } set { _attackDelayScale = value; } }
+        public float ItemHealingEffectScale { get { return _itemHealingEffectScale; } set { _itemHealingEffectScale = value; } }
+        public float ExtraSkySurfingMaxHSpeed { get { return _extraSkySurfingMaxHSpeed; } set { _extraSkySurfingMaxHSpeed = value; } }
+        public float ExtraSkyDivingMaxHSpeed { get { return _extraSkyDivingMaxHSpeed; } set { _extraSkyDivingMaxHSpeed = value; } }
+        public float ExtraParachutingMaxVSpeed { get { return _extraParachutingMaxVSpeed; } set { _extraParachutingMaxVSpeed = value; } }
+        public int DamageDecreaseRateInPreparation
+        {
+            get { return _damageDecreaseRateInPreparation; }
+            set { _damageDecreaseRateInPreparation = value; }
+        }
+        public float FireIntervalScale { get { return _fireIntervalScale; } set { _fireIntervalScale = value; } }
+
+        public void SetOwner(Player owner)
+        {
+            _owner = owner;
         }
 
         public float SkillBiteArmorRate
@@ -225,6 +338,12 @@ namespace COW.GamePlay
         public float GetDamageRate()
         {
             return _buffDamageRate;
+        }
+
+        private void EnsureReloadScales()
+        {
+            if (_reloadScales == null)
+                _reloadScales = new Dictionary<int, float>();
         }
 
         private void EnsureScaleMaps()
