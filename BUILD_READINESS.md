@@ -757,3 +757,13 @@ The AssetRipper shell for `GCommon.ObjectPoolCallbackBase` has now been replaced
 The file preserves the interface callback API and has a new source-side Unity GUID because no pre-existing source path or matching sidecar existed in the Unity project. No scene or prefab references were changed. The audit and test require all four state transitions in the correct methods.
 
 This base type is independent of `TimerAction`, which directly implements `IObjectPoolCallback`. It enables other pool-managed resource types to derive from a concrete callback base without inventing behaviour.
+
+## 38. ObjectPool<T> queue internals partially restored — 27 November 2026
+
+Three generic pool internals now have source-level implementations backed by ARMv7 call paths:
+
+- `CollectObjectInternal(T)` at native body `0x1D01550` forwards to `Queue<T>.Enqueue(obj)`.
+- `AllocObjectInternal()` at `0x1D0158C` returns null when the queue is empty; otherwise it dequeues one item and checks `IObjectPoolCallback.IsInPool()`. An inconsistent item returns null after the native error-reporting branch; the static error message text is not reconstructed, so the compatibility source does not fabricate it.
+- `Clear()` at `0x1D01724` forwards to `Queue<T>.Clear()`.
+
+These implementations are not enough to make public `AllocObject()` or `CollectObject()` complete. The outer methods perform additional generic type/interface checks and active-object bookkeeping, including a helper call on the reused-object path. Those paths remain stubs until their global registration semantics and error paths are resolved.
