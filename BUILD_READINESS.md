@@ -525,6 +525,8 @@ GrassSystem.CombinePrefabResName at RVA 0x13BF58C uppercases the map name and co
 
 ## 24. TextureOverride resource-loading helper recovered — 27 November 2026
 
+> Historical scope note: this entry records the helper-only milestone. The mode-selection wrapper was still unresolved at this point; its later recovery is documented in Section 25, so the interim limitation note below is superseded.
+
 The ARMv7 implementation of private `TextureOverride.vz_0060cBCV(string[])` at RVA `0x17B5B34` has now been translated into the Unity C# source. This completes the resource-load-to-material-assignment helper that was previously a stub.
 
 ### Native behavior preserved
