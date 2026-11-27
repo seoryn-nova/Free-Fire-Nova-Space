@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using COW.GamePlay;
 using UnityEngine;
 
 namespace COW.Graphics
@@ -7,8 +8,8 @@ namespace COW.Graphics
     /// <summary>
     /// Free Fire 1.62.2 TextureOverride declaration recovery.
     /// Serialized fields, enum values, and API signatures are restored from
-    /// the matching IL2CPP declaration artifact. Material lookup and the resource-loading/material-assignment helper are restored from ARMv7.
-    /// The mode-selection wrapper still requires global-state resolution.
+    /// the matching IL2CPP declaration artifact. Material lookup, resource assignment, and mode selection are reconstructed from ARMv7.
+    /// The current-match type accessor is a guarded reflection bridge to the partially restored match class.
     /// </summary>
     [ExecuteInEditMode]
     public class TextureOverride : MonoBehaviour
