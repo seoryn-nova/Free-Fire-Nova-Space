@@ -87,7 +87,7 @@ namespace COW.Graphics
             // - Requires a renderer and a non-null shared material.
             // - Requires textureNames and texturePaths to exist and have equal lengths.
             // - Iterates texturePaths.Length entries from the selected override array.
-            // - Empty paths are ignored; Resources.Load results are cast to Texture
+            // - Empty paths are ignored; Resources.Load results are safely tested as Texture
             //   and assigned to the matching material property.
             if (Rr_005DZW_0080q == null || Rr_005DZW_0080q.sharedMaterial == null)
                 return null;
@@ -106,11 +106,10 @@ namespace COW.Graphics
                 if (string.IsNullOrEmpty(texturePath))
                     continue;
 
-                // A missing resource remains null and is passed to SetTexture,
-                // clearing that property. An incompatible resource follows the
-                // native Texture cast-failure path.
+                // Missing or non-Texture resources become null via the native isinst-style
+                // check and are passed to SetTexture, clearing that property.
                 UnityEngine.Object loadedTexture = Resources.Load(texturePath);
-                Texture texture = (Texture)loadedTexture;
+                Texture texture = loadedTexture as Texture;
                 material.SetTexture(textureNames[i], texture);
             }
 
