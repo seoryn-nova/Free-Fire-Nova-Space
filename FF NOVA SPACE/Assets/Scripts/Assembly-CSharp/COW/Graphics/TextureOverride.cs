@@ -75,10 +75,69 @@ namespace COW.Graphics
 
         public Material ApplyOverrideTextures()
         {
-            // Native RVA 0x17B3408 selects per-mode paths, then tail-branches to vz_0060cBCV.
-            // The mode predicates still depend on unresolved global state fields, so
-            // do not invent Snow / RTShadow / HD / RegionActivity selection behavior.
-            return null;
+            // Native RVA 0x17B3408.
+            // The working array starts empty. Only slots 4..Length-1 receive overrides;
+            // remaining empty slots in that range fall back to the base texturePaths.
+            if (Rr_005DZW_0080q == null)
+                Rr_005DZW_0080q = GetComponent<MeshRenderer>();
+
+            if (Rr_005DZW_0080q == null)
+                return null;
+
+            int pathCount = texturePaths.Length;
+            string[] selectedPaths = new string[pathCount];
+
+            if (overrideModeList != null)
+            {
+                for (int modeIndex = 0; modeIndex < overrideModeList.Count; modeIndex++)
+                {
+                    OverrideMode mode = overrideModeList[modeIndex];
+                    bool applyMode = false;
+
+                    switch (mode.type)
+                    {
+                        case LsiXV_007EX.Type_Snow:
+                            // LevelVisualStyle enum: Normal=0, Night=1, Snow=2.
+                            applyMode = (GameFacade.LevelVisualStyle & 0x02u) != 0;
+                            break;
+
+                        case LsiXV_007EX.Type_RTShadow:
+                            applyMode = SceneGraphicsQuality.shadowType ==
+                                BNSo_007CW_007E.RTShadow;
+                            break;
+
+                        case LsiXV_007EX.Type_RegionActivity:
+                            string currentMatchType = GameFacade.GetCurrentMatchTypeName();
+                            if (!string.IsNullOrEmpty(currentMatchType))
+                                applyMode = currentMatchType.ToLower() == mode.sub_type.ToLower();
+                            break;
+
+                        // Type_HD (2) follows the native default path and does not modify
+                        // the working texture-path array in this method.
+                        default:
+                            break;
+                    }
+
+                    if (!applyMode)
+                        continue;
+
+                    string[] modePaths = mode.textureOverridePaths;
+                    for (int pathIndex = 4; pathIndex < pathCount; pathIndex++)
+                    {
+                        string overridePath = modePaths[pathIndex];
+                        if (!string.IsNullOrEmpty(overridePath))
+                            selectedPaths[pathIndex] = overridePath;
+                    }
+                }
+            }
+
+            for (int pathIndex = 4; pathIndex < pathCount; pathIndex++)
+            {
+                if (string.IsNullOrEmpty(selectedPaths[pathIndex]))
+                    selectedPaths[pathIndex] = texturePaths[pathIndex];
+            }
+
+            return vz_0060cBCV(selectedPaths);
         }
 
         private Material vz_0060cBCV(string[] HAI_007Dmah)
