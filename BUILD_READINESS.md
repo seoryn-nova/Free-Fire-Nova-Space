@@ -855,3 +855,15 @@ The native `SceneGraphics` constructor initializes the texture override dictiona
 ### Dynamic-prefab registration
 
 `RegistDynamicPrefabMesh(mesh)` resets `mesh.QnXUicc` to false, then inserts the object into the `HashSet` at `+0x1C8` only when it is not already present. The SceneGraphics source audit now guards the two collection fields, initialization, registration semantics, override application loop, and region-change order. Unity import/runtime verification remains outstanding.
+
+## 40. SceneGraphics dynamic-prefab visibility refresh loop recovered — 27 November 2026
+
+Native `SceneGraphics.RefreshDynamicPrefabMeshVisible()` at RVA `0x17B2CE8` iterates the registered `HashSet<RbVxQ_007CA._0080eVf_007EbK>` at instance offset `+0x1C8`. For each entry it reads the `DynamicMeshVisibleHelper` reference at nested offset `+0x0C`, applies Unity object null semantics, calls `NeedShowWithType()` for non-null helpers, and stores the returned Boolean into `QnXUicc` at nested offset `+0x08`.
+
+The Unity source now restores this HashSet traversal and visibility-flag assignment. It preserves the native behavior of leaving the existing flag unchanged when the helper reference is null.
+
+### Explicit unresolved native side effect
+
+Before the helper null-check, the native method contains an additional conditional call to RVA `0x775150`: it reads a global-state byte at offset `+0xBF`, tests mask `0x02`, checks a pointer at `+0x70`, and calls the target only when the bit is set and the pointer is null. The target currently lies in a region that disassembles as opaque/invalid ARM instructions, and its owning managed state type has not been resolved. The C# implementation documents but does not fabricate this side effect.
+
+The SceneGraphics component audit/tests now cover the HashSet loop, helper retrieval/null guard, `NeedShowWithType()` call, and `QnXUicc` assignment. The method is therefore partially recovered; exact native equivalence remains blocked by the unresolved `0x775150` branch and Unity runtime validation.
