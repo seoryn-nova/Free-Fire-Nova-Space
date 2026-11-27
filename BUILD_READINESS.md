@@ -767,3 +767,12 @@ Three generic pool internals now have source-level implementations backed by ARM
 - `Clear()` at `0x1D01724` forwards to `Queue<T>.Clear()`.
 
 These implementations are not enough to make public `AllocObject()` or `CollectObject()` complete. The outer methods perform additional generic type/interface checks and active-object bookkeeping, including a helper call on the reused-object path. Those paths remain stubs until their global registration semantics and error paths are resolved.
+
+### ObjectPool.CollectObject path restored
+
+The outer `CollectObject(T)` body at native RVA `0x1D0138C` is now implemented:
+- Null objects return immediately.
+- An object already reporting `IsInPool() == true` is rejected (the original code logs an error using a static message string that is not yet resolved).
+- Otherwise `OnCollected()` runs and virtual `CollectObjectInternal(obj)` is invoked, which enqueues the item.
+
+This restores the normal collection state transition. The exceptional duplicate-collect diagnostic text is intentionally omitted rather than fabricated. Public `AllocObject()` remains incomplete because its native body performs additional generic type and active-instance bookkeeping beyond the queue helper.
