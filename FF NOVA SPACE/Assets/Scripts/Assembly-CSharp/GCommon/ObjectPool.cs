@@ -31,15 +31,33 @@ namespace GCommon
 
         public virtual void Clear()
         {
+            // Native RVA 0x1D01724 forwards directly to Queue<T>.Clear().
+            m_FreeObjects.Clear();
         }
 
         protected virtual IObjectPoolCallback AllocObjectInternal()
         {
-            return null;
+            // Native generic body RVA 0x1D0158C:
+            // Count < 1 => null; otherwise Dequeue and ensure the item still
+            // reports pool membership before returning it.
+            if (m_FreeObjects.Count < 1)
+                return null;
+
+            T pooledObject = m_FreeObjects.Dequeue();
+            if (!pooledObject.IsInPool())
+            {
+                // Native path logs an error using an unresolved static message
+                // string, then returns null. Do not fabricate the original text.
+                return null;
+            }
+
+            return pooledObject;
         }
 
         protected virtual void CollectObjectInternal(T obj)
         {
+            // Native generic body RVA 0x1D01550 forwards to Queue<T>.Enqueue().
+            m_FreeObjects.Enqueue(obj);
         }
     }
 }
