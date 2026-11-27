@@ -15,6 +15,8 @@ on:
       - "tools/test_audit_scene_graphics_field_layout.py"
       - "tools/audit_singleton_derived_types.py"
       - "tools/test_audit_singleton_derived_types.py"
+      - "tools/audit_scene_graphics_component_dependencies.py"
+      - "tools/test_audit_scene_graphics_component_dependencies.py"
       - "tools/validate_player_movement_metadata.py"
       - "tools/TssSdtSmokeTests/**"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs"
@@ -23,11 +25,21 @@ on:
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/MaterialLODManager.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/DrawLineManager.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/DrawLineManager.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/CameraReflection.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGenerator.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGeneratorGroup.cs.meta"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicMeshVisibleHelper.cs.meta"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/MonoSingleton.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/FrontEndClickEffect.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/InGameClickEffect.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs"
       - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/FFNOVA_SceneGraphicsSupportTypes.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/CameraReflection.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGenerator.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicGeneratorGroup.cs"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/Graphics/DynamicMeshVisibleHelper.cs"
       - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/UICamera.cs"
       - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/Unity/SpineMesh.cs"
       - "FF NOVA SPACE/Assets/Plugins/Assembly-CSharp-firstpass/Spine/SkeletonExtensions.cs"
@@ -68,6 +80,8 @@ jobs:
           python -m py_compile tools/test_audit_scene_graphics_field_layout.py
           python -m py_compile tools/audit_singleton_derived_types.py
           python -m py_compile tools/test_audit_singleton_derived_types.py
+          python -m py_compile tools/audit_scene_graphics_component_dependencies.py
+          python -m py_compile tools/test_audit_scene_graphics_component_dependencies.py
 
       - name: Test TssSdt storage reference model
         run: python -m unittest discover -s tools -p "test_tss_sdt_storage_model.py" -v
@@ -94,6 +108,11 @@ jobs:
         run: |
           python -m unittest discover -s tools -p "test_audit_singleton_derived_types.py" -v
           python tools/audit_singleton_derived_types.py
+
+      - name: Audit SceneGraphics helper component declarations
+        run: |
+          python -m unittest discover -s tools -p "test_audit_scene_graphics_component_dependencies.py" -v
+          python tools/audit_scene_graphics_component_dependencies.py
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
