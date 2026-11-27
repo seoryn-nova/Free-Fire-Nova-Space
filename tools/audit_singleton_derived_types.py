@@ -87,6 +87,53 @@ EXPECTED_GUIDS = {
     "Assets/Scripts/Assembly-CSharp/COW/Graphics/SceneGraphics.cs.meta": "c1a4a3073e06b7333cf5290b058b8d66",
 }
 
+EXPECTED_FIELDS = {
+    "Assets/Scripts/Assembly-CSharp/MaterialLODManager.cs": {
+        "m_matName": 0x08,
+        "m_texNameList": 0x0C,
+        "m_texPathList": 0x10,
+        "m_material": 0x08,
+        "m_refCount": 0x0C,
+        "m_TextureLODList": 0x0C,
+        "m_textureLODDict": 0x10,
+        "m_loadedMatDict": 0x14,
+        "m_materialLOD": 0x18,
+        "m_materialLODResPath": 0x1C,
+    },
+    "Assets/Scripts/Assembly-CSharp/COW/DrawLineManager.cs": {
+        "EditorUIRectList": 0x0C,
+        "CurrentMapEditorType": 0x10,
+        "IsMapOpen": 0x14,
+        "OpenDrawFunction": 0x15,
+        "MaxCtrlZCount": 0x18,
+        "ZPostion": 0x1C,
+        "CurrentColor": 0x20,
+        "lineRenderer": 0x30,
+        "LinesTrans": 0x34,
+        "Camera": 0x38,
+        "position": 0x3C,
+        "index": 0x48,
+        "m_StartPos": 0x4C,
+        "m_EndPos": 0x58,
+        "LengthOfLineRenderer": 0x64,
+        "m_CurrentlLine": 0x68,
+        "LineList": 0x6C,
+        "LinesUndo": 0x70,
+        "pointCount": 0x74,
+        "radius": 0x78,
+        "angle": 0x7C,
+        "points": 0x80,
+        "m_HeadLineRendererLeft": 0x84,
+        "m_HeadLineRendererRight": 0x88,
+    },
+}
+
+FIELD_PATTERN = re.compile(
+    r"^\\s*(?:public|private|protected)\\s+[^;=]+?\\s+"
+    r"([A-Za-z_][A-Za-z0-9_]*)\\s*;\\s*//\\s*\\+(0x[0-9A-Fa-f]{2,3})\\s*$",
+    re.MULTILINE,
+)
+
 
 def audit(project_root: Path) -> list[str]:
     failures: list[str] = []
@@ -106,6 +153,36 @@ def audit(project_root: Path) -> list[str]:
         for pattern in patterns:
             if not re.search(pattern, source, re.MULTILINE):
                 failures.append(f"{relative_path}: missing source contract /{pattern}/")
+
+    for relative_path, expected_fields in EXPECTED_FIELDS.items():
+        source_path = project_root / relative_path
+        if not source_path.is_file():
+            # The source-existence diagnostics above already report this path.
+            continue
+        source = source_path.read_text(encoding="utf-8-sig")
+        actual_fields = {}
+        duplicate_names = set()
+        for field_name, raw_offset in FIELD_PATTERN.findall(source):
+            if field_name in actual_fields:
+                duplicate_names.add(field_name)
+            actual_fields[field_name] = int(raw_offset, 16)
+        if duplicate_names:
+            failures.append(
+                f"{relative_path}: duplicate field offset annotations for {sorted(duplicate_names)}"
+            )
+        if set(actual_fields) != set(expected_fields):
+            missing = sorted(set(expected_fields) - set(actual_fields))
+            extra = sorted(set(actual_fields) - set(expected_fields))
+            failures.append(
+                f"{relative_path}: field-name set mismatch; missing={missing}, extra={extra}"
+            )
+        for field_name, expected_offset in expected_fields.items():
+            actual_offset = actual_fields.get(field_name)
+            if actual_offset != expected_offset:
+                failures.append(
+                    f"{relative_path}: {field_name} expected +{expected_offset:#x}, "
+                    f"found {'missing' if actual_offset is None else f'+{actual_offset:#x}'}"
+                )
 
     for relative_path, expected_guid in EXPECTED_GUIDS.items():
         meta_path = project_root / relative_path
@@ -139,7 +216,7 @@ def main() -> int:
         return 1
 
     print("PASS: generic MonoSingleton<T> and all five known derived types are declared.")
-    print("PASS: MaterialLODManager and DrawLineManager restored field/API contracts are present.")
+    print("PASS: MaterialLODManager's 10 recovered field offsets and DrawLineManager's 24 recovered field offsets match exactly.")
     print("PASS: original MonoScript GUIDs are preserved; new DrawLineManager GUID is stable.")
     print("LIMIT: graphics/material/drawing method bodies remain placeholders; this is not a Unity compile.")
     return 0
