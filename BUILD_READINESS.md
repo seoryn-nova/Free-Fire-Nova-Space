@@ -743,3 +743,17 @@ The Unity source now implements exactly that branch. This does not claim that th
 ### TimerAction pool callback ordering correction
 
 A second inspection of the actual native instructions corrected the initial callback mapping: `OnAllocated` is the one-byte false store at RVA `0x1E6FFC8`; `OnCollected` is the reset sequence at RVA `0x1E6FFD4`. The source audit now checks the operations inside their respective methods rather than merely checking that both boolean assignments exist.
+
+## 37. ObjectPoolCallbackBase native state transitions restored — 27 November 2026
+
+The AssetRipper shell for `GCommon.ObjectPoolCallbackBase` has now been replaced with the original interface-backed class contract.
+
+- The state byte `m_IsInPool` is at instance offset `+0x08`.
+- The constructor at RVA `0x1ED8B90` sets the flag true, then chains to `Object::.ctor`.
+- `OnAllocated()` at RVA `0x1ED8BA0` clears the flag.
+- `OnCollected()` at RVA `0x1ED8BAC` sets the flag.
+- `IsInPool()` at RVA `0x1ED8BB8` directly reads the flag.
+
+The file preserves the interface callback API and has a new source-side Unity GUID because no pre-existing source path or matching sidecar existed in the Unity project. No scene or prefab references were changed. The audit and test require all four state transitions in the correct methods.
+
+This base type is independent of `TimerAction`, which directly implements `IObjectPoolCallback`. It enables other pool-managed resource types to derive from a concrete callback base without inventing behaviour.
