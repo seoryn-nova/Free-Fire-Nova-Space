@@ -110,7 +110,12 @@ namespace GCommon
 
         public float GetEngineTime()
         {
-            return 0f;
+            // Native RVA 0x1F639BC checks m_EngineTimer then tail-calls
+            // TimeService.GameTime (RVA 0x1E6FD24, field +0x08).
+            if (m_EngineTimer == null)
+                return 0f;
+
+            return m_EngineTimer.GameTime;
         }
 
         public bool LoadAndRun(Type gameType, BaseGameContext sharedData = null,
