@@ -663,7 +663,7 @@ The SceneGraphics/source audit now checks the complete GameEngine field-offset m
 
 The original `GCommon.TimeService` is a plain managed value/service class, not a `MonoBehaviour`. Its seven fields (`m_GameTime` through `m_FixedDeltaTime`) and their instance offsets `+0x08` through `+0x20` are now restored; the existing MonoScript GUID is preserved.
 
-Six TimeService getters now match their ARMv7 bodies exactly: direct loads from `+0x08`, `+0x0C`, `+0x20`, `+0x10`, `+0x14`, and `+0x18`. `GameEngine.GetEngineTime()` now returns `m_EngineTimer.GameTime` after the native null check, rather than a placeholder zero.
+Six TimeService getters now match their ARMv7 bodies exactly: direct loads from `+0x08`, `+0x0C`, `+0x20`, `+0x10`, `+0x14`, and `+0x18`. `GameEngine.GetEngineTime()` now returns `m_EngineTimer.GameTime`; when the timer has not been initialized, the direct property access preserves the native null-reference failure path rather than returning a placeholder zero.
 
 Several BaseGame methods were also corrected to native constant/accessor behavior: `NeedPreloadBeforeLoadScene()` and `SkipFixedUpdate()` return true; `GetGameType()` and `GetSubGameType()` return -1; `IsGamePaused()` returns false; and `NeedAimAssist()` returns true. `HasInited` and `HasLoadingFailed` were already implemented as direct reads of bytes at `+0x30` and `+0x31`.
 
