@@ -41,9 +41,27 @@ namespace COW
             return m_Match;
         }
 
-        public virtual bool IsOnlineGame() { return false; }
-        public override bool NotUsingAB() { return false; }
-        public override void SetSceneABInfo(AssetBundle ab, bool useAB, string abPath, string streamABPath) { }
+        public virtual bool IsOnlineGame()
+        {
+            // Native RVA 0x102A7B8 returns false.
+            return false;
+        }
+
+        public override bool NotUsingAB()
+        {
+            // Native RVA 0x102A7C0 returns !mUseAB (field +0x5C).
+            return !mUseAB;
+        }
+
+        public override void SetSceneABInfo(AssetBundle ab, bool useAB, string abPath, string streamABPath)
+        {
+            // Native RVA 0x102A7D4 stores the four arguments directly:
+            // useAB +0x5C, AssetBundle +0x6C, paths +0x60 and +0x64.
+            mUseAB = useAB;
+            m_streamSceneAB = ab;
+            mSceneABPath = abPath;
+            mStreamSceneAbPath = streamABPath;
+        }
         public override string GetSceneStreamABPath() { return mStreamSceneAbPath; }
         public override AssetBundle GetStreamSceneAB() { return m_streamSceneAB; }
         public override byte[] GetStreamSceneABTexRefInfo() { return null; }
