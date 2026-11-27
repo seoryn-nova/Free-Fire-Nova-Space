@@ -79,6 +79,18 @@ EXPECTED_FIELDS = {
 
 SOURCE_CONTRACTS = {
     "Assets/Scripts/Assembly-CSharp/GCommon/TimeService.cs": (
+        r"m_TickCount\s*=\s*m_TickCount\s*==\s*uint\.MaxValue\s*\?\s*1u\s*:\s*m_TickCount\s*\+\s*1u",
+        r"if\s*\(m_UsingFixedDeltaTime\)",
+        r"m_DeltaTime\s*\+=\s*m_FixedDeltaTime",
+        r"m_DeltaTickCount\+\+",
+        r"m_DeltaTime\s*=\s*Time\.deltaTime",
+        r"m_DeltaTickCount\s*=\s*1u",
+        r"m_LastGameTime\s*=\s*m_GameTime",
+        r"m_GameTime\s*\+=\s*Time\.deltaTime",
+        r"m_FixedDeltaTime\s*=\s*fixedDeltaTime",
+        r"m_UsingFixedDeltaTime\s*=\s*true",
+        r"m_DeltaTime\s*=\s*0f",
+        r"m_DeltaTickCount\s*=\s*0u",
         r"class\s+TimeService\s*\n\s*\{",
         r"return\s+m_GameTime",
         r"return\s+m_LastGameTime",
