@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using COW;
 using COW.GamePlay;
 using GCommon;
 using UnityEngine;
