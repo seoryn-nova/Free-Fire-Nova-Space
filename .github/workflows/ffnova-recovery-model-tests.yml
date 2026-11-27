@@ -1,0 +1,42 @@
+name: FFNOVA Recovery Model Tests
+
+on:
+  push:
+    branches:
+      - integration/spine-runtime-3.7-20261127
+    paths:
+      - "tools/test_tss_sdt_storage_model.py"
+      - "tools/test_validate_player_movement_metadata.py"
+      - "tools/validate_player_movement_metadata.py"
+      - ".github/workflows/ffnova-recovery-model-tests.yml"
+  pull_request:
+    branches:
+      - integration/spine-runtime-3.7-20261127
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recovery-model-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile recovery utilities
+        run: |
+          python -m py_compile tools/validate_player_movement_metadata.py
+          python -m py_compile tools/test_validate_player_movement_metadata.py
+          python -m py_compile tools/test_tss_sdt_storage_model.py
+
+      - name: Test TssSdt storage reference model
+        run: python -m unittest discover -s tools -p "test_tss_sdt_storage_model.py" -v
+
+      - name: Test IL2CPP movement metadata validator
+        run: python -m unittest discover -s tools -p "test_validate_player_movement_metadata.py" -v
