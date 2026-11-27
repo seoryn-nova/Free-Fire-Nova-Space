@@ -33,7 +33,7 @@ The Mathf.Max call used by the setter was independently identified in the method
 
 This is only the scale-map utility. It is not the complete damage formula and does not implement hit location, armor, headshot, frontal reduction, weapon-type factors, shields, vehicles, or server authority.
 
-The original PlayerAttributes class remains a Dummy stub, so this helper is not yet wired into live player damage. The native boolean parameter on the aggregate getter is reproduced as observed (true returns -1.0f); its higher-level meaning is not yet known.
+The original PlayerAttributes Dummy stub has now been replaced by a partial implementation that owns a dictionary of these maps and lazily constructs/initializes them in GetScaleMapByScaleType(int). The same commit restores selected damage-related fields and direct getters/setters whose native bodies are simple field loads/stores. The Player class and the complete damage-calculation call chain remain Dummy/unrestored, so this is not yet wired into live player damage. The native boolean parameter on the aggregate getter is reproduced as observed (true returns -1.0f); its higher-level meaning is not yet known.
 
 ## Validation
 
