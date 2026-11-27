@@ -14,6 +14,12 @@ namespace COW
         public static BaseGame CurrentGame;
         public static uint LevelVisualStyle;
 
+        // Native RVA 0x11CC1E8 is a direct store to GameFacade static field +0x00.
+        public static void SetCurrentGame(BaseGame game)
+        {
+            CurrentGame = game;
+        }
+
         /// <summary>
         /// Mirrors the native CurrentMatch type gate and JQ_007Dcw_005DN getter.
         /// Reflection keeps the still-partial obfuscated match class out of this file.
