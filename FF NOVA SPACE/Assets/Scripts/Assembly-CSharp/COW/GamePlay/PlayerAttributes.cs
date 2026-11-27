@@ -22,6 +22,27 @@ namespace COW.GamePlay
             DeliveryMarkEnemy = 1
         }
 
+        /// <summary>
+        /// Native PlayerAttributes movement-speed selector (dump.cs TypeDef 4762).
+        /// The original enum identifier is obfuscated; its numeric values are preserved.
+        /// </summary>
+        public enum MovementSpeedType
+        {
+            Run = 0,
+            Crouch = 1,
+            Creep = 2,
+            Dying = 3,
+            Dash = 4,
+            Swimming = 5,
+            SwimmingSurf = 6,
+            SwimmingDash = 7,
+            JetFly = 8,
+            JetFlyDash = 9,
+            JetFlyV = 10,
+            JetFlyVDash = 11,
+            NB = 12
+        }
+
         // Recovered original members:
         // +0x50 Dictionary<uint,float> FS-mode weapon type damage rates.
         // +0x9C Dictionary<int,dlaSAEu> per-scale-type multiplier maps.
