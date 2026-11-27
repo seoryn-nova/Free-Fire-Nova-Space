@@ -67,6 +67,20 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
         )
         self.assertTrue(all(pattern in patterns for pattern in required))
 
+    def test_match_game_assetbundle_flags_and_assignment_are_required(self):
+        patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/COW/MatchGame.cs"
+        ]
+        required = (
+            r"public\s+virtual\s+bool\s+IsOnlineGame\(\)\s*\{\s*return\s+false;\s*\}",
+            r"public\s+override\s+bool\s+NotUsingAB\(\)\s*\{\s*return\s+!mUseAB;\s*\}",
+            r"mUseAB\s*=\s*useAB",
+            r"m_streamSceneAB\s*=\s*ab",
+            r"mSceneABPath\s*=\s*abPath",
+            r"mStreamSceneAbPath\s*=\s*streamABPath",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
+
     def test_current_match_inheritance_and_match_field_layout_are_required(self):
         base_patterns = SOURCE_CONTRACTS[
             "Assets/Scripts/Assembly-CSharp/GCommon/BaseGame.cs"
