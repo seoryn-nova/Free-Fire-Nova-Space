@@ -343,3 +343,48 @@ The integration branch now restores:
 A static audit at `tools/audit_scene_graphics_field_layout.py` checks the 115 offset annotations, unique names/offsets, representative field offsets, required APIs/support types, and the pre-existing `SceneGraphics.cs.meta` GUID. The audit is wired into the recovery-model GitHub Actions workflow.
 
 **Behavior limit:** the SceneGraphics methods are compatibility stubs because the available C# declaration artifact contains no original method bodies. This restores the field/API contract only; terrain rendering, fog transitions, dynamic mesh management, texture downloads, and scene graphics behavior are not yet implemented. A fresh AssetRipper export audit and Unity 2018.4.11f1 compile are still required before claiming that any of the 13 prior serialized-layout diagnostics have been resolved.
+
+## 18. Remaining MonoSingleton-derived declarations — 27 November 2026
+
+A full search of the matching ILSpy declaration artifact showed five concrete types deriving from `MonoSingleton<T>`:
+
+- `COW.Graphics.SceneGraphics`
+- `MaterialLODManager`
+- `COW.DrawLineManager`
+- `COW.FrontEndClickEffect`
+- `COW.InGameClickEffect`
+
+The integration branch now declares all five against the recovered generic singleton base.
+
+### MaterialLODManager
+
+The AssetRipper shell has been replaced with the recovered field/API declaration:
+
+- Nested `TextureLODInfoManager` and `MaterialLODInfoManager` data types.
+- The five parent fields at `+0x0C`, `+0x10`, `+0x14`, `+0x18`, and `+0x1C`.
+- The original public material/texture apply and unload method signatures.
+- Existing `MaterialLODManager.cs.meta` GUID preserved.
+
+Resource loading, material creation, and reference-count behavior are not implemented because the available declaration dump contains no method bodies.
+
+### DrawLineManager
+
+A source file was added from the recovered IL2CPP declaration:
+
+- Original field names and offsets from `+0x0C` through `+0x88`.
+- Public map-editor state, line collection and undo-stack fields.
+- The public `Init`, `Undo`, `SetColor`, and `Clear` methods plus internal drawing method signatures.
+- `MapEditorType` values `None=0`, `Draw=1`, `Arrow=2`, `Line=3`, and `Circle=4` added to the support types.
+
+**MonoScript identity caveat:** no pre-existing `DrawLineManager.cs.meta` was present at the expected Unity source path. A new GUID was assigned to the newly added source file so Unity can import it. This is not claimed to be the original game's GUID, and no scene or prefab reference was rewritten to use it. The original script identity must be recovered from the MonoScript catalog before attaching it to serialized components.
+
+### Validation additions
+
+- `tools/audit_singleton_derived_types.py`
+- `tools/test_audit_singleton_derived_types.py`
+
+The audit checks the generic singleton contract, all five derived type declarations, the restored MaterialLODManager and DrawLineManager field/API contracts, the MapEditorType enum, and known stable Unity GUIDs. The workflow now runs these checks and watches the newly added DrawLineManager `.meta` sidecar.
+
+### Runtime limits
+
+All reconstructed MaterialLODManager and DrawLineManager methods remain placeholders. The actual material LOD pipeline, reference-counting behavior, map-editor mouse/input processing, line geometry, undo stack and rendering are not yet implemented. A fresh Unity import/compile and runtime tests are still required.
