@@ -707,3 +707,25 @@ Native `MatchGame.ShouldClearPreloadAssets(Type)` at RVA `0x102DB88` was decoded
 The C# implementation now preserves that type-assignability decision. The base `BaseGame.ShouldClearPreloadAssets` method at RVA `0x1F49A98` is separately verified to return constant true.
 
 This predicate controls asset-preload retention between game types; its runtime effects still require an actual game-engine transition test after Unity import.
+
+## 35. Timer, TimerAction and UniqueIDGenerator restored from ARMv7 — 27 November 2026
+
+The scheduling primitives used by `GameEngine.DelayCall` have been recovered at their native method RVAs.
+
+### Timer
+
+`Timer.m_ExpiredTime` is at `+0x08`. `Reset()` stores `-1.0f`; `SetExpiredTime()` performs a direct field store; `IsExpired(gameTime)` returns `(expiry <= gameTime) && (expiry >= 0)`; `Copy()` copies only the expiry field. These are direct translations of RVAs `0x1E6FE20`, `0x1E6FE30`, `0x1E6FE38`, and `0x1E6FE68`.
+
+### TimerAction
+
+`TimerAction` now derives from `Timer` and implements the original `IObjectPoolCallback` interface. Its fields are mapped to `m_Action +0x0C`, `m_IsRepeated +0x10`, `m_Duration +0x14`, and `m_IsInPool +0x18`. The source restores:
+- `SetActionAt`: absolute expiry, callback, repeat flag, and interval `expiredTime - gameTime`.
+- `MoveFront`: sets expiry to zero.
+- `Update`: when expired and valid, adds the callback to the engine's deferred-action dictionary; repeated actions advance expiry by the original interval; one-shot actions clear the callback and return true for pool collection.
+- `OnAllocated`, `OnCollected`, and `IsInPool` match their direct byte/field operations.
+
+### UniqueIDGenerator and pool contract
+
+`UniqueIDGenerator` uses `m_NextID +0x08`. `GetUniqueID()` increments the uint and wraps `uint.MaxValue` to zero before the next increment, so zero is never returned by this method. `IObjectPoolCallback` has been corrected from an AssetRipper MonoBehaviour shell to its original interface type. The `ObjectPool<T>` generic class and its `Queue<T>` field/constructor are declared so the GameEngine type contract can compile.
+
+**Important limitation:** `ObjectPool<T>.AllocObject()` and its active-object bookkeeping are not yet restored; its native generic implementation validates and registers the pool object through additional runtime metadata. Consequently `GameEngine.DelayCall()` remains incomplete and is not claimed to schedule working callbacks yet. The native TimerAction lifecycle is now implemented independently and covered by static source audits.
