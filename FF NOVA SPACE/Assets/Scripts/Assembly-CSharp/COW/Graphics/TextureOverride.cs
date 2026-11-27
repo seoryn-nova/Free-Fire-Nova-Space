@@ -99,7 +99,7 @@ namespace COW.Graphics
                     {
                         case LsiXV_007EX.Type_Snow:
                             // LevelVisualStyle enum: Normal=0, Night=1, Snow=2.
-                            applyMode = (GameFacade.LevelVisualStyle & 0x02u) != 0;
+                            applyMode = (COW.GameFacade.LevelVisualStyle & 0x02u) != 0;
                             break;
 
                         case LsiXV_007EX.Type_RTShadow:
@@ -108,7 +108,7 @@ namespace COW.Graphics
                             break;
 
                         case LsiXV_007EX.Type_RegionActivity:
-                            string currentMatchType = GameFacade.GetCurrentMatchTypeName();
+                            string currentMatchType = COW.GameFacade.GetCurrentMatchTypeName();
                             if (!string.IsNullOrEmpty(currentMatchType))
                                 applyMode = currentMatchType.ToLower() == mode.sub_type.ToLower();
                             break;
