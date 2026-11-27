@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_scene_graphics_component_dependencies import EXPECTED_FIELDS, parse_fields
+from audit_scene_graphics_component_dependencies import EXPECTED_FIELDS, SOURCE_CONTRACTS, parse_fields
 
 
 class SceneGraphicsDependencyFieldTests(unittest.TestCase):
@@ -20,6 +20,17 @@ class SceneGraphicsDependencyFieldTests(unittest.TestCase):
                 "m_isExclude": 0x11,
             },
         )
+
+    def test_texture_override_recovered_helper_contract_is_required(self):
+        patterns = SOURCE_CONTRACTS[
+            "Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"
+        ]
+        required = (
+            "Resources\\\\.Load\\\\(texturePath\\\\)",
+            "Texture\\\\s+texture\\\\s*=\\\\s*\\\\(Texture\\\\)loadedTexture",
+            "material\\\\.SetTexture\\\\(textureNames\\\\[i\\\\],\\\\s*texture\\\\)",
+        )
+        self.assertTrue(all(pattern in patterns for pattern in required))
 
     def test_expected_helper_field_manifests_are_complete(self):
         self.assertEqual(len(EXPECTED_FIELDS["Assets/Scripts/Assembly-CSharp/COW/Graphics/TextureOverride.cs"]), 7)
