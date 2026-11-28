@@ -52,9 +52,11 @@ def register_extraction_audit_algorithms(registry: Any) -> None:
                 "coverage_ratio": round(exported / total, 6) if total else 0.0,
                 "statuses": dict(sorted(counts.items())),
             })
+        incomplete_objects = sum(row["not_fully_exported"] for row in rows)
         return {
-            "status": "ok",
+            "status": "warning" if incomplete_objects else "ok",
             "object_types": len(rows),
+            "incomplete_objects": incomplete_objects,
             "objects": sum(row["objects"] for row in rows),
             "items": rows,
         }
@@ -72,7 +74,7 @@ def register_extraction_audit_algorithms(registry: Any) -> None:
         ]
         unknown = [node for node in nodes if "raw_payload_preserved" not in node.attributes]
         return {
-            "status": "ok",
+            "status": "warning" if missing or unknown else "ok",
             "objects": len(nodes),
             "raw_status_known": len(known),
             "raw_preserved": len(preserved),
@@ -100,7 +102,7 @@ def register_extraction_audit_algorithms(registry: Any) -> None:
         exported = sum(counts[name] for name in SUCCESS_STATUSES)
         failed = sum(counts[name] for name in FAILURE_STATUSES)
         return {
-            "status": "ok",
+            "status": "warning" if exported < total else "ok",
             "objects": total,
             "successful_object_records": exported,
             "failed_or_incomplete_object_records": failed,
@@ -134,7 +136,7 @@ def register_extraction_audit_algorithms(registry: Any) -> None:
             row["container"],
         ), reverse=True)
         return {
-            "status": "ok",
+            "status": "warning" if any(row["failed_or_incomplete"] for row in rows) else "ok",
             "containers": len(rows),
             "items": rows[:200],
         }
