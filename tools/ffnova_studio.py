@@ -67,7 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
                          help="Inventory and identify inputs without loading UnityPy")
     extract.add_argument("--max-depth", type=int, default=5)
     extract.add_argument("--max-members", type=int, default=250000)
-    extract.add_argument("--max-expanded-gib", type=int, default=100)
+    extract.add_argument("--max-expanded-gib", type=int, default=64)
     return parser
 
 
