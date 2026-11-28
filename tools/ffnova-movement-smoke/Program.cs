@@ -19,21 +19,22 @@ internal static class Program
             int randomIndexBeforeKeyGeneration = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndexBeforeKeyGeneration == 0, "Uninitialized native int key should read as zero.");
 
-            int intXorKey = TssSdtDataTypeFactory.GetIntXORKey();
-            Assert(intXorKey >= 0 && intXorKey <= 65534, "Int XOR key must be in [0, 65534].");
-            int repeatedIntXorKey = TssSdtDataTypeFactory.GetIntXORKey();
-            if (intXorKey != 0)
-                Assert(repeatedIntXorKey == intXorKey, "A nonzero Int XOR key must be cached.");
-            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == intXorKey,
-                   "GetRandomValueIndex must read the cached Int XOR key.");
+            int firstIntXorKey = TssSdtDataTypeFactory.GetIntXORKey();
+            Assert(firstIntXorKey >= 0 && firstIntXorKey <= 65534, "Int XOR key must be in [0, 65534].");
+            int effectiveIntXorKey = TssSdtDataTypeFactory.GetIntXORKey();
+            Assert(effectiveIntXorKey >= 0 && effectiveIntXorKey <= 65534, "Effective Int XOR key must be in [0, 65534].");
+            if (firstIntXorKey != 0)
+                Assert(effectiveIntXorKey == firstIntXorKey, "A nonzero Int XOR key must be cached.");
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == effectiveIntXorKey,
+                   "GetRandomValueIndex must read the current cached Int XOR key.");
 
             TssSdtLongSlot keyedSlot = new TssSdtLongSlot();
             int keyedSlotIndex = (int)slotIndexField.GetValue(keyedSlot);
-            Assert(keyedSlotIndex == intXorKey % 3, "LongSlot constructor must use Int XOR key modulo 3.");
+            Assert(keyedSlotIndex == effectiveIntXorKey % 3, "LongSlot constructor must use Int XOR key modulo 3.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
-            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == intXorKey,
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == effectiveIntXorKey,
                    "GetRandomValueIndex must remain backed by the Int XOR key after long-key generation.");
 
             TssSdtSmallFloat value = TssSdtSmallFloat.NewTssSdtSmallFloat();
