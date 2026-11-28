@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using COW;
 using COW.GamePlay;
 
@@ -9,6 +10,11 @@ internal static class Program
         try
         {
             Assert(TssSdtDataTypeFactory.GetValueArraySize() == 3, "The native slot array size must be 3.");
+
+            FieldInfo slotIndexField = typeof(TssSdtLongSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert(slotIndexField != null, "LongSlot index field was not found.");
+            int initialSlotIndex = (int)slotIndexField.GetValue(new TssSdtLongSlot());
+            Assert(initialSlotIndex >= 0 && initialSlotIndex < 3, "Initial LongSlot index must be within the 3-entry array.");
 
             int randomIndex = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndex >= 0, "The local random-index substitute must be nonnegative.");
@@ -85,7 +91,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected storage, RNG state, model links, quantization, and 12 movement input selectors.");
+            Console.WriteLine("PASS: protected storage, 3-slot index bounds, XOR keys, model links, quantization, and 12 movement input selectors.");
             return 0;
         }
         catch (Exception exception)
