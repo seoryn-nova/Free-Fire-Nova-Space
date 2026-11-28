@@ -74,13 +74,13 @@ class ArchiveSafetyTests(unittest.TestCase):
     def test_lz4_frame_signature_is_detected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "payload.lz4"
-            path.write_bytes(b"\\x04\\x22\\x4d\\x18" + b"frame")
+            path.write_bytes(b"\x04\x22\x4d\x18" + b"frame")
             self.assertEqual(_archive_kind(path), "lz4")
 
     def test_zstandard_signature_is_detected(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "payload.zst"
-            path.write_bytes(b"\\x28\\xb5\\x2f\\xfd" + b"frame")
+            path.write_bytes(b"\x28\xb5\x2f\xfd" + b"frame")
             self.assertEqual(_archive_kind(path), "zstd")
 
     def test_gzip_signature_is_detected(self):
