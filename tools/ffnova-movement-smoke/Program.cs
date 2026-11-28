@@ -11,10 +11,19 @@ internal static class Program
             Assert(TssSdtDataTypeFactory.GetValueArraySize() == 3, "The native slot array size must be 3.");
 
             int randomIndex = TssSdtDataTypeFactory.GetRandomValueIndex();
-            Assert(randomIndex >= 0 && randomIndex <= 254, "Random index must be in [0, 254].");
+            Assert(randomIndex >= 0 && randomIndex < 56, "System.Random.inext must be in [0, 55].");
+
+            int intXorKey = TssSdtDataTypeFactory.GetIntXORKey();
+            Assert(intXorKey >= 0 && intXorKey <= 65534, "Int XOR key must be in [0, 65534].");
+            int repeatedIntXorKey = TssSdtDataTypeFactory.GetIntXORKey();
+            if (intXorKey != 0)
+                Assert(repeatedIntXorKey == intXorKey, "A nonzero Int XOR key must be cached.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() >= 0 &&
+                   TssSdtDataTypeFactory.GetRandomValueIndex() < 56,
+                   "System.Random.inext must remain in [0, 55] after RNG use.");
 
             TssSdtSmallFloat value = TssSdtSmallFloat.NewTssSdtSmallFloat();
             float[] values = { 1.25f, -2.5f, 0.125f, 7.75f, -8.875f, 0.0f, 12.5f };
@@ -24,6 +33,11 @@ internal static class Program
                 value.SetValue(values[i]);
                 Assert(value.GetValue() == values[i], "SmallFloat round-trip failed at index " + i + ".");
             }
+
+            value.SetValue(1.23456f);
+            AssertNear(value.GetValue(), 1.234f, "Positive fixed-point quantization");
+            value.SetValue(-1.23456f);
+            AssertNear(value.GetValue(), -1.234f, "Negative fixed-point quantization");
 
             TssSdtSmallFloat implicitValue = -4.25f;
             Assert((float)implicitValue == -4.25f, "Implicit SmallFloat conversion failed.");
@@ -72,7 +86,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected storage, model links, and 12 movement input selectors.");
+            Console.WriteLine("PASS: protected storage, RNG state, model links, quantization, and 12 movement input selectors.");
             return 0;
         }
         catch (Exception exception)
