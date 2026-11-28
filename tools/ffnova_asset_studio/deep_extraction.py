@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import SimpleNamespace
 from urllib.parse import urlsplit
-from typing import Any, BinaryIO, Iterable, Optional
+from typing import Any, BinaryIO, Callable, Iterable, Optional
 
 from tools.ffnova_asset_extractor import (
     atomic_write_json,
@@ -40,6 +40,16 @@ ARCHIVE_SKIP_DIRS = {
     ".git", "Library", "Temp", "Obj", "Build", "Builds",
     "node_modules", "__pycache__", ".venv", "venv", "raw_unparsed",
 }
+
+def _notify(callback: Optional[Callable[[str], None]], message: str) -> None:
+    if callback is None:
+        return
+    try:
+        callback(message)
+    except Exception:
+        # UI/logging callbacks must never break a data extraction run.
+        pass
+
 
 MAX_ARCHIVE_DEPTH = 5
 MAX_ARCHIVE_MEMBERS = 250_000
@@ -587,6 +597,7 @@ def run_assetripper_api(
     output_root: Path,
     modes: tuple[str, ...] = ("primary", "unity"),
     timeout: int = 3600,
+    progress_callback: Optional[Callable[[str], None]] = None,
 ) -> dict[str, Any]:
     """Use the official local AssetRipper web API for an independent export pass."""
     base_url = _validate_assetripper_url(base_url)
@@ -626,12 +637,14 @@ def run_assetripper_api(
         ),
     }
 
+    _notify(progress_callback, "AssetRipper: resetting its local import session")
     reset = _assetripper_request(base_url, "/Reset", None, min(timeout, 60))
     result["reset"] = reset
     if reset.get("status") != "completed":
         result["status"] = "failed"
         return result
 
+    _notify(progress_callback, f"AssetRipper: loading {len(roots)} staged/input roots")
     load_fields = [("Path", str(path)) for path in roots]
     loaded = _assetripper_request(base_url, "/LoadFolder", load_fields, timeout)
     result["load"] = loaded
@@ -640,6 +653,7 @@ def run_assetripper_api(
         return result
 
     for mode in modes:
+        _notify(progress_callback, f"AssetRipper: exporting {mode}")
         export_dir = output_root / (
             "AssetRipper_PrimaryContent" if mode == "primary" else "AssetRipper_UnityProject"
         )
@@ -695,6 +709,7 @@ def run_from_inputs(
     assetripper_url: Optional[str] = None,
     assetripper_modes: tuple[str, ...] = ("primary", "unity"),
     assetripper_timeout: int = 3600,
+    progress_callback: Optional[Callable[[str], None]] = None,
 ) -> int:
     if not inputs:
         raise ValueError("Provide at least one --input path")
@@ -729,6 +744,7 @@ def run_from_inputs(
         staging = Path(temp_dir)
         for index, path in enumerate(normalized, 1):
             label = f"INPUT_{index:02d}"
+            _notify(progress_callback, f"Scanning input {index}/{len(normalized)}: {path.name}")
             report.inputs.append({"source": str(path), "kind": "directory" if path.is_dir() else "file"})
             expanded = _expand_input_archives(
                 path, label, staging, report, seven_zip_path, max_depth
@@ -758,6 +774,7 @@ def run_from_inputs(
             primary_roots.append(placeholder)
         discovered_roots = primary_roots + extra_roots
 
+        _notify(progress_callback, "UnityPy: starting game-asset extraction")
         args = SimpleNamespace(
             apk_root=discovered_roots[0],
             obb_data=discovered_roots[1],
@@ -771,6 +788,7 @@ def run_from_inputs(
         )
         result_code = run_unity_extractor(args)
         unitypy_result_code = result_code
+        _notify(progress_callback, f"UnityPy: extraction stage finished with exit code {result_code}")
         if assetripper_url:
             try:
                 assetripper_result = run_assetripper_api(
@@ -779,6 +797,7 @@ def run_from_inputs(
                     output / "assetripper",
                     modes=assetripper_modes,
                     timeout=assetripper_timeout,
+                    progress_callback=progress_callback,
                 )
             except Exception as exc:
                 assetripper_result = {
@@ -790,6 +809,7 @@ def run_from_inputs(
     if assetripper_result is not None:
         atomic_write_json(output / "reports" / "assetripper_integration.json", assetripper_result)
         if assetripper_result.get("status") == "completed":
+            _notify(progress_callback, "Comparing UnityPy and AssetRipper export trees")
             comparison_roots: dict[str, Path] = {}
             unitypy_assets = output / "assets"
             primary_content = output / "assetripper" / "AssetRipper_PrimaryContent"
@@ -886,6 +906,7 @@ def run_from_inputs(
         except Exception as exc:
             report.warnings.append(f"Could not merge archive report into extraction summary: {exc}")
             atomic_write_json(output / "reports" / "archive_expansion_report.json", report.to_dict())
+    _notify(progress_callback, f"Pipeline finished with exit code {result_code}")
     return result_code
 
 
