@@ -14,7 +14,7 @@ internal static class Program
             FieldInfo longSlotIndexField = typeof(TssSdtLongSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert(longSlotIndexField != null, "LongSlot index field was not found.");
             int longSlotInitialIndex = (int)longSlotIndexField.GetValue(new TssSdtLongSlot());
-            Assert(longSlotInitialIndex == 0, "LongSlot uses the documented zero-index fallback until its distinct native static source is recovered.");
+            Assert(longSlotInitialIndex == 0, "An uninitialized shared Int XOR key must produce initial LongSlot index zero.");
 
             FieldInfo intWrapperSlotField = typeof(TssSdtInt).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo intSlotIndexField = typeof(TssSdtIntSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -43,6 +43,10 @@ internal static class Program
             TssSdtIntSlot keyedIntSlot = new TssSdtIntSlot();
             int keyedIntSlotIndex = (int)intSlotIndexField.GetValue(keyedIntSlot);
             Assert(keyedIntSlotIndex == effectiveIntXorKey % 3, "IntSlot constructor must use the shared int XOR key modulo 3.");
+
+            TssSdtLongSlot keyedLongSlot = new TssSdtLongSlot();
+            int keyedLongSlotIndex = (int)longSlotIndexField.GetValue(keyedLongSlot);
+            Assert(keyedLongSlotIndex == effectiveIntXorKey % 3, "LongSlot constructor must use the same shared int XOR key modulo 3.");
 
             TssSdtIntSlot rotatingIntSlot = new TssSdtIntSlot();
             int[] integerValues = { 0, -1, int.MinValue, int.MaxValue, 123456789, -987654321, 42, 0 };
@@ -134,7 +138,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected int wrapper/slot, int XOR initialization, fixed-point long storage, model links, and 12 movement input selectors.");
+            Console.WriteLine("PASS: protected int wrapper/slot, shared Int/Long index key, fixed-point long storage, model links, and 12 movement input selectors.");
             return 0;
         }
         catch (Exception exception)
