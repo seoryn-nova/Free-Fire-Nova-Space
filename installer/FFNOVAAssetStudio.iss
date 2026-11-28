@@ -6,7 +6,7 @@
 #define MyAppExeName "FFNOVAAssetStudio.exe"
 
 [Setup]
-AppId={{82A7CB5D-7F5E-4EF2-8AC1-FFNOVA1622}
+AppId={{82A7CB5D-7F5E-4EF2-8AC1-1F1622001622}
 AppName={#MyAppName}
 AppVersion={#AppVersion}
 AppPublisher={#MyAppPublisher}
