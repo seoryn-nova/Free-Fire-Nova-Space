@@ -18,6 +18,8 @@ from tools.ffnova_asset_extractor import (
     main,
     configure_assetbundle_decryption_key,
     export_raw_unity_object,
+    ContainerResult,
+    is_container_fully_exported,
 )
 
 
@@ -103,6 +105,14 @@ class ConfigAndSafetyTests(unittest.TestCase):
     def test_unitypy_decryption_key_requires_exactly_16_bytes(self):
         with self.assertRaisesRegex(ValueError, "exactly 16 bytes"):
             configure_assetbundle_decryption_key("short")
+
+    def test_container_must_export_every_object_before_source_is_skipped(self):
+        complete = ContainerResult("OBB", "one.bundle", "UnityFS", 100, "a" * 64, "EXTRACTED", objects_seen=3, exported_objects=3)
+        partial = ContainerResult("OBB", "two.bundle", "UnityFS", 100, "b" * 64, "EXTRACTED", objects_seen=3, exported_objects=2)
+        failed = ContainerResult("OBB", "three.bundle", "UnityFS", 100, "c" * 64, "LOADED_NO_EXPORTS", objects_seen=3, exported_objects=0)
+        self.assertTrue(is_container_fully_exported(complete))
+        self.assertFalse(is_container_fully_exported(partial))
+        self.assertFalse(is_container_fully_exported(failed))
 
     def test_unknown_unity_object_raw_payload_is_preserved(self):
         class RawObject:
