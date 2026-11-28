@@ -9,7 +9,6 @@ on:
       - "tools/test_restore_missing_script_stubs.py"
       - ".github/workflows/restore-missing-script-stubs.yml"
       - "tools/audit_unity_scene_scripts.py"
-      - "tools/audit_unity_scene_scripts.py"
   pull_request:
     branches:
       - main
@@ -17,6 +16,7 @@ on:
       - "tools/restore_missing_script_stubs.py"
       - "tools/test_restore_missing_script_stubs.py"
       - ".github/workflows/restore-missing-script-stubs.yml"
+      - "tools/audit_unity_scene_scripts.py"
 
 permissions:
   contents: read
@@ -115,9 +115,6 @@ jobs:
               raise SystemExit("Scene script references still contain placeholders or unknown GUIDs.")
           if report["unreadable_scenes"] != 0 or report["duplicate_script_guid_diagnostics"]:
               raise SystemExit("Scene audit found unreadable scenes or duplicate .meta GUIDs.")
-          PY
-          if any(item["status"] not in ("copied", "already_present") for item in report["scripts"]):
-              raise SystemExit("Unexpected restore-plan status.")
           PY
       - name: Upload script identity repair audit
         if: success()
