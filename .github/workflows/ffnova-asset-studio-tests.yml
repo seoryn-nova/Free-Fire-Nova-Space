@@ -22,6 +22,7 @@ on:
       - "tools/test_ffnova_asset_studio.py"
       - "tools/test_ffnova_deep_extraction.py"
       - "tools/test_ffnova_asset_extractor.py"
+      - "tools/test_ffnova_asset_comparison.py"
       - "integrations/unity/Editor/FFNOVAAssetStudioBridge.cs"
       - "integrations/typescript/**"
       - ".github/workflows/ffnova-asset-studio-tests.yml"
