@@ -12,30 +12,24 @@ internal static class Program
             int slotCount = TssSdtDataTypeFactory.GetValueArraySize();
             Assert(slotCount == 3, "The native slot array size must be 3.");
 
-            // The native factory caches a random byte in the range [0, 254].
-            // Zero is also its uninitialized sentinel, so inspect the field
-            // after NewSlot to observe exactly what its constructor consumed.
-            int initialIndex = TssSdtDataTypeFactory.GetRandomValueIndex();
-            Assert(initialIndex >= 0 && initialIndex <= 254, "Random value index must be in [0, 254].");
+            // The byte random index and integer XOR key are independent native fields.
+            int randomIndex = TssSdtDataTypeFactory.GetRandomValueIndex();
+            Assert(randomIndex >= 0 && randomIndex <= 254, "Random value index must be in [0, 254].");
 
+            int intKey = TssSdtDataTypeFactory.GetIntXORKey();
+            Assert(intKey >= 0 && intKey <= 65534, "Int XOR key must be in [0, 65534].");
+
+            // Native TssSdtLongSlot::.ctor initializes m_index from
+            // m_int_xor_key modulo the backing three-entry array.
             TssSdtLongSlot cursorProbe = TssSdtLongSlot.NewSlot(null);
             FieldInfo cursorField = typeof(TssSdtLongSlot).GetField(
                 "m_index",
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Assert(cursorField != null, "The native slot cursor field must exist.");
-
-            FieldInfo rawIndexField = typeof(TssSdtDataTypeFactory).GetField(
-                "s_randomValueIndex",
-                BindingFlags.Static | BindingFlags.NonPublic);
-            Assert(rawIndexField != null, "The cached native random-index field must exist.");
-
-            int rawIndexConsumed = (byte)rawIndexField.GetValue(null);
-            Assert(rawIndexConsumed >= 0 && rawIndexConsumed <= 254, "Cached random index must be in [0, 254].");
-
             int actualCursor = (int)cursorField.GetValue(cursorProbe);
             Assert(
-                actualCursor == rawIndexConsumed % slotCount,
-                "New slot cursor must equal the cached random index modulo the three-entry array.");
+                actualCursor == intKey % slotCount,
+                "New slot cursor must equal the integer XOR key modulo the three-entry array.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
