@@ -13,13 +13,11 @@ public class TssSdtLongSlot
     {
         m_value = new long[TssSdtDataTypeFactory.GetValueArraySize()];
 
-        // Native .ctor reads a separate TypeInfo/static-fields pointer slot (GOT RVA 0x04099160),
-        // then passes its +0x8 value and the array length to remainder helper RVA 0x7EEDB0.
-        // This pointer slot differs from the factory/int-slot key slot (0x0409915C).
-        // Until the second static owner is identified, zero is used as a deterministic
-        // initial index. This changes only the empty ring's starting position; SetValue
-        // still advances and writes an encoded value before any nonzero read is possible.
-        m_index = 0;
+        // Native .ctor uses the same TypeInfo/static-fields GOT slot (0x0409915C)
+        // as GetRandomValueIndex and GetIntXORKey. It reads m_int_xor_key at +0x8,
+        // then calls the ARM EABI signed divide/remainder helper (resolved target 0x7EEDB0).
+        // The helper returns the remainder in r1, which the native code stores at +0x18.
+        m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % m_value.Length;
     }
 
     public static TssSdtLongSlot NewSlot(TssSdtLongSlot slot)
