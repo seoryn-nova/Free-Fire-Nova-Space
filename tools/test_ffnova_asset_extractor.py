@@ -7,6 +7,7 @@ from pathlib import Path
 
 from tools.ffnova_asset_extractor import (
     REQUIRED_CONFIG_BUNDLES,
+    EXPORTABLE_TYPES,
     assemble_split_files,
     build_split_groups,
     decode_tilde_escapes,
@@ -18,6 +19,7 @@ from tools.ffnova_asset_extractor import (
     main,
     configure_assetbundle_decryption_key,
     export_raw_unity_object,
+    export_unity_object,
     ContainerResult,
     is_container_fully_exported,
 )
@@ -124,6 +126,35 @@ class ConfigAndSafetyTests(unittest.TestCase):
             paths = export_raw_unity_object(RawObject(), "custom_component", output)
             self.assertEqual(len(paths), 1)
             self.assertEqual(Path(paths[0]).read_bytes(), b"opaque-serialized-object")
+
+    def test_expanded_unity_types_are_in_export_dispatch(self):
+        expected = {
+            "GameObject", "Transform", "RectTransform", "MeshRenderer",
+            "SkinnedMeshRenderer", "ParticleSystem", "SpriteAtlas",
+            "RuntimeAnimatorController", "MonoScript", "Canvas", "AssetBundle",
+        }
+        self.assertTrue(expected.issubset(EXPORTABLE_TYPES))
+
+    def test_decoded_object_keeps_typetree_and_raw_serialized_payload(self):
+        class FakeObject:
+            def parse_as_object(self):
+                return object()
+
+            def parse_as_dict(self):
+                return {"m_Name": "TestGameObject", "m_Active": True}
+
+            def get_raw_data(self):
+                return b"original-unity-object-bytes"
+
+        with tempfile.TemporaryDirectory() as temp:
+            destination = Path(temp) / "GameObject"
+            paths = export_unity_object(FakeObject(), "GameObject", "TestGameObject", destination)
+            json_path = destination / "TestGameObject.json"
+            raw_path = destination / "_serialized" / "TestGameObject.raw"
+            self.assertIn(json_path.as_posix(), paths)
+            self.assertIn(raw_path.as_posix(), paths)
+            self.assertEqual(json.loads(json_path.read_text(encoding="utf-8"))["m_Name"], "TestGameObject")
+            self.assertEqual(raw_path.read_bytes(), b"original-unity-object-bytes")
 
     def test_output_overlap_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
