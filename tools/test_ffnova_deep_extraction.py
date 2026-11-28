@@ -216,6 +216,33 @@ class DeepExtractionCliTests(unittest.TestCase):
             self.assertEqual(observed["obb_data"], obb_directory)
             self.assertTrue((output / "reports" / "archive_expansion_report.json").is_file())
 
+    def test_corrupt_first_archive_does_not_shift_second_input_role(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            corrupt_apk = root / "corrupt.apk"
+            corrupt_apk.write_bytes(b"PK\\x03\\x04truncated")
+            obb_directory = root / "obb-data"
+            obb_directory.mkdir()
+            (obb_directory / "main.bundle").write_bytes(b"UnityFS")
+            observed = {}
+
+            def capture_extractor(args):
+                observed["apk_root"] = args.apk_root
+                observed["obb_data"] = args.obb_data
+                return 0
+
+            with patch(
+                "tools.ffnova_asset_studio.deep_extraction.run_unity_extractor",
+                side_effect=capture_extractor,
+            ):
+                run_from_inputs(
+                    [corrupt_apk, obb_directory],
+                    root / "extract-output",
+                )
+
+            self.assertEqual(observed["apk_root"].name, "INPUT_01_FAILED_INPUT")
+            self.assertEqual(observed["obb_data"], obb_directory)
+
     def test_complete_pipeline_runs_export_comparison_and_keeps_audit_gate(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
