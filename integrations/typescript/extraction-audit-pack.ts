@@ -1,4 +1,4 @@
-import {
+import type {
   AlgorithmPlugin,
   AlgorithmRegistry,
   AlgorithmResult,
@@ -166,8 +166,14 @@ const dependencyFanout: AlgorithmPlugin = {
   description: "Ranks serialized assets by observed outgoing dependency count.",
   run({ graph }): AlgorithmResult {
     const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+    const dependencyRelations = new Set([
+      "unity-dependency",
+      "serialized-reference",
+      "script-reference",
+    ]);
     const outgoing = new Map<string, Set<string>>();
     for (const edge of graph.edges) {
+      if (!dependencyRelations.has(edge.relation)) continue;
       const targets = outgoing.get(edge.source) ?? new Set<string>();
       targets.add(edge.target);
       outgoing.set(edge.source, targets);
