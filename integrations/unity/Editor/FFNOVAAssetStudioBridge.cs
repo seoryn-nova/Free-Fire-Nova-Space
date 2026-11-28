@@ -1,29 +1,40 @@
 // FFNOVA Asset Studio - read-only Unity Editor metadata bridge.
-// Targets Unity 2018.4-era APIs. It exports GUID/type/dependency information only.
+// Exports one JSONL record per asset to avoid retaining the full project snapshot in RAM.
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using UnityEditor;
 using UnityEngine;
 
 namespace FFNOVA.AssetStudio.Editor
 {
     [Serializable]
-    public sealed class UnityAssetSnapshot
-    {
-        public string target = "Free Fire 1.62.2";
-        public string unityVersion = Application.unityVersion;
-        public string capturedUtc;
-        public List<UnityAssetRecord> assets = new List<UnityAssetRecord>();
-    }
-
-    [Serializable]
     public sealed class UnityAssetRecord
     {
         public string path;
         public string guid;
         public string type;
+        public string sourceExtension;
+        public string importerType;
+        public string assetBundleName;
+        public string[] labels;
         public string[] dependencies;
+        public string[] subAssetTypes;
+        public long fileSizeBytes;
+    }
+
+    [Serializable]
+    public sealed class UnityAssetSnapshotSummary
+    {
+        public string target = "Free Fire 1.62.2";
+        public string unityVersion = Application.unityVersion;
+        public string capturedUtc;
+        public string format = "jsonl";
+        public string recordsFile = "unity_asset_snapshot.jsonl";
+        public int assetCount;
+        public string dependencySemantics = "AssetDatabase.GetDependencies(path, false)";
+        public string subAssetSemantics = "Unique runtime type names from LoadAllAssetsAtPath";
     }
 
     public static class FFNOVAAssetStudioBridge
@@ -35,35 +46,75 @@ namespace FFNOVA.AssetStudio.Editor
             string outputDirectory = Path.Combine(projectRoot, "Library", "FFNOVAAssetStudio");
             Directory.CreateDirectory(outputDirectory);
 
-            UnityAssetSnapshot snapshot = new UnityAssetSnapshot();
-            snapshot.capturedUtc = DateTime.UtcNow.ToString("o");
+            string snapshotPath = Path.Combine(outputDirectory, "unity_asset_snapshot.jsonl");
+            string summaryPath = Path.Combine(outputDirectory, "unity_asset_snapshot_summary.json");
+
+            UnityAssetSnapshotSummary summary = new UnityAssetSnapshotSummary();
+            summary.capturedUtc = DateTime.UtcNow.ToString("o");
+
             string[] paths = AssetDatabase.GetAllAssetPaths();
             Array.Sort(paths, StringComparer.Ordinal);
 
-            for (int i = 0; i < paths.Length; i++)
+            using (StreamWriter writer = new StreamWriter(snapshotPath, false, new UTF8Encoding(false)))
             {
-                string assetPath = paths[i];
-                if (String.IsNullOrEmpty(assetPath) ||
-                    (!assetPath.StartsWith("Assets/", StringComparison.Ordinal) &&
-                     !assetPath.StartsWith("Packages/", StringComparison.Ordinal)))
-                    continue;
+                for (int i = 0; i < paths.Length; i++)
+                {
+                    string assetPath = paths[i];
+                    if (String.IsNullOrEmpty(assetPath) ||
+                        (!assetPath.StartsWith("Assets/", StringComparison.Ordinal) &&
+                         !assetPath.StartsWith("Packages/", StringComparison.Ordinal)))
+                        continue;
 
-                string[] dependencies = AssetDatabase.GetDependencies(assetPath, false);
-                Array.Sort(dependencies, StringComparer.Ordinal);
-                Type mainType = AssetDatabase.GetMainAssetTypeAtPath(assetPath);
+                    UnityAssetRecord record = new UnityAssetRecord();
+                    record.path = assetPath;
+                    record.guid = AssetDatabase.AssetPathToGUID(assetPath) ?? String.Empty;
+                    record.sourceExtension = Path.GetExtension(assetPath) ?? String.Empty;
 
-                UnityAssetRecord record = new UnityAssetRecord();
-                record.path = assetPath;
-                record.guid = AssetDatabase.AssetPathToGUID(assetPath) ?? String.Empty;
-                record.type = mainType != null ? mainType.FullName : "Unknown";
-                record.dependencies = dependencies;
-                snapshot.assets.Add(record);
+                    Type mainType = AssetDatabase.GetMainAssetTypeAtPath(assetPath);
+                    record.type = mainType != null ? mainType.FullName : "Unknown";
+
+                    AssetImporter importer = AssetImporter.GetAtPath(assetPath);
+                    record.importerType = importer != null ? importer.GetType().FullName : String.Empty;
+                    record.assetBundleName = importer != null ? importer.assetBundleName : String.Empty;
+
+                    UnityEngine.Object mainAsset = AssetDatabase.LoadMainAssetAtPath(assetPath);
+                    record.labels = mainAsset != null ? AssetDatabase.GetLabels(mainAsset) : new string[0];
+
+                    string absolutePath = Path.Combine(projectRoot, assetPath.Replace('/', Path.DirectorySeparatorChar));
+                    FileInfo sourceFile = new FileInfo(absolutePath);
+                    record.fileSizeBytes = sourceFile.Exists ? sourceFile.Length : 0L;
+
+                    string[] dependencies = AssetDatabase.GetDependencies(assetPath, false);
+                    Array.Sort(dependencies, StringComparer.Ordinal);
+                    record.dependencies = dependencies;
+
+                    HashSet<string> subTypes = new HashSet<string>(StringComparer.Ordinal);
+                    UnityEngine.Object[] loadedObjects = AssetDatabase.LoadAllAssetsAtPath(assetPath);
+                    if (loadedObjects != null)
+                    {
+                        for (int objectIndex = 0; objectIndex < loadedObjects.Length; objectIndex++)
+                        {
+                            UnityEngine.Object loadedObject = loadedObjects[objectIndex];
+                            if (loadedObject == null)
+                                continue;
+                            Type loadedType = loadedObject.GetType();
+                            if (loadedType != null)
+                                subTypes.Add(loadedType.FullName);
+                        }
+                    }
+
+                    List<string> sortedTypes = new List<string>(subTypes);
+                    sortedTypes.Sort(StringComparer.Ordinal);
+                    record.subAssetTypes = sortedTypes.ToArray();
+
+                    writer.WriteLine(JsonUtility.ToJson(record));
+                    summary.assetCount++;
+                }
             }
 
-            string destination = Path.Combine(outputDirectory, "unity_asset_snapshot.json");
-            File.WriteAllText(destination, JsonUtility.ToJson(snapshot, true));
-            AssetDatabase.Refresh();
-            Debug.Log("[FFNOVA Asset Studio] Exported " + snapshot.assets.Count + " asset records to " + destination);
+            File.WriteAllText(summaryPath, JsonUtility.ToJson(summary, true), new UTF8Encoding(false));
+            Debug.Log("[FFNOVA Asset Studio] Exported " + summary.assetCount +
+                      " JSONL asset records to " + snapshotPath);
         }
     }
 }
