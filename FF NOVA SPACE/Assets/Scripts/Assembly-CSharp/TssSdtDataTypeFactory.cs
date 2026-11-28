@@ -8,8 +8,8 @@ public class TssSdtDataTypeFactory
 {
     private static readonly object s_sync = new object();
 
-    // The native GetRandomValueIndex reads a static int from a distinct class-static
-    // block. Its owner/type has not yet been mapped, so this is only a local substitute.
+    // The native GetRandomValueIndex reads a static int through a separate TypeInfo/static-fields
+    // pointer slot. Its owner/type has not yet been mapped, so this is only a local substitute.
     private static Random s_indexRandom;
 
     // Native key getters cache their generated values and use zero as the sentinel.
@@ -36,7 +36,7 @@ public class TssSdtDataTypeFactory
         lock (s_sync)
         {
             // Functional fallback only: native RVA 0x1BEE048 reads a 32-bit static
-            // field from another class's static_fields block. Do not equate that field
+            // field from a separate TypeInfo/static_fields pointer slot. Do not equate that field
             // with System.Random.inext until the owning class has been identified.
             return GetIndexRandom().Next();
         }
