@@ -34,6 +34,7 @@ from tools.ffnova_asset_extractor import (
     iter_files,
     run as run_unity_extractor,
 )
+from tools.ffnova_asset_studio.asset_comparison import compare_asset_roots
 
 ARCHIVE_SKIP_DIRS = {
     ".git", "Library", "Temp", "Obj", "Build", "Builds",
@@ -707,6 +708,9 @@ def run_from_inputs(
     discovered_roots: list[Path] = []
     seven_zip_path = seven_zip or shutil.which("7z") or shutil.which("7za") or shutil.which("7z.exe")
 
+    assetripper_result: Optional[dict[str, Any]] = None
+    comparison_result: Optional[dict[str, Any]] = None
+
     with tempfile.TemporaryDirectory(prefix="ffnova-asset-staging-") as temp_dir:
         staging = Path(temp_dir)
         for index, path in enumerate(normalized, 1):
@@ -746,7 +750,6 @@ def run_from_inputs(
             probe_only=probe_only,
         )
         result_code = run_unity_extractor(args)
-        assetripper_result = None
         if assetripper_url:
             try:
                 assetripper_result = run_assetripper_api(
@@ -765,6 +768,46 @@ def run_from_inputs(
     output = output.expanduser().resolve()
     if assetripper_result is not None:
         atomic_write_json(output / "reports" / "assetripper_integration.json", assetripper_result)
+        if assetripper_result.get("status") == "completed":
+            comparison_roots: dict[str, Path] = {}
+            unitypy_assets = output / "assets"
+            primary_content = output / "assetripper" / "AssetRipper_PrimaryContent"
+            unity_project = output / "assetripper" / "AssetRipper_UnityProject"
+            unity_project_assets = unity_project / "Assets"
+            if unitypy_assets.is_dir():
+                comparison_roots["unitypy_assets"] = unitypy_assets
+            if primary_content.is_dir():
+                comparison_roots["assetripper_primary"] = primary_content
+            if unity_project_assets.is_dir():
+                comparison_roots["assetripper_unity_assets"] = unity_project_assets
+            elif unity_project.is_dir():
+                comparison_roots["assetripper_unity_project"] = unity_project
+            if len(comparison_roots) >= 2:
+                try:
+                    comparison_result = compare_asset_roots(
+                        comparison_roots,
+                        output / "reports" / "asset_export_comparison.json",
+                    )
+                except Exception as exc:
+                    comparison_result = {
+                        "status": "failed",
+                        "error": f"{type(exc).__name__}: {exc}",
+                    }
+                    atomic_write_json(
+                        output / "reports" / "asset_export_comparison_error.json",
+                        comparison_result,
+                    )
+                    if result_code == 0:
+                        result_code = 10
+            else:
+                comparison_result = {
+                    "status": "skipped",
+                    "reason": "Fewer than two independent export directories were available",
+                }
+                atomic_write_json(
+                    output / "reports" / "asset_export_comparison.json",
+                    comparison_result,
+                )
         if assetripper_result.get("status") != "completed" and result_code == 0:
             result_code = 9
     atomic_write_json(output / "reports" / "archive_expansion_report.json", report.to_dict())
@@ -809,6 +852,7 @@ def run_from_inputs(
                     "unitypy": {
                         "status": "executed" if not probe_only else "probe_only",
                     },
+                    "comparison": comparison_result or {"status": "not_run"},
                 }
             atomic_write_json(summary_path, summary)
             if archive_failures and result_code == 0:
