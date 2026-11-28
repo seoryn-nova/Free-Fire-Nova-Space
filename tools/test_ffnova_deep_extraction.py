@@ -216,6 +216,71 @@ class DeepExtractionCliTests(unittest.TestCase):
             self.assertEqual(observed["obb_data"], obb_directory)
             self.assertTrue((output / "reports" / "archive_expansion_report.json").is_file())
 
+    def test_complete_pipeline_runs_export_comparison_and_keeps_audit_gate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            source.mkdir()
+            (source / "main.obb").write_bytes(b"source-data")
+            output = root / "full-output"
+
+            def fake_unitypy(args):
+                (args.output / "assets").mkdir(parents=True, exist_ok=True)
+                (args.output / "assets" / "shared.bin").write_bytes(b"same-exported-object")
+                (args.output / "reports").mkdir(parents=True, exist_ok=True)
+                (args.output / "reports" / "extraction_summary.json").write_text(
+                    json.dumps({
+                        "partial_run": False,
+                        "unknown_binary_file_count": 0,
+                    }),
+                    encoding="utf-8",
+                )
+                return 0
+
+            def fake_assetripper(base_url, input_roots, output_root, modes, timeout):
+                primary = output_root / "AssetRipper_PrimaryContent"
+                unity_assets = output_root / "AssetRipper_UnityProject" / "Assets"
+                primary.mkdir(parents=True)
+                unity_assets.mkdir(parents=True)
+                (primary / "shared.bin").write_bytes(b"same-exported-object")
+                (unity_assets / "different.bin").write_bytes(b"unity-project-only")
+                return {
+                    "status": "completed",
+                    "exports": [
+                        {"mode": "primary", "output": str(primary), "output_file_count": 1},
+                        {"mode": "unity", "output": str(unity_assets), "output_file_count": 1},
+                    ],
+                }
+
+            with patch(
+                "tools.ffnova_asset_studio.deep_extraction.run_unity_extractor",
+                side_effect=fake_unitypy,
+            ), patch(
+                "tools.ffnova_asset_studio.deep_extraction.run_assetripper_api",
+                side_effect=fake_assetripper,
+            ):
+                code = run_from_inputs(
+                    [source],
+                    output,
+                    assetripper_url="http://127.0.0.1:50815",
+                )
+
+            self.assertEqual(code, 0)
+            comparison_path = output / "reports" / "asset_export_comparison.json"
+            self.assertTrue(comparison_path.is_file())
+            comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
+            self.assertEqual(comparison["status"], "completed")
+            self.assertEqual(len(comparison["pairs"]), 3)
+            summary = json.loads(
+                (output / "reports" / "extraction_summary.json").read_text(encoding="utf-8")
+            )
+            self.assertFalse(summary["complete"])
+            self.assertEqual(summary["completeness_status"], "AUDIT_REQUIRED")
+            self.assertEqual(
+                summary["external_exporters"]["comparison"]["status"],
+                "completed",
+            )
+
     def test_output_may_not_be_inside_source_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
