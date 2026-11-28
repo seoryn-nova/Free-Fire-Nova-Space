@@ -8,12 +8,61 @@ on:
       - "tools/prepare_assetripper_input.py"
       - "AuxiliaryFiles/ASSET_RIPPER_REIMPORT_GUIDE.md"
       - ".github/workflows/assetripper-android-preflight.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/prepare_assetripper_input.py"
+      - "bin/Data/**"
+      - "com.dts.freefireth/**"
+      - ".github/workflows/assetripper-android-preflight.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+
+  windows-staging:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out only the extracted APK and OBB Data roots plus staging utility
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/prepare_assetripper_input.py
+            bin/Data
+            com.dts.freefireth
+          sparse-checkout-cone-mode: false
+
+      - name: Create and verify real Android-root staging with Windows hardlinks
+        shell: pwsh
+        run: |
+          $staging = Join-Path $env:RUNNER_TEMP "FFNOVA_ASSETRIPPER_ANDROID"
+          $log = Join-Path $env:RUNNER_TEMP "ffnova-windows-staging.log"
+          py -3 tools/prepare_assetripper_input.py --output-dir $staging --mode hardlink 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          if (!(Test-Path (Join-Path $staging "assets/bin/Data/Managed/Metadata/global-metadata.dat"))) {
+            throw "Staged global-metadata.dat was not found."
+          }
+          if (!(Test-Path (Join-Path $staging "lib/armeabi-v7a/libil2cpp.so"))) {
+            throw "Staged libil2cpp.so was not found."
+          }
+          if (!(Test-Path (Join-Path $staging "lib/armeabi-v7a/libunity.so"))) {
+            throw "Staged libunity.so was not found."
+          }
+          "Windows staging destination: $staging" | Tee-Object -FilePath $log -Append
+
+      - name: Upload the verified Windows staging log
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-windows-apk-obb-staging-log
+          path: ${{ runner.temp }}/ffnova-windows-staging.log
+          if-no-files-found: error
+          retention-days: 14
+
   preflight:
     runs-on: ubuntu-latest
     steps:
