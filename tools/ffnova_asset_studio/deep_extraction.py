@@ -515,6 +515,10 @@ def run_assetripper_api(
         raise ValueError("AssetRipper needs at least one input root")
     if not modes or any(mode not in {"primary", "unity"} for mode in modes):
         raise ValueError("AssetRipper modes must contain primary and/or unity")
+    if len(set(modes)) != len(modes):
+        raise ValueError("AssetRipper export modes must not be repeated")
+    if timeout <= 0:
+        raise ValueError("AssetRipper timeout must be positive")
 
     roots: list[Path] = []
     seen: set[str] = set()
@@ -581,6 +585,11 @@ def run_assetripper_api(
         export_result["output_exists"] = export_dir.is_dir()
         if export_dir.is_dir():
             export_result["output_file_count"] = sum(1 for _ in _iter_tree_files(export_dir))
+            if export_result["output_file_count"] == 0:
+                result["status"] = "failed"
+                export_result["status"] = "empty_output"
+                export_result["error"] = "AssetRipper returned success but exported no files"
+                return result
         else:
             result["status"] = "failed"
             export_result["status"] = "missing_output"
@@ -706,6 +715,16 @@ def run_from_inputs(
                 "partial_run": bool(summary.get("partial_run", False)),
                 "unknown_binary_files": int(summary.get("unknown_binary_file_count", 0)),
             }
+            if assetripper_result is not None:
+                summary["external_exporters"] = {
+                    "assetripper": {
+                        "status": assetripper_result.get("status"),
+                        "outputs": assetripper_result.get("exports", []),
+                    },
+                    "unitypy": {
+                        "status": "executed" if not probe_only else "probe_only",
+                    },
+                }
             atomic_write_json(summary_path, summary)
             if archive_failures and result_code == 0:
                 return 8
