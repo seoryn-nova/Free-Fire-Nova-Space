@@ -769,7 +769,8 @@ def main() -> int:
             "extractor_import": callable(run_from_inputs),
             "comparison_import": callable(compare_asset_roots),
         }
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if sys.stdout is not None:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
 
     app = QApplication(sys.argv)
