@@ -32,13 +32,15 @@ The staging layer identifies archives by header bytes, not only by their filenam
 | GZIP | Python gzip |
 | BZIP2 | Python bz2 |
 | XZ | Python lzma |
+| LZ4 Frame | Optional lz4 Python package |
+| Zstandard | Optional zstandard Python package |
 | 7z / RAR | External 7-Zip executable, if installed |
 
 Archives nested inside supported archives are expanded up to a configurable depth. Defaults are depth 5, 250,000 extracted file entries and 64 GiB of total expanded bytes. These are guardrails, not a claim that every proprietary payload format is supported.
 
 ZIP symlinks and TAR links/special entries are refused. Member paths are checked for POSIX/Windows traversal. Extraction is performed in temporary staging roots; the original input trees are read-only. The staging area is removed when the run ends. Exported results and reports remain in the user-specified output directory.
 
-For 7z/RAR, install 7-Zip and pass its executable path using --seven-zip when it is not discoverable on PATH.
+Install the requirements from requirements-asset-extractor.txt to enable the optional LZ4 Frame and Zstandard stream decoders. For 7z/RAR, install 7-Zip and pass its executable path using --seven-zip when it is not discoverable on PATH.
 
 ## Unity export and raw retention
 
