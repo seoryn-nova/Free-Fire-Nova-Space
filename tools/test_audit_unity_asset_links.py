@@ -85,6 +85,40 @@ class AssetLinkAuditTests(unittest.TestCase):
             self.assertEqual(summary["unity_builtin_guid_references"], 1)
             self.assertEqual(summary["guid_references_unresolved"], 0)
 
+
+    def test_editor_build_settings_matches_scene_meta(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            assets = root / "Assets" / "Scenes"
+            assets.mkdir(parents=True)
+            (assets / "A.unity").write_text("%YAML 1.1\\n", encoding="utf-8")
+            (assets / "B.unity").write_text("%YAML 1.1\\n", encoding="utf-8")
+            self._write_meta(assets / "A.unity.meta", "1" * 32)
+            self._write_meta(assets / "B.unity.meta", "2" * 32)
+
+            settings = root / "ProjectSettings" / "EditorBuildSettings.asset"
+            settings.parent.mkdir(parents=True)
+            settings.write_text(
+                "EditorBuildSettings:\\n"
+                "  m_Scenes:\\n"
+                "  - enabled: 1\\n"
+                "    path: Assets/Scenes/A.unity\\n"
+                "    guid: " + "1" * 32 + "\\n"
+                "  - enabled: 0\\n"
+                "    path: Assets/Scenes/B.unity\\n"
+                "    guid: " + "f" * 32 + "\\n",
+                encoding="utf-8",
+            )
+
+            summary = audit_project(root)
+            self.assertEqual(summary["editor_build_settings_scene_count"], 2)
+            self.assertEqual(summary["editor_build_settings_enabled_count"], 1)
+            self.assertEqual(summary["editor_build_settings_unique_paths"], 2)
+            self.assertEqual(summary["editor_build_settings_unique_guids"], 2)
+            self.assertEqual(summary["editor_build_settings_scene_files_missing"], 0)
+            self.assertEqual(summary["editor_build_settings_scene_metas_missing"], 0)
+            self.assertEqual(summary["editor_build_settings_guid_mismatches"], 1)
+
     def test_duplicate_guid_diagnostics(self):
         with tempfile.TemporaryDirectory() as temp:
             assets = Path(temp) / "Assets"
