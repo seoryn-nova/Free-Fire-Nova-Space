@@ -44,6 +44,60 @@ namespace COW.GamePlay
             NB = 12
         }
 
+        /// <summary>
+        /// Native ytMNhlw.Utan... weapon category values used as
+        /// PlayerAttributes.GetSpecialRunSpeedScale dictionary keys.
+        /// </summary>
+        public enum WeaponMovementCategory
+        {
+            Rifle = 0,
+            Sniper = 1,
+            HandGun = 2,
+            Knife = 3,
+            ShotGun = 4,
+            Grenade = 5,
+            SubMachineGun = 6,
+            GrenadeLauncher = 7,
+            CrossBow = 8,
+            BuildingGun = 9,
+            ExternalMachineGun = 10,
+            HealingGun = 11,
+            ChargeGun = 12,
+            HeavyWeapon = 13,
+            SpawnGun = 14,
+            GrapplingHookGun = 15,
+            HandCannon = 16,
+            PaintSprayer = 17,
+            ThrowingKnife = 18,
+            HandCannonIceWall = 19,
+            VerticalManeuveringEquipment = 20,
+            SprayWeapon = 21,
+            ThrowingKnifeBR = 22,
+            NB = 23,
+            FakeWeaponRedEnvelope = 24,
+            FakeWeaponPersonalUAV = 25,
+            ForAll = 255
+        }
+
+        /// <summary>
+        /// Native BwoGvBz weapon action state values used by ytMNhlw.vhz...().
+        /// </summary>
+        public enum WeaponActionState
+        {
+            WeaponNotReady = 1,
+            WeaponReady = 2,
+            WeaponZoomingIn = 3,
+            WeaponZoomingOut = 4,
+            WeaponLift = 5,
+            WeaponPutDown = 6,
+            WeaponFiring = 7,
+            WeaponReloading = 8,
+            WeaponPullBolt = 9,
+            WeaponCharge = 10,
+            WeaponCooldown = 11,
+            WeaponFiringAfterWarmUp = 12
+        }
+
         // Recovered original members:
         // +0x50 Dictionary<uint,float> FS-mode weapon type damage rates.
         // +0x9C Dictionary<int,dlaSAEu> per-scale-type multiplier maps.
@@ -209,24 +263,90 @@ namespace COW.GamePlay
         }
 
         /// <summary>
-        /// Replays the arithmetic of the verified shared movement tail after the
-        /// primary selector and item stage. Branch flags are explicit inputs because
-        /// their complete selector mapping is not yet reconstructed.
+        /// Replays the held-item portion of native GetSpeedByType (RVA 0xC2E350).
+        /// Player.GetItemOnHand returns AHtazwI. The native class-hierarchy guard
+        /// accepts the ytMNhlw branch before using its virtual methods:
+        /// slot 39 LjEXXCZ() -> base item scale;
+        /// slot 99 vhz...() -> selects slot 40 vDdq...() when the weapon action state
+        /// is one of the native transition/fire/charge states;
+        /// slot 103 yXm...() -> optional auxiliary multiplier from cNipk...();
+        /// slot 35 We^...() -> weapon category used as the special-speed lookup key.
         ///
-        /// ownerBranchEnabled corresponds to the native r9 != 0 path:
-        /// optional shoal modifier, DamageZoneSpeedScale, then keys -2,-4,-6,-7,-8.
-        /// runBranchEnabled corresponds to the native r8 != 0 path:
-        /// keys -9,-3,-5, followed by conditional FourSymbols (-10) and a final Run-branch key (-11).
+        /// When the item is null or is not ytMNhlw-compatible, the native stage
+        /// remains 1.0 and uses category key Rifle (0), which is the zero-initialised
+        /// register value before the guarded calls.
         ///
-        /// This method does not resolve Player.IsInShoal(), FourSymbols mode, item
-        /// predicates, or the native item vtable. Callers must supply the observed
-        /// branch/state booleans; do not infer them from MovementSpeedType here.
+        /// The two virtual float results, auxiliary result and weapon category are
+        /// explicit inputs so this helper does not pretend the reconstructed Player
+        /// shell can dispatch into the still-obfuscated original item hierarchy.
+        /// </summary>
+        public float GetVerifiedHeldItemMovementModifier(
+            bool heldItemIsYtMNhlwCompatible,
+            float slot39BaseItemScale,
+            float slot40AlternateItemScale,
+            WeaponActionState weaponActionState,
+            bool applyAuxiliaryItemScale,
+            float auxiliaryItemScale,
+            WeaponMovementCategory weaponCategory)
+        {
+            float itemScale = 1.0f;
+            int speedScaleKey = (int)WeaponMovementCategory.Rifle;
+
+            if (heldItemIsYtMNhlwCompatible)
+            {
+                itemScale = IsWeaponActionUsingAlternateItemScale(weaponActionState)
+                    ? GetCappedItemMovementSpeedScale(slot40AlternateItemScale)
+                    : slot39BaseItemScale;
+
+                if (applyAuxiliaryItemScale)
+                    itemScale *= auxiliaryItemScale;
+
+                speedScaleKey = (int)weaponCategory;
+            }
+
+            return itemScale * GetSpecialRunSpeedScale(speedScaleKey);
+        }
+
+        /// <summary>
+        /// Native ytMNhlw.vhz...() checks the BwoGvBz state returned by
+        /// Bgj...XycNtUa(). The ARM range-and-mask test is true only for
+        /// states 3,4,5,6,7,10 and 12.
+        /// </summary>
+        public static bool IsWeaponActionUsingAlternateItemScale(WeaponActionState state)
+        {
+            switch (state)
+            {
+                case WeaponActionState.WeaponZoomingIn:
+                case WeaponActionState.WeaponZoomingOut:
+                case WeaponActionState.WeaponLift:
+                case WeaponActionState.WeaponPutDown:
+                case WeaponActionState.WeaponFiring:
+                case WeaponActionState.WeaponCharge:
+                case WeaponActionState.WeaponFiringAfterWarmUp:
+                    return true;
+
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Replays the verified shared movement tail after the primary selector and
+        /// item stage. The owner/run branch flags remain explicit because their
+        /// mapping to every selector has not yet been completely reconstructed.
+        ///
+        /// Native r9 != 0: if Owner exists and Player.IsInShoal() is true, multiply
+        /// ShoalSpeedScale; then multiply DamageZoneSpeedScale and keys -2,-4,-6,-7,-8.
+        /// Native r8 != 0: multiply keys -9,-3,-5, then FourSymbols key -10 when
+        /// enabled, followed by key -11.
+        ///
+        /// The separate shoal predicate is the native Player.IsInShoal() result;
+        /// there is no additional shoalModifierEnabled gate in this ARM path.
         /// </summary>
         public float GetVerifiedSharedMovementModifier(
             bool ownerBranchEnabled,
             bool ownerExists,
             bool ownerInShoal,
-            bool shoalModifierEnabled,
             float damageZoneSpeedScale,
             bool runBranchEnabled,
             bool fourSymbolsMode)
@@ -235,7 +355,7 @@ namespace COW.GamePlay
 
             if (ownerBranchEnabled)
             {
-                if (ownerExists && ownerInShoal && shoalModifierEnabled)
+                if (ownerExists && ownerInShoal)
                     modifier *= GameVarDef.ShoalSpeedScale;
 
                 modifier *= damageZoneSpeedScale;
