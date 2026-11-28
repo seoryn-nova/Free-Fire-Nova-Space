@@ -218,6 +218,144 @@ def scan_serialized_references(
     return summary, references
 
 
+
+def audit_editor_build_settings(project_root: Path) -> Tuple[dict, List[dict], List[dict]]:
+    """Validate every EditorBuildSettings scene path and GUID against its .meta."""
+    settings_path = project_root / "ProjectSettings" / "EditorBuildSettings.asset"
+    if not settings_path.is_file():
+        return {
+            "editor_build_settings_present": False,
+            "editor_build_settings_scene_count": 0,
+            "editor_build_settings_enabled_count": 0,
+            "editor_build_settings_unique_paths": 0,
+            "editor_build_settings_unique_guids": 0,
+            "editor_build_settings_scene_files_missing": 0,
+            "editor_build_settings_scene_metas_missing": 0,
+            "editor_build_settings_guid_mismatches": 0,
+            "editor_build_settings_duplicate_paths": 0,
+            "editor_build_settings_duplicate_guids": 0,
+            "editor_build_settings_diagnostics": [],
+        }, [], []
+
+    entries: List[dict] = []
+    current: Optional[dict] = None
+
+    def flush_current() -> None:
+        nonlocal current
+        if current is not None and current.get("path") and current.get("guid"):
+            entries.append(current)
+        current = None
+
+    with settings_path.open("r", encoding="utf-8-sig", errors="replace") as handle:
+        in_scenes = False
+        for line in handle:
+            if re.match(r"^\\s*m_Scenes:\\s*$", line):
+                in_scenes = True
+                continue
+            if not in_scenes:
+                continue
+
+            enabled_match = re.match(r"^\\s*-\\s*enabled:\\s*([01])\\s*$", line)
+            if enabled_match:
+                flush_current()
+                current = {"enabled": int(enabled_match.group(1))}
+                continue
+
+            if current is None:
+                continue
+
+            path_match = re.match(r"^\\s*path:\\s*(.*?)\\s*$", line)
+            if path_match:
+                current["path"] = path_match.group(1)
+                continue
+
+            guid_match = re.match(r"^\\s*guid:\\s*([0-9a-fA-F]{32})\\s*$", line)
+            if guid_match:
+                current["guid"] = guid_match.group(1).lower()
+                continue
+        flush_current()
+
+    path_counts = Counter(item["path"] for item in entries)
+    guid_counts = Counter(item["guid"] for item in entries)
+    diagnostics: List[dict] = []
+    for index, entry in enumerate(entries):
+        scene_path = project_root / entry["path"]
+        meta_path = Path(str(scene_path) + ".meta")
+        meta_guid: Optional[str] = None
+        if not scene_path.is_file():
+            diagnostics.append({
+                "index": index, "path": entry["path"], "guid": entry["guid"],
+                "issue": "scene_file_missing", "meta_guid": "",
+            })
+        if not meta_path.is_file():
+            diagnostics.append({
+                "index": index, "path": entry["path"], "guid": entry["guid"],
+                "issue": "scene_meta_missing", "meta_guid": "",
+            })
+        else:
+            try:
+                meta_text = meta_path.read_text(encoding="utf-8-sig", errors="replace")
+                meta_guids = GUID_LINE_RE.findall(meta_text)
+                if len(meta_guids) == 1:
+                    meta_guid = meta_guids[0].lower()
+                else:
+                    diagnostics.append({
+                        "index": index, "path": entry["path"], "guid": entry["guid"],
+                        "issue": "scene_meta_malformed", "meta_guid": "",
+                    })
+            except OSError as exc:
+                diagnostics.append({
+                    "index": index, "path": entry["path"], "guid": entry["guid"],
+                    "issue": "scene_meta_unreadable", "meta_guid": str(exc),
+                })
+
+        guid_matches = meta_guid == entry["guid"] if meta_guid is not None else False
+        row = {
+            "build_index": index,
+            "enabled": entry["enabled"],
+            "path": entry["path"],
+            "build_guid": entry["guid"],
+            "scene_exists": scene_path.is_file(),
+            "meta_exists": meta_path.is_file(),
+            "meta_guid": meta_guid or "",
+            "guid_matches_meta": guid_matches,
+        }
+        entry.update(row)
+        if meta_guid is not None and not guid_matches:
+            diagnostics.append({
+                "index": index, "path": entry["path"], "guid": entry["guid"],
+                "issue": "scene_guid_mismatch", "meta_guid": meta_guid,
+            })
+
+    duplicate_paths = [path for path, count in path_counts.items() if count > 1]
+    duplicate_guids = [guid for guid, count in guid_counts.items() if count > 1]
+    for path in duplicate_paths:
+        diagnostics.append({
+            "index": -1, "path": path, "guid": "", "issue": "duplicate_scene_path",
+            "meta_guid": "",
+        })
+    for guid in duplicate_guids:
+        diagnostics.append({
+            "index": -1, "path": "", "guid": guid, "issue": "duplicate_scene_guid",
+            "meta_guid": "",
+        })
+
+    issues = Counter(item["issue"] for item in diagnostics)
+    summary = {
+        "editor_build_settings_present": True,
+        "editor_build_settings_scene_count": len(entries),
+        "editor_build_settings_enabled_count": sum(item["enabled"] == 1 for item in entries),
+        "editor_build_settings_unique_paths": len(path_counts),
+        "editor_build_settings_unique_guids": len(guid_counts),
+        "editor_build_settings_scene_files_missing": issues["scene_file_missing"],
+        "editor_build_settings_scene_metas_missing": issues["scene_meta_missing"],
+        "editor_build_settings_guid_mismatches": issues["scene_guid_mismatch"],
+        "editor_build_settings_duplicate_paths": len(duplicate_paths),
+        "editor_build_settings_duplicate_guids": len(duplicate_guids),
+        "editor_build_settings_diagnostics": diagnostics,
+    }
+    return summary, entries, diagnostics
+
 def write_csv(path: Path, rows: Iterable[dict], fieldnames: List[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -232,6 +370,8 @@ def audit_project(project_root: Path, output_dir: Optional[Path] = None) -> dict
     package_root = project_root / "Packages"
     guid_index, duplicates, malformed = build_guid_index(assets_root, package_root)
     summary, references = scan_serialized_references(assets_root, guid_index, package_root)
+    build_settings_summary, build_settings_rows, build_settings_diagnostics = audit_editor_build_settings(project_root)
+    summary.update(build_settings_summary)
 
     missing_asset_paths = [
         {"guid": guid, "asset_path": asset_path}
@@ -259,6 +399,16 @@ def audit_project(project_root: Path, output_dir: Optional[Path] = None) -> dict
             "placeholder", "builtin", "resolution_status", "resolved", "target_path",
         ]
         write_csv(output_dir / "serialized_guid_references.csv", references, fields)
+        build_fields = [
+            "build_index", "enabled", "path", "build_guid", "scene_exists",
+            "meta_exists", "meta_guid", "guid_matches_meta",
+        ]
+        write_csv(output_dir / "editor_build_settings_scenes.csv", build_settings_rows, build_fields)
+        write_csv(
+            output_dir / "editor_build_settings_scene_errors.csv",
+            build_settings_diagnostics,
+            ["index", "path", "guid", "issue", "meta_guid"],
+        )
         write_csv(
             output_dir / "unresolved_guid_references.csv",
             (item for item in references if not item["resolved"]),
@@ -321,6 +471,18 @@ def main() -> int:
         summary["asset_ripper_placeholder_guid_references"],
         summary["asset_ripper_placeholder_script_references"],
     ))
+    if summary["editor_build_settings_present"]:
+        print("Build Settings scenes: {} total / {} enabled / {} unique paths / {} unique GUIDs".format(
+            summary["editor_build_settings_scene_count"],
+            summary["editor_build_settings_enabled_count"],
+            summary["editor_build_settings_unique_paths"],
+            summary["editor_build_settings_unique_guids"],
+        ))
+        print("Build Settings missing scene/meta/GUID mismatches: {}/{}/{}".format(
+            summary["editor_build_settings_scene_files_missing"],
+            summary["editor_build_settings_scene_metas_missing"],
+            summary["editor_build_settings_guid_mismatches"],
+        ))
     print("Unity built-in GUID refs: {}".format(summary["unity_builtin_guid_references"]))
     print("Duplicate GUIDs: {}".format(summary["duplicate_guid_count"]))
     print("Malformed .meta files: {}".format(summary["malformed_meta_count"]))
