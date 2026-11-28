@@ -20,6 +20,13 @@
 | `TssSdtInt.GetValue()/SetValue(int)` | `0x1BEFD98` / `0x1BEFE2C` | Lazily create a slot if necessary, then delegate to its read/write methods. |
 | `TssSdtInt` implicit conversions | `0x1BEFF14`, `0x1BF0010` | Wrapper-to-int returns zero for a null wrapper; int-to-wrapper allocates and stores the value. |
 | `TssSdtInt` operators | `0x1BEFF50`, `0x1BF00CC`, `0x1BF0188`, `0x1BF0260` | Equality, inequality, increment and decrement operate on the protected integer value. |
+
+| `TssSdtLongSlot` | TypeDef `14147` | `long[] m_value` at `+0x08`, `long m_xor_key` at `+0x10`, `int m_index` at `+0x18`. |
+| `TssSdtLong` | TypeDef `14148` | Protected wrapper with `TssSdtLongSlot m_slot` at `+0x08`. |
+| `TssSdtLong` constructor / factory | `0x1BF04F4`, `0x1BF04FC` | Default constructor leaves slot null; `NewTssSdtLong()` eagerly allocates a fresh LongSlot. |
+| `TssSdtLong.GetValue/SetValue` | `0x1BF05F0`, `0x1BF0688` | Lazily allocate a slot if null, then delegate to LongSlot read/write. |
+| `TssSdtLong` implicit conversions | `0x1BF07A0`, `0x1BF08B0` | Wrapper-to-long maps null to zero; long-to-wrapper creates a wrapper and stores the value. |
+| `TssSdtLong` operators / overrides | `0x1BF009C`, `0x1BF00A4`, `0x1BF07E4`, `0x1BF097C`, `0x1BF0A40`, `0x1BF0B2C`, `0x1BF0C18` | Equality, inequality, increment, decrement, equality override, hash, and string formatting operate on the protected 64-bit value. |
 | `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads `TssSdtDataTypeFactory.m_int_xor_key` from the shared static-fields block (`0x0409915C`, offset `+0x8`), calls the ARM signed divide/remainder helper at `0x7EEDB0`, and stores the remainder in `m_index` (`+0x18`). |
 | `TssSdtLongSlot.NewSlot(slot)` | `0x1BF0588` | Allocates and constructs a new slot; the input slot parameter is not read. |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` | Reads `m_value[m_index] ^ m_xor_key`. |
@@ -66,6 +73,10 @@ The protected-field offsets decode with the metadata page mask `0x1F1F1F1F`:
 | `TssSdtIntSlot` | `m_xor_key` (`int`) | `+0x0C` |
 | `TssSdtIntSlot` | `m_index` (`int`) | `+0x10` |
 | `TssSdtInt` | `m_slot` (`TssSdtIntSlot`) | `+0x08` |
+| `TssSdtLongSlot` | `m_value` (`long[]`) | `+0x08` |
+| `TssSdtLongSlot` | `m_xor_key` (`long`) | `+0x10` |
+| `TssSdtLongSlot` | `m_index` (`int`) | `+0x18` |
+| `TssSdtLong` | `m_slot` (`TssSdtLongSlot`) | `+0x08` |
 
 ## Reconstructed storage contract
 
@@ -83,6 +94,7 @@ The protected-field offsets decode with the metadata page mask `0x1F1F1F1F`:
 - `TssSdtIntSlot.cs`
 - `TssSdtInt.cs`
 - `TssSdtLongSlot.cs`
+- `TssSdtLong.cs`
 - `TssSdtSmallFloat.cs`
 
 These declarations are in the global namespace, matching the recovered TypeDefs. The factory implementation remains limited to movement-relevant operations; byte/short/uint/ulong encoders and the other `TssSdt` wrapper types are not claimed as restored.
@@ -94,6 +106,7 @@ The .NET 8 smoke project includes checks for:
 - the three-entry array size, integer-slot initialization index, and long-slot fallback index;
 - the zero sentinel before int-key generation and the protected-int initialization path;
 - IntSlot key XOR, ring-buffer rotation across positive/negative/extreme values, and wrapper conversions/operators;
+- LongSlot 64-bit XOR ring-buffer rotation across `long.MinValue`/`long.MaxValue`, plus `TssSdtLong` wrapper conversions/operators;
 - int-key generation/caching, including the possibility that the first generated value is zero and is regenerated on the next call;
 - the shared `GetRandomValueIndex() == GetIntXORKey()` value and key initialization through the native IntSlot write path;
 - IntSlot constructor selection using `m_int_xor_key % 3`;
