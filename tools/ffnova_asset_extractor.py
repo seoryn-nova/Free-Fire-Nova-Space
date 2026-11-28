@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Optional
 
-TOOL_VERSION = "0.1.0"
+TOOL_VERSION = "0.2.0"
 TARGET_GAME = "Free Fire 1.62.2"
 SPLIT_RE = re.compile(r"^(?P<base>.+)\.split(?P<index>\d+)$", re.IGNORECASE)
 TILDE_ESCAPE_RE = re.compile(r"~([0-9a-fA-F]{2})")
@@ -67,8 +67,15 @@ OTHER_MAGICS = (
 EXPORTABLE_TYPES = {
     "Texture2D", "Sprite", "TextAsset", "AudioClip", "Mesh",
     "MonoBehaviour", "Material", "Shader", "AnimationClip",
-    "Animator", "AnimatorController", "Avatar", "Font", "VideoClip",
-    "MovieTexture", "Texture2DArray", "Cubemap",
+    "Animator", "AnimatorController", "AnimatorOverrideController", "RuntimeAnimatorController",
+    "Avatar", "AvatarMask", "Font", "VideoClip", "MovieTexture",
+    "Texture2DArray", "Cubemap", "GameObject", "Transform", "RectTransform",
+    "MeshFilter", "MeshRenderer", "SkinnedMeshRenderer", "ParticleSystem",
+    "ParticleSystemRenderer", "SpriteAtlas", "Animation", "BlendTree",
+    "Canvas", "CanvasRenderer", "CanvasGroup", "MonoScript", "AssetBundle",
+    "AudioSource", "Camera", "Light", "ReflectionProbe", "Terrain", "TerrainData",
+    "Collider", "Rigidbody", "LODGroup", "TextMesh", "PlayableDirector",
+    "AnimatorState", "AnimatorStateMachine", "AnimatorTransition",
 }
 
 TYPE_FOLDERS = {
