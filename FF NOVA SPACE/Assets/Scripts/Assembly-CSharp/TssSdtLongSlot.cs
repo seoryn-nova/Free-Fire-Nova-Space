@@ -13,8 +13,11 @@ public class TssSdtLongSlot
     {
         m_value = new long[TssSdtDataTypeFactory.GetValueArraySize()];
 
-        // Functional approximation: native .ctor uses a separate indirect RNG helper
-        // with the array length. Its exact helper semantics are not yet restored.
+        // Native .ctor reads a 32-bit state value from a statically held object and
+        // passes it with the array length to the remainder helper at RVA 0x7EEDB0.
+        // The helper computes state % length. The source-level owner of that native
+        // state object is still unresolved; GetRandomValueIndex supplies the current
+        // local compatibility value until that owner is reconstructed.
         m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % m_value.Length;
     }
 
