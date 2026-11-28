@@ -12,35 +12,39 @@ internal static class Program
             int slotCount = TssSdtDataTypeFactory.GetValueArraySize();
             Assert(slotCount == 3, "The native slot array size must be 3.");
 
-            // The byte random index and integer XOR key are independent native fields.
+            // The random byte index and integer XOR key are separate native caches.
             int randomIndex = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndex >= 0 && randomIndex <= 254, "Random value index must be in [0, 254].");
 
-            int intKey = TssSdtDataTypeFactory.GetIntXORKey();
-            Assert(intKey >= 0 && intKey <= 65534, "Int XOR key must be in [0, 65534].");
-
-            // Native TssSdtLongSlot::.ctor initializes m_index from
-            // m_int_xor_key modulo the backing three-entry array.
-            TssSdtLongSlot cursorProbe = TssSdtLongSlot.NewSlot(null);
             FieldInfo cursorField = typeof(TssSdtLongSlot).GetField(
                 "m_index",
                 BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert(cursorField != null, "The native slot cursor field must exist.");
             FieldInfo intKeyField = typeof(TssSdtDataTypeFactory).GetField(
                 "m_int_xor_key",
                 BindingFlags.Static | BindingFlags.NonPublic);
+            Assert(cursorField != null, "The native slot cursor field must exist.");
             Assert(intKeyField != null, "The native integer XOR-key cache field must exist.");
 
-            // Zero is the native uninitialized sentinel. If Random.Next returns
-            // zero, the constructor's call may generate a new key; inspect the
-            // actual cached value after construction rather than reusing the
-            // earlier getter result.
-            int cachedIntKey = (int)intKeyField.GetValue(null);
-            Assert(cachedIntKey >= 0 && cachedIntKey <= 65534, "Cached int XOR key must be in [0, 65534].");
+            // Case 1: a fresh native cache is zero; constructing a LongSlot
+            // reads that zero directly and must not initialize it.
+            int keyBeforeFirstSlot = (int)intKeyField.GetValue(null);
+            Assert(keyBeforeFirstSlot == 0, "The integer XOR-key cache should start at zero in a fresh process.");
+            TssSdtLongSlot zeroKeySlot = TssSdtLongSlot.NewSlot(null);
+            int keyAfterFirstSlot = (int)intKeyField.GetValue(null);
+            int zeroKeyCursor = (int)cursorField.GetValue(zeroKeySlot);
+            Assert(keyAfterFirstSlot == 0, "LongSlot construction must not initialize the integer XOR key.");
+            Assert(zeroKeyCursor == 0, "An uninitialized zero key must produce cursor zero.");
 
-            int actualCursor = (int)cursorField.GetValue(cursorProbe);
+            // Case 2: GetIntXORKey initializes the independent cache. A later
+            // slot must use the cached value modulo the backing array length.
+            int returnedIntKey = TssSdtDataTypeFactory.GetIntXORKey();
+            Assert(returnedIntKey >= 0 && returnedIntKey <= 65534, "Int XOR key must be in [0, 65534].");
+            TssSdtLongSlot keyedSlot = TssSdtLongSlot.NewSlot(null);
+            int cachedIntKey = (int)intKeyField.GetValue(null);
+            int keyedCursor = (int)cursorField.GetValue(keyedSlot);
+            Assert(cachedIntKey >= 0 && cachedIntKey <= 65534, "Cached int XOR key must be in [0, 65534].");
             Assert(
-                actualCursor == cachedIntKey % slotCount,
+                keyedCursor == cachedIntKey % slotCount,
                 "New slot cursor must equal the cached integer XOR key modulo the three-entry array.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
