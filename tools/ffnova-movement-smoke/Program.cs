@@ -18,7 +18,9 @@ internal static class Program
 
             FieldInfo intWrapperSlotField = typeof(TssSdtInt).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo intSlotIndexField = typeof(TssSdtIntSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert(intWrapperSlotField != null && intSlotIndexField != null, "Protected-int fields were not found.");
+            FieldInfo longWrapperSlotField = typeof(TssSdtLong).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert(intWrapperSlotField != null && intSlotIndexField != null &&
+                   longWrapperSlotField != null, "Protected integer/long fields were not found.");
 
             int randomIndexBeforeKeyGeneration = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndexBeforeKeyGeneration == 0, "Uninitialized native int key should read as zero.");
@@ -76,6 +78,39 @@ internal static class Program
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
             Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == effectiveIntXorKey,
                    "Long-key generation must not overwrite the shared int XOR key.");
+
+            TssSdtLong protectedLong = long.MinValue + 12345L;
+            Assert((long)protectedLong == long.MinValue + 12345L, "Protected long implicit conversion round-trip failed.");
+
+            TssSdtLong emptyLong = TssSdtLong.NewTssSdtLong();
+            TssSdtLongSlot emptyLongSlot = (TssSdtLongSlot)longWrapperSlotField.GetValue(emptyLong);
+            Assert(emptyLongSlot != null, "NewTssSdtLong must eagerly create its LongSlot.");
+            Assert((longSlotIndexField.GetValue(emptyLongSlot) is int && (int)longSlotIndexField.GetValue(emptyLongSlot) == effectiveIntXorKey % 3),
+                   "NewTssSdtLong must allocate a LongSlot using the shared int XOR key.");
+
+            TssSdtLongSlot rotatingLongSlot = new TssSdtLongSlot();
+            long[] longValues = {
+                0L, -1L, long.MinValue, long.MaxValue,
+                0x1122334455667788L, unchecked((long)0x8877665544332211UL),
+                -987654321012345678L, 42L
+            };
+            for (int i = 0; i < longValues.Length; i++)
+            {
+                rotatingLongSlot.SetValue(longValues[i]);
+                Assert(rotatingLongSlot.GetValue() == longValues[i], "LongSlot ring-buffer round-trip failed at index " + i + ".");
+            }
+
+            TssSdtLong incrementedLong = ++protectedLong;
+            Assert((long)incrementedLong == long.MinValue + 12346L, "Protected long increment failed.");
+            TssSdtLong decrementedLong = --incrementedLong;
+            Assert((long)decrementedLong == long.MinValue + 12345L, "Protected long decrement failed.");
+            Assert(protectedLong == decrementedLong, "Protected long equality failed.");
+            Assert(!(protectedLong != decrementedLong), "Protected long inequality failed.");
+            Assert(protectedLong.Equals((object)decrementedLong), "Protected long Equals failed.");
+            Assert(protectedLong.GetHashCode() == (long.MinValue + 12345L).GetHashCode(), "Protected long hash code failed.");
+            Assert(protectedLong.ToString() == (long.MinValue + 12345L).ToString(), "Protected long ToString failed.");
+            TssSdtLong nullLong = null;
+            Assert((long)nullLong == 0L, "Null protected long must convert to zero.");
 
             TssSdtSmallFloat value = TssSdtSmallFloat.NewTssSdtSmallFloat();
             float[] values = { 1.25f, -2.5f, 0.125f, 7.75f, -8.875f, 0.0f, 12.5f };
@@ -138,7 +173,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected int wrapper/slot, shared Int/Long index key, fixed-point long storage, model links, and 12 movement input selectors.");
+            Console.WriteLine("PASS: protected int/long wrappers and slots, shared index key, fixed-point small-float storage, model links, and 12 movement selectors.");
             return 0;
         }
         catch (Exception exception)
