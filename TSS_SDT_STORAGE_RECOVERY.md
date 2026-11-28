@@ -9,10 +9,10 @@
 | Native method | RVA | Recovered behavior |
 |---|---:|---|
 | `TssSdtDataTypeFactory.GetValueArraySize()` | `0x1BEE040` | Returns `3` |
-| `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Reads the current `System.Random` state field at object offset `+0x8`; matching `System.Random` TypeDef 943 names this field `inext`. It does not call `Next(0,255)` in this method. |
-| `TssSdtDataTypeFactory.GetIntXORKey()` | `0x1BEE3A4` | Lazily generates and caches an int via `System.Random.Next(0,65535)`; zero is the uninitialized sentinel. |
-| `TssSdtDataTypeFactory.GetLongXORKey()` | `0x1BEE54C` | Lazily generates and caches a 64-bit value via `System.Random.Next(0,65535)`, sign-extended from the returned int; zero is the uninitialized sentinel. |
-| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, then sets `m_index` using a separate indirect RNG/helper path supplied with the array length. The native body does not directly call `GetRandomValueIndex()`; the exact helper mapping remains open. |
+| `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Reads a 32-bit value at offset `+0x8` from a statically held object. The matching `System.Random` TypeDef 943 has the private field `inext` at `+0x8`; the exact managed owner and state history of the native object are not yet resolved. |
+| `TssSdtDataTypeFactory.GetIntXORKey()` | `0x1BEE3A4` | When its cached int key is zero, constructs a `System.Random`, calls `Next(0,65535)`, and stores the result; zero is the uninitialized sentinel. |
+| `TssSdtDataTypeFactory.GetLongXORKey()` | `0x1BEE54C` | When its cached long key is zero, constructs a `System.Random`, calls `Next(0,65535)`, sign-extends the result to 64-bit, and stores it; zero is the uninitialized sentinel. |
+| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads the native random-state value at offset `+0x8` from a statically held object, then passes that value and the array length to an indirect helper to produce `m_index`. The helper's exact identity/semantics are not yet resolved. |
 | `TssSdtLongSlot.NewSlot(slot)` | `0x1BF0588` | Allocates and constructs a new slot; the input slot parameter is not read. |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` | Reads `m_value[m_index] ^ m_xor_key`. |
 | `TssSdtLongSlot.SetValue(long)` | `0x1BF06E0` | Refreshes the cached XOR key, advances the index by one with wraparound, stores `value ^ key`, then commits the new index. |
@@ -21,7 +21,7 @@
 | `TssSdtSmallFloat.SetValue(float)` | `0x1BF1724` | Multiplies by `1000.0f`, converts to signed 64-bit integer, and writes through `TssSdtLongSlot.SetValue`. |
 | `TssSdtSmallFloat` implicit conversion | `0x1BF17C8`, `0x1BF18D4` | Wrapper-to-float returns zero for a null wrapper; float-to-wrapper creates a wrapper and stores the value. |
 
-The `Random.Next(int minValue, int maxValue)` calls are resolved against TypeDef 943, virtual slot 7 in `dump.cs`. Both XOR-key getters use the bounds `0` and `65535`, so the nonzero result range is `1..65534` (with zero causing regeneration on a later call). The scaling constant was read from both ARM literal-pool locations used by `GetValue` and `SetValue`: raw bits `0x447A0000`, IEEE-754 value `1000.0f`.
+The `Random.Next(int minValue, int maxValue)` calls resolve against TypeDef 943, virtual slot 7 in `dump.cs`. Both XOR-key getters call `Next(0,65535)`, so values are in `0..65534`; zero triggers regeneration on a later call. The scaling constant was read from both ARM literal-pool locations used by `GetValue` and `SetValue`: raw bits `0x447A0000`, IEEE-754 value `1000.0f`.
 
 ## Reconstructed storage contract
 
@@ -29,9 +29,10 @@ The `Random.Next(int minValue, int maxValue)` calls are resolved against TypeDef
 - Precision is quantized to increments of `0.001` for finite values in the representable range; conversion to the integer representation truncates toward zero.
 - The long slot contains a three-entry array, a cached XOR key, and an active index.
 - Each write moves to the next ring-buffer entry and stores the XOR-encoded value there. Reads decode only the active entry.
-- The factory's int and long XOR keys are lazily generated with the same range and a zero sentinel. The current C# implementation serializes access to its shared `Random` instance with a lock; that synchronization is a defensive implementation detail, not a claim about an original native lock.
-- `GetRandomValueIndex()` is implemented by reading `System.Random.inext` through reflection because the original native method reads the field at offset `+0x8`. The target Unity/Mono `System.Random` layout in the matching dump confirms `inext` at this offset.
-- The C# constructor currently uses `GetRandomValueIndex() % 3` as a functional approximation. The native constructor uses a separate indirect helper with the array length; byte-for-byte equivalence of this initial-index selection is not claimed until that helper is fully identified.
+- The native int and long XOR-key paths each construct a `Random` only when their cache is zero. The C# reconstruction mirrors that construction pattern but cannot reproduce the original runtime's exact seeding sequence.
+- The current source reads `System.Random.inext` by reflection when that legacy field is exposed (the target Unity/Mono layout has it at `+0x8)). On modern .NET runtimes where the private field is absent, the smoke-test host falls back to a bounded random value; that fallback is a test compatibility path, not native-equivalent behavior.
+- The native owner and history of the `GetRandomValueIndex` random state are still unresolved. The C# source uses a separate local `Random` object as a placeholder; it does not claim to reproduce the original static object.
+- The native `TssSdtLongSlot` constructor passes its state value and array length to an indirect helper. The current C# constructor uses `GetRandomValueIndex() % 3` as a functional approximation only; the modulo operation is not verified as the helper's exact algorithm.
 - The original native `CollectSlot` is a no-op, so no object-pool reuse was introduced.
 
 ## Source restored in the Unity project
@@ -44,9 +45,10 @@ These declarations are in the global namespace, matching the recovered TypeDefs.
 
 ## Limits and next gate
 
-1. The source has not yet been compiled by Unity `2018.4.11f1`; this environment does not include the Unity Editor or a C# compiler.
-2. The `Player`, `SkyboardData`, and `eoFJwfC` source models remain partial reconstructions. This work restores the protected small-float storage primitive and strengthens its movement smoke coverage; it does not complete `PlayerAttributes.GetSpeedByType` or player movement integration.
-3. Exact RNG seeding and initial slot selection are not yet claimed to match byte-for-byte across runs.
-4. This is not evidence of a working online backend, matchmaking, Clash Squad, or Lone Wolf session.
+1. The source has not yet been compiled by Unity `2018.4.11f1`; this environment does not include the Unity Editor.
+2. The independent smoke test targets .NET 8. It can validate the fixed-point wrapper, model links, and movement selector slice, but its RNG compatibility fallback does not validate legacy Mono's private `inext` integration.
+3. The `Player`, `SkyboardData`, and `eoFJwfC` source models remain partial reconstructions. This work restores the protected small-float storage primitive and strengthens its movement smoke coverage; it does not complete `PlayerAttributes.GetSpeedByType` or player movement integration.
+4. Exact RNG seeding, the native owner of the random state, and initial slot selection are not yet claimed to match byte-for-byte.
+5. This is not evidence of a working online backend, matchmaking, Clash Squad, or Lone Wolf session.
 
-**Verification command after pulling the source:** open the project with Unity `2018.4.11f1`, allow script compilation to finish, and capture the first compiler/import errors in `Editor.log`. The independent smoke workflow is also available under `.github/workflows/ffnova-movement-smoke.yml`.
+**Verification command after pulling the source:** open the project with Unity `2018.4.11f1`, allow script compilation to finish, and capture the first compiler/import errors in `Editor.log`. The independent smoke workflow is available under `.github/workflows/ffnova-movement-smoke.yml`.
