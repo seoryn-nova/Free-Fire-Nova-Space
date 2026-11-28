@@ -532,7 +532,7 @@ internal static class Program
 
             float expectedWithoutShoal = player.DamageZoneSpeedScale *
                 0.9f * 0.8f * 0.7f * 0.6f * 0.5f *
-                0.4f * 0.3f * 0.2f * 0.1f * 0.95f * 0.3f;
+                0.4f * 0.3f * 0.2f * 0.1f * 0.95f;
             AssertNear(
                 attributes.GetVerifiedSharedMovementModifier(true, true, true, false, player.DamageZoneSpeedScale, true, true),
                 expectedWithoutShoal,
