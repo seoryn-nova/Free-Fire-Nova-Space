@@ -12,7 +12,8 @@ public class TssSdtLongSlot
     public TssSdtLongSlot()
     {
         m_value = new long[TssSdtDataTypeFactory.GetValueArraySize()];
-        m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % m_value.Length;
+        // Native TssSdtLongSlot::.ctor uses the independent integer XOR key, not the byte index.
+        m_index = TssSdtDataTypeFactory.GetIntXORKey() % m_value.Length;
     }
 
     public static TssSdtLongSlot NewSlot(TssSdtLongSlot slot)
