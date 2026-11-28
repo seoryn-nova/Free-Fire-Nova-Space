@@ -57,6 +57,34 @@ class AssetLinkAuditTests(unittest.TestCase):
             self.assertEqual(summary["asset_ripper_placeholder_guid_references"], 1)
             self.assertEqual(summary["asset_ripper_placeholder_script_references"], 1)
 
+
+    def test_embedded_package_script_and_unity_builtin_guid(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            assets = root / "Assets"
+            packages = root / "Packages" / "com.example.runtime"
+            (assets / "Scenes").mkdir(parents=True)
+            (packages / "Runtime").mkdir(parents=True)
+
+            package_script = packages / "Runtime" / "PackageBehaviour.cs"
+            package_script.write_text("public class PackageBehaviour {}", encoding="utf-8")
+            self._write_meta(package_script.with_name("PackageBehaviour.cs.meta"), "e" * 32)
+
+            scene = (
+                "--- !u!114 &3\\nMonoBehaviour:\\n"
+                "  m_Script: {fileID: 11500000, guid: " + "e" * 32 + ", type: 3}\\n"
+                "  m_Builtin: {fileID: 10303, guid: 0000000000000000e000000000000000, type: 0}\\n"
+            )
+            (assets / "Scenes" / "PackageScene.unity").write_text(scene, encoding="utf-8")
+
+            summary = audit_project(root)
+            self.assertEqual(summary["meta_guid_count"], 1)
+            self.assertEqual(summary["script_references_total"], 1)
+            self.assertEqual(summary["script_references_resolved"], 1)
+            self.assertEqual(summary["script_references_unresolved"], 0)
+            self.assertEqual(summary["unity_builtin_guid_references"], 1)
+            self.assertEqual(summary["guid_references_unresolved"], 0)
+
     def test_duplicate_guid_diagnostics(self):
         with tempfile.TemporaryDirectory() as temp:
             assets = Path(temp) / "Assets"
