@@ -87,15 +87,15 @@ This is a reconstructed source slice backed by native disassembly, not a claim t
 
 The native method calls `Player.GetItemOnHand()` at RVA `0x810544` and performs an IL2CPP class-hierarchy test on the returned item before using its movement-specific virtual methods.
 
-The following virtual-table byte offsets are observed in the ARM call sequence. Their managed method names and the exact target item class are **not** recovered, so they are intentionally left as offsets rather than assigned invented names.
+The returned held item has static type `AHtazwI` (TypeDef 3764); `ytMNhlw` (TypeDef 3933) derives from it. The native class-hierarchy guard selects the `ytMNhlw` branch. Its methods and the exact virtual slots are mapped from the 2018.4.11f1 `Il2CppClass` layout.
 
 | Item vtable byte offset | Observed use | Recovery status |
 |---:|---|---|
-| `+0x1F8` | Returns an integer subsequently used as a special-run speed-scale key | Return use observed; signature/name unresolved |
-| `+0x3D8` | Boolean gate for the item movement-speed stage | Boolean branch observed |
-| `+0x200` | Returns an item movement-speed multiplier when the preceding gate is true | Float result observed; signature/name unresolved |
-| `+0x3F8` | Boolean gate for a second auxiliary item effect | Boolean branch observed |
-| `+0x1D8` | Returns another integer subsequently passed to the special-run scale lookup | Return use observed; signature/name unresolved |
+| `+0x1F8` (slot 39) | `ytMNhlw.LjEXXCZ()` | Base item movement-speed float |
+| `+0x3D8` (slot 99) | `ytMNhlw.vhz...()` | Boolean predicate over `BwoGvBz` weapon state; true for states 3,4,5,6,7,10,12 |
+| `+0x200` (slot 40) | `ytMNhlw.vDdq...()` | Alternate item movement-speed float |
+| `+0x3F8` (slot 103) | `ytMNhlw.yXm...()` | Reads bool field `GFZohKB` at `+0x292`; gates the auxiliary multiplier |
+| `+0x1D8` (slot 35) | `ytMNhlw.We^...()` | Returns nested weapon-category enum `ytMNhlw.Utan...` (Rifle=0…NB=23) |
 
 When the item type check succeeds and the `+0x3D8` gate is enabled, the native code computes:
 
@@ -107,7 +107,7 @@ The `Mathf.Min` call resolves to native RVA `0x2917858`. `SkillStreetBoySpeedSca
 
 When the `+0x3F8` gate is enabled, the code obtains an additional float from `COW.GamePlay.ytMNhlw.cNipkE()` at RVA `0x1605DF4` and multiplies it into the item stage. The exact managed meaning of that obfuscated helper is not inferred here.
 
-The item class-hierarchy TypeInfo target and its runtime virtual method declarations remain open. The present source implements only the confirmed arithmetic as `PlayerAttributes.GetCappedItemMovementSpeedScale(float)`; it does **not** claim to perform the native item type test or virtual dispatch.
+The item class-hierarchy target and the five virtual declarations are now mapped to `ytMNhlw` (TypeDef 3933). The source provides an explicit-input replay helper but still lacks the original executable `ytMNhlw : AHtazwI` class and Unity object graph, so runtime dispatch is not yet claimed.
 
 The common Player path also reads other movement factors:
 
