@@ -23,6 +23,10 @@ M_SCRIPT_RE = re.compile(
 )
 ZERO_GUIDS = {"00000000000000000000000000000000"}
 PLACEHOLDER_GUID = "0000000deadbeef15deadf00d0000000"
+BUILTIN_GUIDS = {
+    "0000000000000000e000000000000000",
+    "0000000000000000f000000000000000",
+}
 SERIALIZED_EXTENSIONS = {
     ".unity", ".prefab", ".asset", ".mat", ".controller", ".anim",
     ".overridecontroller", ".physicmaterial", ".rendertexture",
@@ -40,52 +44,61 @@ def _is_under_skipped_dir(path: Path, root: Path) -> bool:
     return any(part in SKIP_DIR_NAMES for part in parts)
 
 
-def build_guid_index(assets_root: Path) -> Tuple[Dict[str, str], List[dict], List[dict]]:
-    """Return GUID -> asset path plus duplicate/malformed meta diagnostics."""
+def build_guid_index(
+    assets_root: Path, package_root: Optional[Path] = None
+) -> Tuple[Dict[str, str], List[dict], List[dict]]:
+    """Return GUID -> absolute asset path for Assets and embedded Packages."""
     if not assets_root.is_dir():
         raise FileNotFoundError("Unity Assets directory not found: {}".format(assets_root))
+
+    scan_roots = [assets_root]
+    if package_root is not None and package_root.is_dir():
+        scan_roots.append(package_root)
 
     index: Dict[str, str] = {}
     duplicates: List[dict] = []
     malformed: List[dict] = []
 
-    for meta_path in assets_root.rglob("*.meta"):
-        if _is_under_skipped_dir(meta_path, assets_root):
-            continue
-        try:
-            text = meta_path.read_text(encoding="utf-8-sig", errors="replace")
-        except OSError as exc:
-            malformed.append({"meta_path": str(meta_path), "error": str(exc)})
-            continue
+    for scan_root in scan_roots:
+        for meta_path in scan_root.rglob("*.meta"):
+            if _is_under_skipped_dir(meta_path, scan_root):
+                continue
+            try:
+                text = meta_path.read_text(encoding="utf-8-sig", errors="replace")
+            except OSError as exc:
+                malformed.append({"meta_path": str(meta_path), "error": str(exc)})
+                continue
 
-        matches = GUID_LINE_RE.findall(text)
-        if len(matches) != 1:
-            malformed.append({
-                "meta_path": str(meta_path),
-                "guid_lines_found": len(matches),
-                "reason": "expected exactly one top-level guid line",
-            })
-            continue
+            matches = GUID_LINE_RE.findall(text)
+            if len(matches) != 1:
+                malformed.append({
+                    "meta_path": str(meta_path),
+                    "guid_lines_found": len(matches),
+                    "reason": "expected exactly one top-level guid line",
+                })
+                continue
 
-        guid = matches[0].lower()
-        asset_path = str(meta_path)[:-5]
-        previous = index.get(guid)
-        if previous is not None:
-            duplicates.append({
-                "guid": guid,
-                "first_asset_path": previous,
-                "duplicate_asset_path": asset_path,
-            })
-        else:
-            index[guid] = asset_path
+            guid = matches[0].lower()
+            asset_path = str(Path(str(meta_path)[:-5]).resolve())
+            previous = index.get(guid)
+            if previous is not None:
+                duplicates.append({
+                    "guid": guid,
+                    "first_asset_path": previous,
+                    "duplicate_asset_path": asset_path,
+                })
+            else:
+                index[guid] = asset_path
 
     return index, duplicates, malformed
 
 
 def scan_serialized_references(
-    assets_root: Path, guid_index: Dict[str, str]
+    assets_root: Path,
+    guid_index: Dict[str, str],
+    package_root: Optional[Path] = None,
 ) -> Tuple[dict, List[dict]]:
-    """Stream serialized YAML files and record all non-null GUID references."""
+    """Stream serialized YAML files from Assets and embedded Packages."""
     files_scanned = 0
     file_counts = Counter()
     references: List[dict] = []
@@ -96,65 +109,89 @@ def scan_serialized_references(
     zero_guid_count = 0
     placeholder_reference_count = 0
     placeholder_script_count = 0
+    builtin_reference_count = 0
+    builtin_script_count = 0
     unreadable_files: List[dict] = []
 
-    for path in assets_root.rglob("*"):
-        if not path.is_file() or path.name.endswith(".meta"):
-            continue
-        if _is_under_skipped_dir(path, assets_root):
-            continue
-        extension = path.suffix.lower()
-        if extension not in SERIALIZED_EXTENSIONS:
-            continue
+    project_root = assets_root.parent
+    scan_roots = [assets_root]
+    if package_root is not None and package_root.is_dir():
+        scan_roots.append(package_root)
 
-        relative = path.relative_to(assets_root).as_posix()
-        file_counts[extension] += 1
+    for scan_root in scan_roots:
+        for path in scan_root.rglob("*"):
+            if not path.is_file() or path.name.endswith(".meta"):
+                continue
+            if _is_under_skipped_dir(path, scan_root):
+                continue
+            extension = path.suffix.lower()
+            if extension not in SERIALIZED_EXTENSIONS:
+                continue
 
-        try:
-            # Read line-by-line; large scene YAML files are not loaded in full.
-            with path.open("r", encoding="utf-8-sig", errors="replace") as handle:
-                for line_number, line in enumerate(handle, start=1):
-                    script_match = M_SCRIPT_RE.search(line)
-                    script_guid = script_match.group(1).lower() if script_match else None
+            relative = path.relative_to(project_root).as_posix()
+            file_counts[extension] += 1
 
-                    for match in GUID_REFERENCE_RE.finditer(line):
-                        guid = match.group(1).lower()
-                        if guid in ZERO_GUIDS:
-                            zero_guid_count += 1
-                            continue
+            try:
+                with path.open("r", encoding="utf-8-sig", errors="replace") as handle:
+                    for line_number, line in enumerate(handle, start=1):
+                        script_match = M_SCRIPT_RE.search(line)
+                        script_guid = script_match.group(1).lower() if script_match else None
 
-                        reference_kind = "m_Script" if script_guid == guid else "asset"
-                        target = guid_index.get(guid)
-                        is_placeholder = guid == PLACEHOLDER_GUID
-                        if is_placeholder:
-                            placeholder_reference_count += 1
+                        for match in GUID_REFERENCE_RE.finditer(line):
+                            guid = match.group(1).lower()
+                            if guid in ZERO_GUIDS:
+                                zero_guid_count += 1
+                                continue
+
+                            reference_kind = "m_Script" if script_guid == guid else "asset"
+                            target = guid_index.get(guid)
+                            is_placeholder = guid == PLACEHOLDER_GUID
+                            is_builtin = guid in BUILTIN_GUIDS
+
+                            if is_placeholder:
+                                placeholder_reference_count += 1
+                                if reference_kind == "m_Script":
+                                    placeholder_script_count += 1
+                            if is_builtin:
+                                builtin_reference_count += 1
+                                if reference_kind == "m_Script":
+                                    builtin_script_count += 1
+
+                            resolved = (target is not None and not is_placeholder) or is_builtin
+                            reference_counts[reference_kind] += 1
                             if reference_kind == "m_Script":
-                                placeholder_script_count += 1
-                        resolved = target is not None and not is_placeholder
+                                script_total += 1
+                            if not resolved:
+                                unresolved_counts[reference_kind] += 1
+                                if reference_kind == "m_Script":
+                                    script_unresolved += 1
 
-                        reference_counts[reference_kind] += 1
-                        if reference_kind == "m_Script":
-                            script_total += 1
-                        if not resolved:
-                            unresolved_counts[reference_kind] += 1
-                            if reference_kind == "m_Script":
-                                script_unresolved += 1
-
-                        references.append({
-                            "source_path": relative,
-                            "line": line_number,
-                            "reference_kind": reference_kind,
-                            "guid": guid,
-                            "placeholder": is_placeholder,
-                            "resolved": resolved,
-                            "target_path": target or "",
-                        })
-            files_scanned += 1
-        except OSError as exc:
-            unreadable_files.append({"source_path": relative, "error": str(exc)})
+                            references.append({
+                                "source_path": relative,
+                                "line": line_number,
+                                "reference_kind": reference_kind,
+                                "guid": guid,
+                                "placeholder": is_placeholder,
+                                "builtin": is_builtin,
+                                "resolution_status": (
+                                    "asset_ripper_placeholder" if is_placeholder else
+                                    "unity_builtin" if is_builtin else
+                                    "project_asset" if target is not None else
+                                    "unresolved"
+                                ),
+                                "resolved": resolved,
+                                "target_path": (
+                                    Path(target).relative_to(project_root).as_posix()
+                                    if target is not None else ""
+                                ),
+                            })
+                files_scanned += 1
+            except OSError as exc:
+                unreadable_files.append({"source_path": relative, "error": str(exc)})
 
     summary = {
         "assets_root": str(assets_root.resolve()),
+        "packages_root": str(package_root.resolve()) if package_root and package_root.is_dir() else None,
         "serialized_files_scanned": files_scanned,
         "serialized_file_counts_by_extension": dict(sorted(file_counts.items())),
         "guid_references_total": sum(reference_counts.values()),
@@ -166,6 +203,8 @@ def scan_serialized_references(
         "zero_guid_references_skipped": zero_guid_count,
         "asset_ripper_placeholder_guid_references": placeholder_reference_count,
         "asset_ripper_placeholder_script_references": placeholder_script_count,
+        "unity_builtin_guid_references": builtin_reference_count,
+        "unity_builtin_script_references": builtin_script_count,
         "guid_reference_counts_by_kind": dict(reference_counts),
         "unresolved_counts_by_kind": dict(unresolved_counts),
         "script_guids_resolved_to_cs": sum(
@@ -190,8 +229,9 @@ def write_csv(path: Path, rows: Iterable[dict], fieldnames: List[str]) -> None:
 def audit_project(project_root: Path, output_dir: Optional[Path] = None) -> dict:
     project_root = project_root.resolve()
     assets_root = project_root / "Assets"
-    guid_index, duplicates, malformed = build_guid_index(assets_root)
-    summary, references = scan_serialized_references(assets_root, guid_index)
+    package_root = project_root / "Packages"
+    guid_index, duplicates, malformed = build_guid_index(assets_root, package_root)
+    summary, references = scan_serialized_references(assets_root, guid_index, package_root)
 
     missing_asset_paths = [
         {"guid": guid, "asset_path": asset_path}
@@ -216,7 +256,7 @@ def audit_project(project_root: Path, output_dir: Optional[Path] = None) -> dict
         )
         fields = [
             "source_path", "line", "reference_kind", "guid",
-            "placeholder", "resolved", "target_path",
+            "placeholder", "builtin", "resolution_status", "resolved", "target_path",
         ]
         write_csv(output_dir / "serialized_guid_references.csv", references, fields)
         write_csv(
@@ -281,6 +321,7 @@ def main() -> int:
         summary["asset_ripper_placeholder_guid_references"],
         summary["asset_ripper_placeholder_script_references"],
     ))
+    print("Unity built-in GUID refs: {}".format(summary["unity_builtin_guid_references"]))
     print("Duplicate GUIDs: {}".format(summary["duplicate_guid_count"]))
     print("Malformed .meta files: {}".format(summary["malformed_meta_count"]))
     print("Meta targets missing from disk: {}".format(summary["meta_targets_missing_from_disk"]))
