@@ -63,7 +63,7 @@ ChatGPT مسؤول عن جانب مشروع Unity والأصول:
 
 ## 5. أول مهمة Claude بعد هذا التقسيم
 
-ابدأ بإنهاء **MovementSpeed/GetSpeedByType** فقط، باستخدام تحليل المستخدم المؤرخ 2026-11-28 والملف §PLAYER_MOVEMENT_SPEED_DISASSEMBLY.md§ وملفات ARM/CSV ذات الصلة.
+ابدأ بإنهاء **MovementSpeed/GetSpeedByType** فقط، باستخدام تحليل المستخدم المؤرخ 2026-11-28 والملف `PLAYER_MOVEMENT_SPEED_DISASSEMBLY.md` وملفات ARM/CSV ذات الصلة.
 
 النقاط التي يجب الالتزام بها:
 - vtable base المقترح من التحليل هو +0xC0، وليس +0x150؛ يظل استنتاجاً تجريبياً يحتاج تحققاً من layout.
