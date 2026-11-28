@@ -2,3 +2,6 @@
 UnityPy>=1.25.4,<2
 # Generates missing IL2CPP MonoBehaviour typetrees using global-metadata.dat + libil2cpp.so.
 TypeTreeGeneratorAPI==0.0.10
+# Optional standalone archive adapters for LZ4 Frame and Zstandard.
+lz4>=4.3.3,<5
+zstandard>=0.23,<1
