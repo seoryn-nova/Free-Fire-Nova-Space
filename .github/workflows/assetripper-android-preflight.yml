@@ -36,6 +36,11 @@ jobs:
             com.dts.freefireth
           sparse-checkout-cone-mode: false
 
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Create and verify real Android-root staging with Windows hardlinks
         shell: pwsh
         run: |
