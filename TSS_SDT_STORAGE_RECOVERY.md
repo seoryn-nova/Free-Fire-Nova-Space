@@ -252,6 +252,8 @@ The C# reconstruction adds a lock around shared factory key fields as defensive 
 
 ## 10. Source restored on this branch
 
+- `TssSdtVersion.cs` (native SDT version marker, TypeDef 14161; `GetSdtVersion` RVA `0x1BF34C4`)
+
 - `TssSdtDataTypeFactory.cs` (byte, short, ushort, int, uint, long and ulong key paths)
 - `TssSdtByteSlot.cs`, `TssSdtByte.cs`
 - `TssSdtShortSlot.cs`, `TssSdtShort.cs`
@@ -280,7 +282,7 @@ The .NET 8 source harness includes checks for:
 - Byte/Short/Ushort/Int/Uint/Long/Ulong/Float/Double wrapper conversions, null-to-zero conversion, equality, inequality, increment, decrement, hash codes and string conversion.
 - Float/Double bit-preserving round trips for positive/negative zero, finite extrema, NaN and positive/negative infinity.
 - SmallFloat fixed-point round trips and truncation toward zero.
-- The 12 recovered primary movement input selectors, Player/Skyboard/jet-pack data links and crouch scale aggregate.
+- The 12 recovered primary movement input selectors, Player/Skyboard/jet-pack data links, crouch scale aggregate, and SDT version string.
 
 The harness targets .NET 8. It is not a Unity Editor build and does not prove runtime equivalence on Unity/Mono.
 
