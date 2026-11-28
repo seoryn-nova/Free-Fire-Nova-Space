@@ -13,6 +13,7 @@ public class TssSdtDataTypeFactory
     private static int m_int_xor_key;
     private static uint m_uint_xor_key;
     private static long m_long_xor_key;
+    private static ulong m_ulong_xor_key;
 
     public static int GetValueArraySize()
     {
@@ -54,6 +55,20 @@ public class TssSdtDataTypeFactory
             }
 
             return m_uint_xor_key;
+        }
+    }
+
+    public static ulong GetUlongXORKey()
+    {
+        lock (s_sync)
+        {
+            if (m_ulong_xor_key == 0UL)
+            {
+                // Native RVA 0x1BEE628 calls Random.Next(0, 65535) and widens to ulong.
+                m_ulong_xor_key = (ulong)new Random().Next(0, 65535);
+            }
+
+            return m_ulong_xor_key;
         }
     }
 
