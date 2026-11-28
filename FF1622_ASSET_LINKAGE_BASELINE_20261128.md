@@ -96,18 +96,20 @@ A read-only audit tool has been added:
 - `tools/audit_unity_asset_links.py`
 - `tools/test_audit_unity_asset_links.py`
 
-It indexes every `.meta` GUID and scans Unity serialized text files (`.unity`, `.prefab`, `.asset`, `.mat`, `.controller`, `.anim`, and related types). It reports:
+It indexes every `.meta` GUID under `Assets` and embedded `Packages`, and scans serialized text files (`.unity`, `.prefab`, `.asset`, `.mat`, `.controller`, `.anim`, and related types) in both roots. It classifies known Unity built-in GUIDs separately from missing project links and reports:
 - duplicate or malformed .meta GUIDs;
-- references resolved to an asset path or unresolved references;
+- references resolved to an `Assets` / `Packages` path, Unity built-in GUIDs, the known AssetRipper placeholder, or an unresolved target;
 - `m_Script` references separately from ordinary asset references;
 - meta sidecars whose target path is absent;
 - source path and line number for each unresolved GUID.
+
+It also parses `ProjectSettings/EditorBuildSettings.asset` and verifies every scene entry against its scene file and `.meta` GUID. It writes an ordered scene table containing build index, enabled flag, path, build GUID, meta GUID, and match status, plus a separate diagnostics CSV.
 
 The tool is read-only. It does not edit GUIDs, scene YAML, prefabs, materials or metadata. It does not parse the binary OBB format and it does not prove runtime validity.
 
 ### Local verification
 
-The auditor's three isolated unit tests passed in the development test environment on 28 November 2026. This validates its GUID-indexing and reference-classification logic on small test fixtures only; it is not yet a result from the full FFNOVA Unity project.
+The initial three isolated unit tests passed in the development test environment on 28 November 2026. Two additional fixtures were then added for embedded Package scripts / Unity built-in GUIDs and EditorBuildSettings-to-.meta matching. Those two latest additions have not yet completed a hosted run. GitHub Actions attempts are currently ending before any step is recorded; job step lists are empty and downloadable job logs return not-found. Therefore no passing result is claimed for the expanded test suite or the full-project scan.
 
 Run from the repository root on the Windows project machine:
 
@@ -131,3 +133,30 @@ Use the project folder that directly contains `Assets`; adjust the sample path i
 ## 8. Non-claims
 
 No fresh binary extraction of the OBB, no new AssetRipper import, no full-project GUID audit, no Unity compile, and no Android APK build were performed as part of writing this baseline. The available evidence is the historical asset inventory, the original APK MonoScript catalog/map, and the current read-only audit implementation/tests.
+
+
+## 9. Direct repository spot checks — 28 November 2026
+
+The GitHub `main` branch was checked directly (not inferred from the historical audit reports):
+
+### EditorBuildSettings
+- `FF NOVA SPACE/ProjectSettings/EditorBuildSettings.asset` is 246,107 bytes.
+- It contains 2,521 scene entries.
+- All 2,521 are enabled.
+- All 2,521 scene GUIDs are unique.
+- The first entry is `Assets/Scenes/Launcher.unity`; following entries are `level1.unity`, `level2.unity`, and so on through `level2520.unity`.
+
+Direct `.meta` checks confirmed the EditorBuildSettings GUID for Launcher, level1, level2, and level2520 matches the GUID in the corresponding `.unity.meta` sidecar. This is a four-scene sample, not a full 2,521-scene metadata validation.
+
+### Script references in sampled scenes
+| Scene | `m_Script` references | Known AssetRipper placeholder references |
+|---|---:|---:|
+| `Launcher.unity` | 13 | 0 |
+| `level1.unity` | 37 | 37 |
+| `level2.unity` | 48 | 48 |
+| `level2520.unity` | 0 | 0 |
+
+The `level1.unity` blob SHA is `c62e05582439c0c468372dba67f8a5f0764e1844`; `level2.unity` SHA is `1ce8520c0f7228eb9bb6b1215f4cf858d7c62f95`. The level1 scene blob was identical across `main`, `analysis/player-combat-2026-11-20`, and `integration/spine-runtime-3.7-20261127`. The placeholder references are therefore present in the committed copies, not just a stale report.
+
+**Interpretation:** build-scene path/GUID mapping appears intact in the small sample, but map-scene script identities are not restored in the committed `level1` and `level2` YAML. Do not replace their placeholder references until each original MonoScript identity and serialized field payload is resolved through the original APK/OBB SerializedFiles. The current repo has not yet passed a full scene-link audit.
+
