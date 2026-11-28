@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_ff1622_obb_inputs import build_reports
+from tools.audit_ff1622_obb_inputs import build_reports
 
 
 class FF1622InputInventoryTests(unittest.TestCase):
