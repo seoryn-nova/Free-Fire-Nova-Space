@@ -31,6 +31,7 @@ jobs:
         with:
           sparse-checkout: |
             tools/prepare_assetripper_input.py
+            tools/audit_ff1622_obb_inputs.py
             bin/Data
             com.dts.freefireth
           sparse-checkout-cone-mode: false
@@ -54,6 +55,50 @@ jobs:
             throw "Staged libunity.so was not found."
           }
           "Windows staging destination: $staging" | Tee-Object -FilePath $log -Append
+
+      - name: Inventory APK and OBB Data, inspect signatures, and compute SHA-256
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "ff1622-apk-obb-audit"
+          py -3 tools/audit_ff1622_obb_inputs.py --apk-data "com.dts.freefireth/assets/bin/Data" --obb-data "bin/Data" --sha256 --output-dir $out
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Hash critical APK libraries and verify split payload presence
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "FFNOVA_ASSETRIPPER_ANDROID"
+          $checks = @(
+            "assets/bin/Data/Managed/Metadata/global-metadata.dat",
+            "assets/bin/Data/globalgamemanagers.assets.split0",
+            "assets/bin/Data/globalgamemanagers.assets.split1",
+            "assets/bin/Data/sharedassets0.assets.split0",
+            "assets/bin/Data/sharedassets0.assets.split1",
+            "lib/armeabi-v7a/libil2cpp.so",
+            "lib/armeabi-v7a/libunity.so"
+          )
+          $lines = foreach ($relative in $checks) {
+            $path = Join-Path $root $relative
+            if (!(Test-Path $path -PathType Leaf)) {
+              throw "Required APK/split payload missing from staging: $relative"
+            }
+            $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
+            "{0} *{1}" -f $hash, $relative
+          }
+          $shaFile = Join-Path $env:RUNNER_TEMP "ff1622-critical-apk-sha256.txt"
+          $lines | Set-Content -Path $shaFile -Encoding ascii
+          Get-Content $shaFile
+
+      - name: Upload APK/OBB binary audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-apk-obb-binary-audit
+          path: |
+            ${{ runner.temp }}/ff1622-apk-obb-audit/
+            ${{ runner.temp }}/ff1622-critical-apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload the verified Windows staging log
         uses: actions/upload-artifact@v4
