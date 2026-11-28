@@ -44,6 +44,18 @@ internal static class Program
             int keyedIntSlotIndex = (int)intSlotIndexField.GetValue(keyedIntSlot);
             Assert(keyedIntSlotIndex == effectiveIntXorKey % 3, "IntSlot constructor must use the shared int XOR key modulo 3.");
 
+            TssSdtIntSlot rotatingIntSlot = new TssSdtIntSlot();
+            int[] integerValues = { 0, -1, int.MinValue, int.MaxValue, 123456789, -987654321, 42, 0 };
+            for (int i = 0; i < integerValues.Length; i++)
+            {
+                rotatingIntSlot.SetValue(integerValues[i]);
+                Assert(rotatingIntSlot.GetValue() == integerValues[i], "IntSlot ring-buffer round-trip failed at index " + i + ".");
+            }
+
+            TssSdtIntSlot activeProtectedIntSlot = (TssSdtIntSlot)intWrapperSlotField.GetValue(protectedInt);
+            Assert((int)intSlotIndexField.GetValue(activeProtectedIntSlot) == 1,
+                   "First protected-int write must advance the zero-initialized IntSlot index to one.");
+
             TssSdtInt increasedInt = ++protectedInt;
             Assert((int)increasedInt == 123456790, "Protected int increment failed.");
             TssSdtInt decreasedInt = --increasedInt;
