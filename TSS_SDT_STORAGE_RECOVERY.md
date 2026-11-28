@@ -12,7 +12,7 @@
 | `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Reads a 32-bit value at offset `+0x8` from a statically held object. The matching `System.Random` TypeDef 943 has the private field `inext` at `+0x8`; the exact managed owner and state history of the native object are not yet resolved. |
 | `TssSdtDataTypeFactory.GetIntXORKey()` | `0x1BEE3A4` | When its cached int key is zero, constructs a `System.Random`, calls `Next(0,65535)`, and stores the result; zero is the uninitialized sentinel. |
 | `TssSdtDataTypeFactory.GetLongXORKey()` | `0x1BEE54C` | When its cached long key is zero, constructs a `System.Random`, calls `Next(0,65535)`, sign-extends the result to 64-bit, and stores it; zero is the uninitialized sentinel. |
-| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads the native random-state value at offset `+0x8` from a statically held object, then passes that value and the array length to an indirect helper to produce `m_index`. The helper's exact identity/semantics are not yet resolved. |
+| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads the native random-state value at offset `+0x8` from a statically held object, then passes it and the array length to helper RVA `0x7EEDB0`. The helper returns the remainder, so `m_index = randomState % arrayLength`. |
 | `TssSdtLongSlot.NewSlot(slot)` | `0x1BF0588` | Allocates and constructs a new slot; the input slot parameter is not read. |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` | Reads `m_value[m_index] ^ m_xor_key`. |
 | `TssSdtLongSlot.SetValue(long)` | `0x1BF06E0` | Refreshes the cached XOR key, advances the index by one with wraparound, stores `value ^ key`, then commits the new index. |
@@ -31,8 +31,8 @@ The `Random.Next(int minValue, int maxValue)` calls resolve against TypeDef 943,
 - Each write moves to the next ring-buffer entry and stores the XOR-encoded value there. Reads decode only the active entry.
 - The native int and long XOR-key paths each construct a `Random` only when their cache is zero. The C# reconstruction mirrors that construction pattern but cannot reproduce the original runtime's exact seeding sequence.
 - The current source reads `System.Random.inext` by reflection when that legacy field is exposed (the target Unity/Mono layout has it at `+0x8)). On modern .NET runtimes where the private field is absent, the smoke-test host falls back to a bounded random value; that fallback is a test compatibility path, not native-equivalent behavior.
-- The native owner and history of the `GetRandomValueIndex` random state are still unresolved. The C# source uses a separate local `Random` object as a placeholder; it does not claim to reproduce the original static object.
-- The native `TssSdtLongSlot` constructor passes its state value and array length to an indirect helper. The current C# constructor uses `GetRandomValueIndex() % 3` as a functional approximation only; the modulo operation is not verified as the helper's exact algorithm.
+- The native owner and history of the `GetRandomValueIndex` random state are still unresolved. The C# source uses a separate local `Random` object as a placeholder; it does not claim to reproduce the original static object. The modulo step performed by the LongSlot constructor is verified from helper RVA `0x7EEDB0`.
+- The C# constructor uses `GetRandomValueIndex() % 3`, matching the verified native remainder operation. Only the source/identity/history of the state value remains a compatibility approximation.
 - The original native `CollectSlot` is a no-op, so no object-pool reuse was introduced.
 
 ## Source restored in the Unity project
