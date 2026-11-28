@@ -11,6 +11,9 @@ internal static class Program
         {
             Assert(TssSdtDataTypeFactory.GetValueArraySize() == 3, "The native slot array size must be 3.");
 
+            Assert(TssSdtVersion.GetSdtVersion() == "C# SDT ver: 1.8.5(2015/05/13)",
+                   "Recovered SDT version marker does not match the 1.62.2 native metadata.");
+
             FieldInfo longSlotIndexField = typeof(TssSdtLongSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert(longSlotIndexField != null, "LongSlot index field was not found.");
             int longSlotInitialIndex = (int)longSlotIndexField.GetValue(new TssSdtLongSlot());
