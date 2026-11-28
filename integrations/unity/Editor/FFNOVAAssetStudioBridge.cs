@@ -61,6 +61,7 @@ namespace FFNOVA.AssetStudio.Editor
                 {
                     string assetPath = paths[i];
                     if (String.IsNullOrEmpty(assetPath) ||
+                        AssetDatabase.IsValidFolder(assetPath) ||
                         (!assetPath.StartsWith("Assets/", StringComparison.Ordinal) &&
                          !assetPath.StartsWith("Packages/", StringComparison.Ordinal)))
                         continue;
@@ -85,8 +86,15 @@ namespace FFNOVA.AssetStudio.Editor
                     record.fileSizeBytes = sourceFile.Exists ? sourceFile.Length : 0L;
 
                     string[] dependencies = AssetDatabase.GetDependencies(assetPath, false);
-                    Array.Sort(dependencies, StringComparer.Ordinal);
-                    record.dependencies = dependencies;
+                    List<string> filteredDependencies = new List<string>();
+                    for (int dependencyIndex = 0; dependencyIndex < dependencies.Length; dependencyIndex++)
+                    {
+                        string dependency = dependencies[dependencyIndex];
+                        if (!String.Equals(dependency, assetPath, StringComparison.Ordinal))
+                            filteredDependencies.Add(dependency);
+                    }
+                    filteredDependencies.Sort(StringComparer.Ordinal);
+                    record.dependencies = filteredDependencies.ToArray();
 
                     HashSet<string> subTypes = new HashSet<string>(StringComparer.Ordinal);
                     UnityEngine.Object[] loadedObjects = AssetDatabase.LoadAllAssetsAtPath(assetPath);
