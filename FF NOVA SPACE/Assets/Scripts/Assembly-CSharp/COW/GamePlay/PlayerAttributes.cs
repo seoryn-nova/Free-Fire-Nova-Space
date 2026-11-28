@@ -214,9 +214,9 @@ namespace COW.GamePlay
         /// their complete selector mapping is not yet reconstructed.
         ///
         /// ownerBranchEnabled corresponds to the native r9 != 0 path:
-        /// optional shoal modifier, DamageZoneSpeedScale, then keys -1,-3,-5,-6,-7.
+        /// optional shoal modifier, DamageZoneSpeedScale, then keys -2,-4,-6,-7,-8.
         /// runBranchEnabled corresponds to the native r8 != 0 path:
-        /// keys -8,-2,-4, followed by conditional FourSymbols (-9) and owner (-10).
+        /// keys -9,-3,-5, followed by conditional FourSymbols (-10) and a final Run-branch key (-11).
         ///
         /// This method does not resolve Player.IsInShoal(), FourSymbols mode, item
         /// predicates, or the native item vtable. Callers must supply the observed
@@ -239,24 +239,23 @@ namespace COW.GamePlay
                     modifier *= GameVarDef.ShoalSpeedScale;
 
                 modifier *= damageZoneSpeedScale;
-                modifier *= GetSpecialRunSpeedScale(-1);
-                modifier *= GetSpecialRunSpeedScale(-3);
-                modifier *= GetSpecialRunSpeedScale(-5);
+                modifier *= GetSpecialRunSpeedScale(-2);
+                modifier *= GetSpecialRunSpeedScale(-4);
                 modifier *= GetSpecialRunSpeedScale(-6);
                 modifier *= GetSpecialRunSpeedScale(-7);
+                modifier *= GetSpecialRunSpeedScale(-8);
             }
 
             if (runBranchEnabled)
             {
-                modifier *= GetSpecialRunSpeedScale(-8);
-                modifier *= GetSpecialRunSpeedScale(-2);
-                modifier *= GetSpecialRunSpeedScale(-4);
+                modifier *= GetSpecialRunSpeedScale(-9);
+                modifier *= GetSpecialRunSpeedScale(-3);
+                modifier *= GetSpecialRunSpeedScale(-5);
 
                 if (fourSymbolsMode)
-                    modifier *= GetSpecialRunSpeedScale(-9);
-
-                if (ownerExists)
                     modifier *= GetSpecialRunSpeedScale(-10);
+
+                modifier *= GetSpecialRunSpeedScale(-11);
             }
 
             return modifier;
