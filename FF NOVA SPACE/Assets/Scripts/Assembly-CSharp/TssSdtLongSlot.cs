@@ -13,11 +13,9 @@ public class TssSdtLongSlot
     {
         m_value = new long[TssSdtDataTypeFactory.GetValueArraySize()];
 
-        // Native .ctor reads a 32-bit state value through its own TypeInfo/static-fields
-        // pointer slot, then passes it with the array length to remainder helper RVA 0x7EEDB0.
-        // The helper computes state % length. Its state-source pointer slot is distinct
-        // from the one referenced by GetRandomValueIndex; neither owner is mapped here.
-        // The factory getter supplies a local compatibility value until both are restored.
+        // Native .ctor reads TssSdtDataTypeFactory.m_int_xor_key at static offset +0x8,
+        // then passes it and the array length to remainder helper RVA 0x7EEDB0.
+        // GetRandomValueIndex returns this same cached field directly.
         m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % m_value.Length;
     }
 
