@@ -269,6 +269,14 @@ def _seven_zip_listing(executable: str, path: Path, budget: ExpansionBudget) -> 
         if not member_name or member_name == str(path):
             continue
         _safe_member_name(member_name)
+        attributes = fields.get("Attributes", "")
+        link_fields = (
+            fields.get("Symbolic Link"),
+            fields.get("Hard Link"),
+            fields.get("Link"),
+        )
+        if any(value for value in link_fields) or "symlink" in attributes.casefold() or "symbolic link" in attributes.casefold() or "hard link" in attributes.casefold():
+            raise ValueError(f"7-Zip link entry refused: {member_name!r}")
         if fields.get("Folder") == "+":
             continue
         size = int(fields.get("Size", "0") or "0")
