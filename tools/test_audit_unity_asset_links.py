@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_unity_asset_links import audit_project, build_guid_index
+from tools.audit_unity_asset_links import audit_project, build_guid_index
 
 
 class AssetLinkAuditTests(unittest.TestCase):
