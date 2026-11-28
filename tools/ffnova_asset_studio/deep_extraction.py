@@ -34,7 +34,7 @@ from tools.ffnova_asset_extractor import (
 
 MAX_ARCHIVE_DEPTH = 5
 MAX_ARCHIVE_MEMBERS = 250_000
-MAX_EXPANDED_BYTES = 100 * 1024 * 1024 * 1024
+MAX_EXPANDED_BYTES = 64 * 1024 * 1024 * 1024
 COPY_CHUNK_SIZE = 1024 * 1024
 
 
@@ -63,6 +63,7 @@ class ExpansionReport:
     warnings: list[str] = field(default_factory=list)
     staged_roots: list[str] = field(default_factory=list)
     budget: ExpansionBudget = field(default_factory=ExpansionBudget)
+    max_depth: int = MAX_ARCHIVE_DEPTH
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -73,7 +74,7 @@ class ExpansionReport:
             "warnings": self.warnings,
             "staged_roots": self.staged_roots,
             "limits": {
-                "max_archive_depth": MAX_ARCHIVE_DEPTH,
+                "max_archive_depth": self.max_depth,
                 "max_members": self.budget.max_members,
                 "max_expanded_bytes": self.budget.max_bytes,
             },
@@ -402,7 +403,6 @@ def _expand_input_archives(
                 archive_path, destination, kind, report.budget, seven_zip
             )
             staged_roots.append(destination)
-            report.staged_roots.append(str(destination))
             report.archives.append({
                 "source": str(input_path),
                 "path": relative,
@@ -412,7 +412,7 @@ def _expand_input_archives(
                 "status": "EXTRACTED",
                 "members_extracted": member_count,
                 "depth": depth,
-                "staged_path": str(destination),
+                "staged_path": "temporary staging; removed after extraction completes",
             })
             for child in _iter_tree_files(destination):
                 child_relative = f"{relative}!{child.relative_to(destination).as_posix()}"
@@ -456,7 +456,7 @@ def run_from_inputs(
         raise ValueError("The same input path was supplied more than once")
     _assert_safe_output(normalized, output)
 
-    report = ExpansionReport(budget=ExpansionBudget(max_members, max_expanded_bytes))
+    report = ExpansionReport(budget=ExpansionBudget(max_members, max_expanded_bytes), max_depth=max_depth)
     discovered_roots: list[Path] = [path for path in normalized if path.is_dir()]
     seven_zip_path = seven_zip or shutil.which("7z") or shutil.which("7za") or shutil.which("7z.exe")
 
@@ -508,12 +508,23 @@ def run_from_inputs(
                 "expanded_bytes_written": report.budget.bytes_written,
                 "warnings": report.warnings,
             }
-            summary["complete"] = (
-                result_code == 0
-                and archive_failures == 0
-                and not summary.get("partial_run", False)
-                and summary.get("unknown_binary_file_count", 0) == 0
+            # A successful parser pass is not proof that every game payload is
+            # decoded. Keep this false until independent AssetRipper/Unity import
+            # comparison and all source/container gaps are audited.
+            summary["complete"] = False
+            summary["completeness_proven"] = False
+            summary["completeness_status"] = "AUDIT_REQUIRED"
+            summary["completeness_note"] = (
+                "Extraction success is not proof of full game-asset coverage. "
+                "Audit every source payload, unknown signature, failed Unity object, "
+                "required config bundle, and cross-container dependency before claiming completeness."
             )
+            summary["completion_precheck"] = {
+                "extractor_exit_code_zero": result_code == 0,
+                "archive_expansion_failures": archive_failures,
+                "partial_run": bool(summary.get("partial_run", False)),
+                "unknown_binary_files": int(summary.get("unknown_binary_file_count", 0)),
+            }
             atomic_write_json(summary_path, summary)
             if archive_failures and result_code == 0:
                 return 8
