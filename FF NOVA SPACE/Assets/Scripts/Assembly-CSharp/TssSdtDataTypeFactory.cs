@@ -58,6 +58,16 @@ public class TssSdtDataTypeFactory
         }
     }
 
+    // The native LongSlot constructor reads this cached field directly. This
+    // accessor deliberately does not initialize the key.
+    internal static int GetCachedIntXORKey()
+    {
+        lock (s_sync)
+        {
+            return m_int_xor_key;
+        }
+    }
+
     public static long GetLongXORKey()
     {
         lock (s_sync)
