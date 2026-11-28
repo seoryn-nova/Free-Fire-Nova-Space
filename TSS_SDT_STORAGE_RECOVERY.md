@@ -20,7 +20,7 @@
 | `TssSdtInt.GetValue()/SetValue(int)` | `0x1BEFD98` / `0x1BEFE2C` | Lazily create a slot if necessary, then delegate to its read/write methods. |
 | `TssSdtInt` implicit conversions | `0x1BEFF14`, `0x1BF0010` | Wrapper-to-int returns zero for a null wrapper; int-to-wrapper allocates and stores the value. |
 | `TssSdtInt` operators | `0x1BEFF50`, `0x1BF00CC`, `0x1BF0188`, `0x1BF0260` | Equality, inequality, increment and decrement operate on the protected integer value. |
-| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads a 32-bit value through a different TypeInfo/static-fields pointer slot (`0x04099160`), then passes it and the array length to remainder helper RVA `0x7EEDB0`. Its declaring static owner is not identified yet. |
+| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads `TssSdtDataTypeFactory.m_int_xor_key` from the shared static-fields block (`0x0409915C`, offset `+0x8`), calls the ARM signed divide/remainder helper at `0x7EEDB0`, and stores the remainder in `m_index` (`+0x18`). |
 | `TssSdtLongSlot.NewSlot(slot)` | `0x1BF0588` | Allocates and constructs a new slot; the input slot parameter is not read. |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` | Reads `m_value[m_index] ^ m_xor_key`. |
 | `TssSdtLongSlot.SetValue(long)` | `0x1BF06E0` | Gets the cached long XOR key, advances the index with wraparound, writes `value ^ key` to the next array entry, then commits the new index. |
@@ -33,18 +33,29 @@ The `Random.Next(int minValue, int maxValue)` calls resolve against TypeDef 943,
 
 ## Shared native static-field trace
 
-The ARM PC-relative loads in `GetRandomValueIndex` and `GetIntXORKey` resolve to the same TypeInfo pointer slot, `0x0409915C`. Field offset `+0x8` in that class's static-fields block is `TssSdtDataTypeFactory.m_int_xor_key`.
+The PC-relative loads in all four relevant native routines resolve to the same GOT pointer slot `0x0409915C`:
 
-The `TssSdtIntSlot` constructor at RVA `0x1BF0400` uses that same pointer slot and computes `m_index = GetRandomValueIndex() % 3`. This establishes the protected-int initialization chain:
+| Routine | PC-relative indexed load | Effective GOT slot |
+|---|---:|---:|
+| `GetRandomValueIndex` | `0x1BEE088` | `0x0409915C` |
+| `GetIntXORKey` | `0x1BEE3E0` | `0x0409915C` |
+| `TssSdtIntSlot::.ctor` | `0x1BF04A0` | `0x0409915C` |
+| `TssSdtLongSlot::.ctor` | `0x1BF0D80` | `0x0409915C` |
 
-1. `TssSdtInt.SetValue` at RVA `0x1BEFE2C` delegates to `TssSdtIntSlot.SetValue`.
-2. `TssSdtIntSlot.SetValue` at RVA `0x1BEFE74` calls `GetIntXORKey` at RVA `0x1BEE3A4`.
-3. `GetIntXORKey` generates `Random.Next(0,65535)` only when `m_int_xor_key` is zero, then stores the result in the shared field.
-4. `GetRandomValueIndex()` returns that cached field, and a newly constructed `IntSlot` uses its remainder modulo three.
+The GOT slot contains the `TssSdtDataTypeFactory` TypeInfo pointer. Each routine follows the class-info static-fields pointer at offset `+0x5C`, then reads the `m_int_xor_key` field at static offset `+0x8`. Thus both slot constructors use the same key source.
 
-The `TssSdtLongSlot` constructor does **not** use the same pointer slot in this binary. Its code resolves through `0x04099160`, not `0x0409915C`; its static owner/value is still unresolved. The first direct ARM `BL` cross-reference identified for `GetIntXORKey` is at `0x1BEFE84`, inside `TssSdtIntSlot.SetValue` (RVA `0x1BEFE74`). The wrapper path is `TssSdtInt.SetValue` (RVA `0x1BEFE2C`) → `TssSdtIntSlot.SetValue` → `GetIntXORKey`. This is the recovered initialization path for the shared int key; the frequency/order of these calls in live gameplay is not yet established.
+The two constructors pass that key and the allocated array length (3) to the signed ARM divide/remainder helper. The call at `0x1BF0DA4` targets PLT stub `0x57F0D0`; its relocation target resolves to `0x7EEDB0`. That helper returns the quotient in `r0` and the remainder in `r1`; the constructors store `r1` as their active index at `+0x18) (LongSlot) or `+0x10` (IntSlot).
 
-### Recovered integer field layout
+This establishes the shared native contract:
+
+1. `GetRandomValueIndex()` reads `m_int_xor_key` without generating it.
+2. `GetIntXORKey()` generates `Random.Next(0,65535)` only when that field is zero, then stores the result in the same field.
+3. `TssSdtIntSlot::.ctor` and `TssSdtLongSlot::.ctor` both initialize `m_index = m_int_xor_key % 3`.
+4. `TssSdtInt.SetValue` at RVA `0x1BEFE2C` delegates to `TssSdtIntSlot.SetValue`; that method calls `GetIntXORKey` at RVA `0x1BEE3A4` (BL at `0x1BEFE84`). This is one recovered path that initializes the shared key.
+
+The exact frequency/order of key generation in live gameplay remains a separate call-graph question.
+
+## Recovered integer field layout
 
 The protected-field offsets decode with the metadata page mask `0x1F1F1F1F`:
 
@@ -61,7 +72,7 @@ The protected-field offsets decode with the metadata page mask `0x1F1F1F1F`:
 - The wrapper stores a signed 64-bit fixed-point integer with a scale of 1000.
 - Precision is quantized to increments of `0.001` for finite values in the representable range; conversion to the integer representation truncates toward zero.
 - Both integer and long slots contain three-entry arrays, cached XOR keys, and active indices.
-- Each write moves to the next ring-buffer entry and stores the XOR-encoded value there. Reads decode only the active entry. The integer slot's initialization index is recovered from `m_int_xor_key % 3`; the long slot's initial index source remains separate and unresolved.
+- Each write moves to the next ring-buffer entry and stores the XOR-encoded value there. Reads decode only the active entry. Both IntSlot and LongSlot initialize their active index from the same recovered `m_int_xor_key % 3` source.
 - The int and long XOR keys are separate cached values. Both use zero as the regeneration sentinel.
 - The C# source serializes access to its static cache fields with a lock. This is defensive synchronization in the reconstruction, not a claim that the original native methods use the same lock.
 - The original native `CollectSlot` is a no-op, so no object-pool reuse was introduced.
@@ -86,7 +97,7 @@ The .NET 8 smoke project includes checks for:
 - int-key generation/caching, including the possibility that the first generated value is zero and is regenerated on the next call;
 - the shared `GetRandomValueIndex() == GetIntXORKey()` value and key initialization through the native IntSlot write path;
 - IntSlot constructor selection using `m_int_xor_key % 3`;
-- the LongSlot compatibility index fallback, without assuming it shares the int-key source;
+- LongSlot constructor selection from the same shared int XOR key modulo three;
 - long-key bounds and independence from the int-key field;
 - fixed-point round trips and truncation toward zero;
 - Player/Skyboard/jet-pack data links and the 12 recovered primary movement selectors.
@@ -98,7 +109,7 @@ The smoke harness is not a Unity Editor build. It validates this isolated C# sou
 1. The source has not yet been compiled by Unity `2018.4.11f1`; the Unity Editor is not available in this execution environment.
 2. The independent smoke test targets .NET 8. Its success, when confirmed by CI, will not replace Unity/Mono integration testing.
 3. The `Player`, `SkyboardData`, and `eoFJwfC` source models remain partial reconstructions. This work does not complete `PlayerAttributes.GetSpeedByType` or player movement integration.
-4. The `TssSdtInt.SetValue` → `TssSdtIntSlot.SetValue` → `GetIntXORKey` initialization path is recovered. The LongSlot initial-index static owner remains unresolved.
+4. The `TssSdtInt.SetValue` → `TssSdtIntSlot.SetValue` → `GetIntXORKey` initialization path is recovered. The exact frequency/order of that initialization path in live gameplay remains unverified.
 5. This is not evidence of a working online backend, matchmaking, Clash Squad, or Lone Wolf session.
 
 **Next verification gate:** run the isolated movement workflow, then compile the full Unity project with `2018.4.11f1` and capture the first compiler/import errors in `Editor.log`.
