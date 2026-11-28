@@ -24,8 +24,12 @@ internal static class Program
             FieldInfo ushortSlotIndexField = typeof(TssSdtUshortSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo floatWrapperSlotField = typeof(TssSdtFloat).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo floatSlotIndexField = typeof(TssSdtFloatSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo floatSlotValuesField = typeof(TssSdtFloatSlot).GetField("m_value", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo floatSlotKeyField = typeof(TssSdtFloatSlot).GetField("m_xor_key", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo doubleWrapperSlotField = typeof(TssSdtDouble).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo doubleSlotIndexField = typeof(TssSdtDoubleSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo doubleSlotValuesField = typeof(TssSdtDoubleSlot).GetField("m_value", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo doubleSlotKeyField = typeof(TssSdtDoubleSlot).GetField("m_xor_key", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo intWrapperSlotField = typeof(TssSdtInt).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo intSlotIndexField = typeof(TssSdtIntSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo uintWrapperSlotField = typeof(TssSdtUint).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -40,8 +44,10 @@ internal static class Program
                    uintWrapperSlotField != null && uintSlotIndexField != null &&
                    longWrapperSlotField != null && ulongWrapperSlotField != null &&
                    ulongSlotIndexField != null && floatWrapperSlotField != null &&
-                   floatSlotIndexField != null && doubleWrapperSlotField != null &&
-                   doubleSlotIndexField != null, "Protected primitive wrapper/slot fields were not found.");
+                   floatSlotIndexField != null && floatSlotValuesField != null && floatSlotKeyField != null &&
+                   doubleWrapperSlotField != null && doubleSlotIndexField != null &&
+                   doubleSlotValuesField != null && doubleSlotKeyField != null,
+                   "Protected primitive wrapper/slot fields were not found.");
 
             int randomIndexBeforeKeyGeneration = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndexBeforeKeyGeneration == 0, "Uninitialized native int key should read as zero.");
@@ -371,6 +377,15 @@ internal static class Program
                 int actualBits = BitConverter.ToInt32(BitConverter.GetBytes(decoded), 0);
                 Assert(actualBits == expectedBits, "FloatSlot bit-preserving XOR round-trip failed at index " + i + ".");
             }
+            const float floatEncodingProbe = -7.125f;
+            rotatingFloatSlot.SetValue(floatEncodingProbe);
+            int activeFloatIndex = (int)floatSlotIndexField.GetValue(rotatingFloatSlot);
+            uint[] encodedFloatValues = (uint[])floatSlotValuesField.GetValue(rotatingFloatSlot);
+            byte activeFloatKey = (byte)floatSlotKeyField.GetValue(rotatingFloatSlot);
+            uint floatRawBits = unchecked((uint)BitConverter.ToInt32(BitConverter.GetBytes(floatEncodingProbe), 0));
+            uint floatXorMask = (uint)activeFloatKey * 0x01010101u;
+            Assert(encodedFloatValues[activeFloatIndex] == (floatRawBits ^ floatXorMask),
+                   "FloatSlot must XOR each of the four IEEE bytes with the byte key.");
 
             TssSdtFloat protectedFloat = -123.5f;
             Assert(BitConverter.ToInt32(BitConverter.GetBytes((float)protectedFloat), 0) ==
@@ -404,6 +419,15 @@ internal static class Program
                 long actualBits = BitConverter.ToInt64(BitConverter.GetBytes(decoded), 0);
                 Assert(actualBits == expectedBits, "DoubleSlot bit-preserving XOR round-trip failed at index " + i + ".");
             }
+            const double doubleEncodingProbe = -0.125;
+            rotatingDoubleSlot.SetValue(doubleEncodingProbe);
+            int activeDoubleIndex = (int)doubleSlotIndexField.GetValue(rotatingDoubleSlot);
+            ulong[] encodedDoubleValues = (ulong[])doubleSlotValuesField.GetValue(rotatingDoubleSlot);
+            byte activeDoubleKey = (byte)doubleSlotKeyField.GetValue(rotatingDoubleSlot);
+            ulong doubleRawBits = unchecked((ulong)BitConverter.ToInt64(BitConverter.GetBytes(doubleEncodingProbe), 0));
+            ulong doubleXorMask = (ulong)activeDoubleKey * 0x0101010101010101UL;
+            Assert(encodedDoubleValues[activeDoubleIndex] == (doubleRawBits ^ doubleXorMask),
+                   "DoubleSlot must XOR each of the eight IEEE bytes with the byte key.");
 
             TssSdtDouble protectedDouble = -9876.125;
             Assert(BitConverter.ToInt64(BitConverter.GetBytes((double)protectedDouble), 0) ==
