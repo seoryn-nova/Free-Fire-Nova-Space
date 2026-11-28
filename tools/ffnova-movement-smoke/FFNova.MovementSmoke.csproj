@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs" Link="Game/TssSdtDataTypeFactory.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtVersion.cs" Link="Game/TssSdtVersion.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtByteSlot.cs" Link="Game/TssSdtByteSlot.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtByte.cs" Link="Game/TssSdtByte.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtShortSlot.cs" Link="Game/TssSdtShortSlot.cs" />
