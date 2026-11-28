@@ -1,0 +1,33 @@
+name: FFNOVA Android payload audit tests
+
+on:
+  pull_request:
+    paths:
+      - "tools/audit_android_payloads.py"
+      - "tools/test_audit_android_payloads.py"
+      - "tools/prepare_assetripper_input.py"
+      - ".github/workflows/asset-payload-audit-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out audit tool and its dependency
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/audit_android_payloads.py
+            tools/test_audit_android_payloads.py
+            tools/prepare_assetripper_input.py
+          sparse-checkout-cone-mode: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile audit tool and tests
+        run: python -m py_compile tools/audit_android_payloads.py tools/test_audit_android_payloads.py
+      - name: Run payload audit fixture tests
+        run: python -m unittest discover -s tools -p "test_audit_android_payloads.py" -v
