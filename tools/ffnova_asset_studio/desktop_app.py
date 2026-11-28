@@ -483,6 +483,10 @@ class AssetStudioWindow(QMainWindow):
             "Live messages from archive staging, UnityPy, AssetRipper and the comparison engine.",
         )
         log_card, box = card("Run log")
+        self.activity_progress = QProgressBar()
+        self.activity_progress.setRange(0, 0)
+        self.activity_progress.setVisible(False)
+        box.addWidget(self.activity_progress)
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
         self.log_view.setMinimumHeight(450)
@@ -593,11 +597,11 @@ class AssetStudioWindow(QMainWindow):
         if not str(output):
             QMessageBox.warning(self, "Output required", "Choose a destination folder.")
             return
-        if output.exists() and any(output.iterdir()):
+        if output.exists():
             QMessageBox.warning(
                 self,
-                "Output folder is not empty",
-                "Choose a new, empty output folder so the reports and exported assets cannot overwrite another run.",
+                "Output folder already exists",
+                "Choose a new output folder. Each run receives its own destination so reports and exported assets cannot be mixed with an earlier run.",
             )
             return
         assetripper_url = self.assetripper_edit.text().strip() if self.assetripper_check.isChecked() else ""
@@ -646,6 +650,8 @@ class AssetStudioWindow(QMainWindow):
         self.start_compare_button.setEnabled(not busy)
         self.extract_progress.setVisible(busy and self.stack.currentIndex() == 1)
         self.compare_progress.setVisible(busy and self.stack.currentIndex() == 2)
+        if hasattr(self, "activity_progress"):
+            self.activity_progress.setVisible(busy)
         self.global_status.setText("●  RUNNING" if busy else "●  READY")
         self.global_status.setObjectName("Muted" if busy else "Success")
         self.global_status.style().unpolish(self.global_status)
@@ -688,6 +694,19 @@ class AssetStudioWindow(QMainWindow):
 
 
 def main() -> int:
+    if "--self-test" in sys.argv[1:]:
+        result = {
+            "application": APP_NAME,
+            "version": APP_VERSION,
+            "target": TARGET_VERSION,
+            "pyside6": __import__("PySide6").__version__,
+            "unitypy_import": __import__("UnityPy") is not None,
+            "extractor_import": callable(run_from_inputs),
+            "comparison_import": callable(compare_asset_roots),
+        }
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
