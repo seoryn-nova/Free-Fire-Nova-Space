@@ -40,7 +40,7 @@ class AssetLinkAuditTests(unittest.TestCase):
             (assets / "Prefabs").mkdir()
             prefab = (
                 "--- !u!114 &2\nMonoBehaviour:\n"
-                "  m_Script: {fileID: 11500000, guid: " + "a" * 32 + ", type: 3}\n"
+                "  m_Script: {fileID: 11500000, guid: 0000000deadbeef15deadf00d0000000, type: 3}\n"
             )
             (assets / "Prefabs" / "Player.prefab").write_text(prefab, encoding="utf-8")
 
@@ -48,12 +48,14 @@ class AssetLinkAuditTests(unittest.TestCase):
             self.assertEqual(summary["meta_guid_count"], 2)
             self.assertEqual(summary["serialized_files_scanned"], 2)
             self.assertEqual(summary["script_references_total"], 2)
-            self.assertEqual(summary["script_references_resolved"], 2)
-            self.assertEqual(summary["script_references_unresolved"], 0)
+            self.assertEqual(summary["script_references_resolved"], 1)
+            self.assertEqual(summary["script_references_unresolved"], 1)
             self.assertEqual(summary["guid_references_total"], 4)
-            self.assertEqual(summary["guid_references_resolved"], 3)
-            self.assertEqual(summary["guid_references_unresolved"], 1)
+            self.assertEqual(summary["guid_references_resolved"], 2)
+            self.assertEqual(summary["guid_references_unresolved"], 2)
             self.assertEqual(summary["zero_guid_references_skipped"], 1)
+            self.assertEqual(summary["asset_ripper_placeholder_guid_references"], 1)
+            self.assertEqual(summary["asset_ripper_placeholder_script_references"], 1)
 
     def test_duplicate_guid_diagnostics(self):
         with tempfile.TemporaryDirectory() as temp:
