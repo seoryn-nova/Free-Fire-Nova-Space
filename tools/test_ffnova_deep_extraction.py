@@ -216,6 +216,33 @@ class DeepExtractionCliTests(unittest.TestCase):
             self.assertEqual(observed["obb_data"], obb_directory)
             self.assertTrue((output / "reports" / "archive_expansion_report.json").is_file())
 
+    def test_nested_archive_stays_in_extra_roots_when_only_one_input_is_supplied(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inner = root / "inner.apk"
+            with zipfile.ZipFile(inner, "w") as archive:
+                archive.writestr("assets/asset.bundle", b"UnityFS")
+            outer = root / "outer.xapk"
+            with zipfile.ZipFile(outer, "w") as archive:
+                archive.write(inner, "base.apk")
+            observed = {}
+
+            def capture_extractor(args):
+                observed["apk_root"] = args.apk_root
+                observed["obb_data"] = args.obb_data
+                observed["extra_root"] = list(args.extra_root)
+                return 0
+
+            with patch(
+                "tools.ffnova_asset_studio.deep_extraction.run_unity_extractor",
+                side_effect=capture_extractor,
+            ):
+                run_from_inputs([outer], root / "extract-output")
+
+            self.assertTrue(observed["apk_root"].name.startswith("INPUT_01_"))
+            self.assertEqual(observed["obb_data"].name, "EMPTY_INPUT_1")
+            self.assertEqual(len(observed["extra_root"]), 1)
+
     def test_corrupt_first_archive_does_not_shift_second_input_role(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
