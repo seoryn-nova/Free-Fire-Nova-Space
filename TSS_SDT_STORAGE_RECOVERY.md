@@ -23,6 +23,19 @@
 
 The `Random.Next(int minValue, int maxValue)` calls resolve against TypeDef 943, virtual slot 7 in `dump.cs`. Both XOR-key getters call `Next(0,65535)`, so values are in `0..65534`; zero triggers regeneration on a later call. The scaling constant was read from both ARM literal-pool locations used by `GetValue` and `SetValue`: raw bits `0x447A0000`, IEEE-754 value `1000.0f`.
 
+
+### Native TypeInfo pointer trace
+
+The ARM PC-relative loads resolve to three separate pointer slots used by these routines:
+
+| Native routine | Pointer slot | Use observed |
+|---|---:|---|
+| `GetIntXORKey` | `0x04099158` | Resolves the `TssSdtDataTypeFactory` static-fields block; offset `+0x8` is `m_int_xor_key`. |
+| `GetRandomValueIndex` | `0x0409915C` | Resolves a different TypeInfo/static-fields pointer slot; offset `+0x8` is read and returned, but its owning type and field are not yet identified. |
+| `TssSdtLongSlot::.ctor` | `0x04099154` | Resolves another TypeInfo/static-fields pointer slot; offset `+0x8` supplies the value passed to the remainder helper. |
+
+These three adjacent pointer slots must not be treated as proof of one shared Random instance or one shared managed field. The next reverse-engineering target is to map the two unresolved TypeInfo slots (`0x04099154` and `0x0409915C`) to their declaring types and static-field layouts.
+
 ## Reconstructed storage contract
 
 - The wrapper stores a signed 64-bit fixed-point integer with a scale of 1000.
