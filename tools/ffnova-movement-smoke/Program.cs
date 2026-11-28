@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using COW;
 using COW.GamePlay;
 
@@ -8,10 +9,32 @@ internal static class Program
     {
         try
         {
-            Assert(TssSdtDataTypeFactory.GetValueArraySize() == 3, "The native slot array size must be 3.");
+            int slotCount = TssSdtDataTypeFactory.GetValueArraySize();
+            Assert(slotCount == 3, "The native slot array size must be 3.");
 
-            int randomIndex = TssSdtDataTypeFactory.GetRandomValueIndex();
-            Assert(randomIndex >= 0 && randomIndex <= 254, "Random index must be in [0, 254].");
+            // GetRandomValueIndex returns the current int-key field; it does not
+            // initialize that field. A fresh process therefore starts at zero.
+            int initialIndexValue = TssSdtDataTypeFactory.GetRandomValueIndex();
+            Assert(initialIndexValue == 0, "The int XOR-key field should start at its native zero sentinel.");
+
+            int intKey = TssSdtDataTypeFactory.GetIntXORKey();
+            Assert(intKey >= 0 && intKey <= 65534, "Int XOR key must be in [0, 65534].");
+            Assert(
+                TssSdtDataTypeFactory.GetRandomValueIndex() == intKey,
+                "GetRandomValueIndex must return the initialized int XOR-key field.");
+
+            // The TssSdtLongSlot constructor normalizes the raw factory field
+            // into a valid cursor. Inspect the private field so this test proves
+            // the actual constructor behavior instead of testing the raw key.
+            TssSdtLongSlot cursorProbe = TssSdtLongSlot.NewSlot(null);
+            FieldInfo cursorField = typeof(TssSdtLongSlot).GetField(
+                "m_index",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert(cursorField != null, "The native slot cursor field must exist.");
+            int actualCursor = (int)cursorField.GetValue(cursorProbe);
+            Assert(
+                actualCursor == intKey % slotCount,
+                "New slot cursor must equal the current int XOR key modulo the three-slot array.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
@@ -72,7 +95,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected storage, model links, and 12 movement input selectors.");
+            Console.WriteLine("PASS: protected storage, initialized three-slot cursor, model links, and 12 movement input selectors.");
             return 0;
         }
         catch (Exception exception)
