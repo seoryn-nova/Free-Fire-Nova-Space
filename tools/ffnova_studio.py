@@ -42,12 +42,50 @@ def build_parser() -> argparse.ArgumentParser:
     verify = sub.add_parser("verify", help="Validate graph integrity and generated evidence provenance")
     verify.add_argument("--analysis", type=Path, required=True)
     verify.add_argument("--generated", type=Path, default=None)
+
+    extract = sub.add_parser("extract", help="Deep-extract APK/XAPK/OBB and nested Unity assets")
+    extract.add_argument("--input", type=Path, action="append", required=True,
+                         help="Input file or directory; repeat for APK, OBB and extracted cache roots")
+    extract.add_argument("--output", type=Path, required=True,
+                         help="New output directory separate from all input paths")
+    extract.add_argument("--il2cpp-root", type=Path, default=None,
+                         help="Optional directory containing libil2cpp.so and global-metadata.dat")
+    extract.add_argument("--seven-zip", default=None,
+                         help="Optional 7z/7za executable for 7z and RAR containers")
+    extract.add_argument("--assetbundle-key-env", default="FFNOVA_ASSETBUNDLE_KEY")
+    extract.add_argument("--copy-unparsed", action="store_true",
+                         help="Preserve all source files not fully exported; requires additional disk space")
+    extract.add_argument("--limit", type=int, default=0,
+                         help="Limit Unity containers for a diagnostic run; any nonzero value is partial")
+    extract.add_argument("--probe-only", action="store_true",
+                         help="Inventory and identify inputs without loading UnityPy")
+    extract.add_argument("--max-depth", type=int, default=5)
+    extract.add_argument("--max-members", type=int, default=250000)
+    extract.add_argument("--max-expanded-gib", type=int, default=100)
     return parser
 
 
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if args.command == "extract":
+            from tools.ffnova_asset_studio.deep_extraction import run_from_inputs
+
+            if args.max_depth < 0 or args.max_members <= 0 or args.max_expanded_gib <= 0:
+                raise ValueError("Archive limits must be positive (max-depth may be zero)")
+            return run_from_inputs(
+                args.input,
+                args.output,
+                il2cpp_root=args.il2cpp_root,
+                seven_zip=args.seven_zip,
+                assetbundle_key_env=args.assetbundle_key_env,
+                copy_unparsed=args.copy_unparsed,
+                limit=args.limit,
+                probe_only=args.probe_only,
+                max_depth=args.max_depth,
+                max_members=args.max_members,
+                max_expanded_bytes=args.max_expanded_gib * 1024 * 1024 * 1024,
+            )
         if args.command in {"pipeline", "analyze"}:
             output = args.output.resolve()
             analysis_dir = output / "analysis" if args.command == "pipeline" else output
