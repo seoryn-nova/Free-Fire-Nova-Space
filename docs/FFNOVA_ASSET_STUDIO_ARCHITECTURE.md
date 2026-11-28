@@ -45,7 +45,8 @@ Cpp2IL, Il2CppDumper and Ghidra may provide auxiliary metadata for objects requi
 8. Write object-level, container-level and archive-level manifests; preserve non-exported inputs verbatim when --copy-unparsed is enabled.
 9. Run the extraction audit pack: type coverage, raw-payload coverage, status distribution, worst containers and output path collisions.
 10. Import the Unity Editor JSONL snapshot and connect project GUIDs/dependencies to exported-object provenance.
-11. Keep completeness status AUDIT_REQUIRED until source-to-output accounting and independent Unity import checks are reviewed.
+11. Stream-hash UnityPy and AssetRipper export directories, reporting shared content, unique files and path conflicts.
+12. Keep completeness status AUDIT_REQUIRED until source-to-output accounting and independent Unity import checks are reviewed.
 
 ## Run on Windows
 
@@ -97,7 +98,7 @@ Exact generated directories depend on the evidence found in the supplied inputs.
 
 ## Extraction algorithm policy
 
-The current extraction audit pack adds five Python and five TypeScript plugins. They measure exported-object coverage by serialized type, raw-payload retention, export-status distribution, incomplete-container hotspots, output-path collisions and observed reference/dependency fan-out.
+The current extraction audit pack adds five Python and five TypeScript plugins. They measure exported-object coverage by serialized type, raw-payload retention, export-status distribution, incomplete-container hotspots, output-path collisions and observed reference/dependency fan-out. A separate SQLite-backed hash comparator checks UnityPy and AssetRipper export directories without loading whole asset files into memory.
 
 The scores are counts and ratios derived from manifests; they do not claim that an unknown proprietary payload was decoded. A high ratio is not a completeness certificate. Duplicate functions and artificial algorithm counts are not acceptance criteria. Each new decoder needs real game samples, explicit bounds, a raw fallback, and golden-sample tests.
 
