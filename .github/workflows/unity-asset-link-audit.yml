@@ -3,7 +3,7 @@ name: FF1622 Unity Asset Link Audit
 on:
   push:
     branches:
-      - docs/claude-chatgpt-work-split-20261128
+      - work/ffnova-restoration-2026-11-28
   pull_request:
     branches:
       - main
