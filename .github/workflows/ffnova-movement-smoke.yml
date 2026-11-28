@@ -1,6 +1,9 @@
 name: FFNOVA Movement Source Smoke Test
 
 on:
+  push:
+    branches:
+      - 'recovery/tss-random-state-fix-20261127'
   workflow_dispatch:
 
 permissions:
