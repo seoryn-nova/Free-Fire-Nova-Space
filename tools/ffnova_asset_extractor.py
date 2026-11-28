@@ -420,6 +420,20 @@ def export_unity_object(obj: Any, object_type: str, name: str, destination: Path
     return [p.as_posix() for p in exported]
 
 
+def export_raw_unity_object(obj: Any, name: str, destination: Path) -> list[str]:
+    """Preserve the raw serialized payload for object types without a decoder."""
+    raw_getter = getattr(obj, "get_raw_data", None)
+    if not callable(raw_getter):
+        return []
+    raw = raw_getter()
+    if raw is None:
+        return []
+    destination.mkdir(parents=True, exist_ok=True)
+    target = destination / (safe_name(name) + ".raw")
+    target.write_bytes(bytes(raw))
+    return [target.as_posix()]
+
+
 def configure_assetbundle_decryption_key(key: str) -> bool:
     """Apply UnityPy's built-in Unity-CN AssetBundle key, if supplied.
 
@@ -529,32 +543,36 @@ def process_container(
                 "exported_paths": [],
                 "error": "",
             }
-            if object_type in EXPORTABLE_TYPES:
-                folder = TYPE_FOLDERS.get(object_type, "Other")
-                destination = output_root / "assets" / folder / safe_name(source_label) / f"{relative_key}_{index:05d}_{safe_name(path_id, 32)}"
-                try:
+            folder = TYPE_FOLDERS.get(object_type, "RawObjects")
+            destination = output_root / "assets" / folder / safe_name(source_label) / f"{relative_key}_{index:05d}_{safe_name(path_id, 32)}"
+            try:
+                if object_type in EXPORTABLE_TYPES:
                     written = export_unity_object(obj, object_type, name, destination)
-                    if written:
-                        result.exported_objects += 1
-                        relative_written: list[str] = []
-                        for path_text in written:
-                            written_path = Path(path_text)
-                            try:
-                                relative_written.append(written_path.resolve().relative_to(output_root.resolve()).as_posix())
-                            except ValueError:
-                                relative_written.append(path_text)
-                        result.exported_paths.extend(relative_written)
-                        object_row["exported_paths"] = relative_written
-                        object_row["status"] = "EXPORTED"
-                    else:
-                        object_row["status"] = "NO_EXPORT_WRITTEN"
-                except Exception as exc:
-                    message = f"{type(exc).__name__}: {exc}"
-                    object_row["status"] = "EXPORT_FAILED"
-                    object_row["error"] = message
-                    result.warnings.append(
-                        f"Object export failed: type={object_type}, name={name!r}, path_id={path_id}: {message}"
-                    )
+                    export_status = "EXPORTED"
+                else:
+                    written = export_raw_unity_object(obj, name, destination)
+                    export_status = "RAW_EXPORTED"
+                if written:
+                    result.exported_objects += 1
+                    relative_written: list[str] = []
+                    for path_text in written:
+                        written_path = Path(path_text)
+                        try:
+                            relative_written.append(written_path.resolve().relative_to(output_root.resolve()).as_posix())
+                        except ValueError:
+                            relative_written.append(path_text)
+                    result.exported_paths.extend(relative_written)
+                    object_row["exported_paths"] = relative_written
+                    object_row["status"] = export_status
+                else:
+                    object_row["status"] = "NO_EXPORT_WRITTEN" if object_type in EXPORTABLE_TYPES else "RAW_UNAVAILABLE"
+            except Exception as exc:
+                message = f"{type(exc).__name__}: {exc}"
+                object_row["status"] = "EXPORT_FAILED"
+                object_row["error"] = message
+                result.warnings.append(
+                    f"Object export failed: type={object_type}, name={name!r}, path_id={path_id}: {message}"
+                )
             if object_manifest_stream is not None:
                 object_manifest_stream.write(json.dumps(object_row, ensure_ascii=False, default=json_default) + "\n")
         result.status = "EXTRACTED" if result.exported_objects else "LOADED_NO_EXPORTS"
