@@ -25,4 +25,4 @@ jobs:
           python-version: "3.11"
 
       - name: Run read-only asset GUID audit unit tests
-        run: python -m unittest tools.test_audit_unity_asset_links -v
+        run: python -m unittest discover -s tools -p 'test_*.py' -v
