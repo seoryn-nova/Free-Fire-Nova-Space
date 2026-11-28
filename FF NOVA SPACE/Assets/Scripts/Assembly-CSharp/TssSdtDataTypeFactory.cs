@@ -1,8 +1,8 @@
 using System;
 
 /// <summary>
-/// Movement-relevant portion of the original FF 1.62.2 protected-value factory.
-/// The original factory contains additional numeric encoders that are not yet restored.
+/// Protected-value factory subset restored for FF 1.62.2 integer and movement paths.
+/// The original factory contains additional byte/short/ushort/ulong encoders that are not yet restored.
 /// </summary>
 public class TssSdtDataTypeFactory
 {
