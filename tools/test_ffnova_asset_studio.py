@@ -49,6 +49,7 @@ class StudioPipelineTests(unittest.TestCase):
                 "path_id": "101", "type": "MonoBehaviour",
                 "name": "PlayerAttributes GetSpeedByType",
                 "status": "EXPORTED", "exported_paths": ["assets/PlayerAttributes.json"],
+                "raw_payload_preserved": False,
             }
             (reports / "object_inventory.jsonl").write_text(
                 json.dumps(inventory_row) + "\n", encoding="utf-8"
@@ -72,6 +73,9 @@ class StudioPipelineTests(unittest.TestCase):
             analysis = root / "out" / "analysis"
             summary = analyze_workspace(root, analysis, export_root=export, unity_project=unity)
             self.assertGreater(summary["graph"]["nodes"], 0)
+            algorithms = json.loads((analysis / "algorithms.json").read_text(encoding="utf-8"))
+            self.assertEqual(algorithms["extract.raw_payload_coverage"]["raw_missing"], 1)
+            self.assertEqual(algorithms["extract.type_coverage"]["objects"], 1)
             candidates = json.loads((analysis / "system_candidates.json").read_text(encoding="utf-8"))
             movement = next(item for item in candidates if item["id"] == "movement")
             self.assertGreater(movement["support_score"], 0)
@@ -86,6 +90,29 @@ class StudioPipelineTests(unittest.TestCase):
             self.assertEqual(verification["status"], "passed")
             self.assertTrue(verification["checks"]["all_candidate_evidence_resolves"])
             self.assertTrue(all(not spec.get("behavior_verified", False) for spec in generation["generated_systems"]))
+
+    def test_jsonl_unity_snapshot_streams_assets_and_builds_dependency_edges(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            snapshot_dir = root / "Library" / "FFNOVAAssetStudio"
+            snapshot_dir.mkdir(parents=True)
+            rows = [
+                {"path": "Assets/A.asset", "guid": "a" * 32, "type": "GameObject",
+                 "dependencies": ["Assets/B.asset"], "subAssetTypes": ["GameObject", "Transform"]},
+                {"path": "Assets/B.asset", "guid": "b" * 32, "type": "Texture2D",
+                 "dependencies": []},
+            ]
+            (snapshot_dir / "unity_asset_snapshot.jsonl").write_text(
+                "".join(json.dumps(row) + "\\n" for row in rows), encoding="utf-8"
+            )
+            output = root / "analysis"
+            summary = analyze_workspace(root, output)
+            self.assertEqual(summary["metrics"]["unity_snapshot_assets"], 2)
+            graph = json.loads((output / "graph.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                sum(1 for edge in graph["edges"] if edge["relation"] == "unity-dependency"),
+                1,
+            )
 
     def test_empty_workspace_emits_valid_graph_reports(self):
         with tempfile.TemporaryDirectory() as tmp:
