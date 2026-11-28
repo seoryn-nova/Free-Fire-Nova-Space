@@ -33,7 +33,7 @@ This establishes the shared native contract:
 2. `GetIntXORKey()` generates `Random.Next(0,65535)` only when that field is zero, then stores the result in the same field.
 3. `TssSdtLongSlot::.ctor` reads that field and calculates `m_int_xor_key % arrayLength` through remainder helper RVA `0x7EEDB0`.
 
-If the int key has not been generated before a `LongSlot` is constructed, the initial index is zero. The exact caller/initialization order that first populates this key remains a separate call-graph task.
+If the int key has not been generated before a `LongSlot` is constructed, the initial index is zero. The first direct ARM `BL` cross-reference identified for `GetIntXORKey` is at `0x1BEFE84`, inside `TssSdtIntSlot.SetValue` (RVA `0x1BEFE74`). The wrapper path is `TssSdtInt.SetValue` (RVA `0x1BEFE2C`) → `TssSdtIntSlot.SetValue` → `GetIntXORKey`. This is the recovered initialization path for the shared int key; the frequency/order of these calls in live gameplay is not yet established.
 
 ## Reconstructed storage contract
 
