@@ -169,3 +169,39 @@ Two AssetStudio logs were compared by their 4,499 `[Info] Loading` paths each. O
 A separate AssetRipper import log recorded 5,096 missing `globalgamemanagers.assets` dependencies and 44 missing `sharedassets0.assets` dependencies (5,140 total) even though its processing phase finished. This supports the requirement to place APK Data and OBB Data under one parent and re-import them together before repairing the committed map-scene script links.
 
 Detailed report: `FF1622_OBB_ASSETSTUDIO_LOG_COMPARISON_20261128.md`. The raw input logs are historical; this comparison does not inspect file bytes or replace the need for a fresh combined AssetRipper export.
+
+
+## 11. Local APK + OBB inventory tool
+
+A separate read-only helper is now included:
+
+- `tools/audit_ff1622_obb_inputs.py`
+- `tools/test_audit_ff1622_obb_inputs.py`
+
+Run it on the Windows machine that has the actual extracted APK and OBB Data folders. It does not copy, extract, modify or upload any large data. It writes lightweight CSV/JSON reports with relative file paths, sizes, categories, Unity container header signatures, optional SHA-256, AssetStudio log filename matches, and AssetRipper dependency presence checks.
+
+Example PowerShell command (replace the two Data paths with the actual extracted locations):
+
+```powershell
+py -3 -m unittest discover -s tools -p "test_*.py" -v
+
+py -3 tools\audit_ff1622_obb_inputs.py `
+  --apk-data "D:\FF1622\APK\assets\bin\Data" `
+  --obb-data "D:\FF1622\OBB\assets\bin\Data" `
+  --assetstudio-log "D:\FF1622\logs.txt" `
+  --assetstudio-log "D:\FF1622\Pasted text(3).txt" `
+  --assetripper-log "D:\FF1622\Pasted text(1).txt" `
+  --output-dir "D:\FF1622\APK_OBB_Audit"
+```
+
+The default mode does not hash file contents (faster on a large OBB). Add `--sha256` only when a full per-file hash inventory is required; this can take substantially longer.
+
+The most useful files to return are:
+- `ff1622_apk_obb_inventory_summary.json`
+- `ff1622_apk_obb_inventory.csv`
+- `ff1622_assetripper_dependency_check.csv`
+- `ff1622_assetstudio_log_matches.csv`
+
+These reports are small compared with the OBB and will let us verify whether `globalgamemanagers.assets`, `sharedassets0.assets`, every logged OBB SerializedFile, and their hashed resource companions exist in the combined input.
+
+**Validation status:** the test fixture has been added, but the hosted test runner continues to fail before executing any job step. The full local APK/OBB scan has not yet been run because the raw extracted Data directories are not available in this chat session.
