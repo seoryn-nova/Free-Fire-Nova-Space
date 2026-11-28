@@ -206,3 +206,17 @@ Updated `.github/workflows/unity-scene-script-audit.yml`:
 - The 26,733 historical placeholder references are a verified count for the old source audit snapshot, not an assertion that the current project has no other unresolved source links.
 - The 39 unresolved AssetRipper-export references from run `44788758405` are a separate finding in the exported project; they must not be conflated with the source project's placeholder GUID count.
 - No scene YAML, GUID, `.meta`, or serialized component fields were modified in this audit-coverage correction.
+
+
+## Part B2 / B5 / B6b — Windows binary staging job hardened (28 Nov 2026)
+
+**Status: Workflow implementation prepared; execution remains blocked by hosted runner startup failures.**
+
+- Reviewed the exact CLI contract of `tools/prepare_assetripper_input.py`: it defaults to repository-root `bin/Data` and `com.dts.freefireth`, accepts `--output-dir` and `--mode hardlink`, and verifies the final Android root. The Windows job paths match those defaults.
+- Reviewed the exact CLI contract of `tools/audit_ff1622_obb_inputs.py`: it requires `--apk-data` and `--obb-data`, supports repeated `--assetripper-log` arguments, and computes SHA-256 only when `--sha256` is specified. The Windows workflow invocation matches those argument names.
+- Added download of the real historical combined APK+OBB import artifact `assetripper-recovered-il2cpp-import-log` from run `44785305499`; the Windows audit now supplies that log through `--assetripper-log` so the helper can compare logged dependencies with the combined inputs.
+- The audit job still emits reports to its artifact and computes SHA-256 for all staged APK/OBB data files; the separate critical-file checksum list verifies the metadata, native libraries and split APK payloads after staging.
+- Historical AssetStudio raw logs were not found among the saved workflow artifacts reviewed in this batch. This job therefore does not claim a fresh comparison against both 4,499-path AssetStudio logs; that comparison remains name-only from the recorded historical CSV/report.
+- No actual Windows staging folder or SHA-256 report has been created by this workflow yet. Latest runner attempts continue to terminate with `steps: null` before starting any job steps.
+
+**Next:** get one runner attempt to execute the Windows job, validate hardlinks / SHA-256 / dependency counts from its artifacts, then run a fresh AssetRipper import and export only if the staging gate succeeds.
