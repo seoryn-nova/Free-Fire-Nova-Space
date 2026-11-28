@@ -12,8 +12,11 @@ public class TssSdtUlongSlot
     public TssSdtUlongSlot()
     {
         m_value = new ulong[TssSdtDataTypeFactory.GetValueArraySize()];
-        // Native constructor reads the shared m_int_xor_key and stores key % 3.
-        m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % m_value.Length;
+        // Native UlongSlot::.ctor reads a different TypeInfo/static-fields pointer slot
+        // (GOT RVA 0x04099160), then calls the ARM remainder helper with that +0x8 value
+        // and the array length. The owning type/field for this index source is unresolved.
+        // Use a deterministic zero starting index until that static source is recovered.
+        m_index = 0;
     }
 
     public static TssSdtUlongSlot NewSlot(TssSdtUlongSlot slot)
