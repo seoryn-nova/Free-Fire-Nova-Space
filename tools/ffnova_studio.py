@@ -52,6 +52,12 @@ def build_parser() -> argparse.ArgumentParser:
                          help="Optional directory containing libil2cpp.so and global-metadata.dat")
     extract.add_argument("--seven-zip", default=None,
                          help="Optional 7z/7za executable for 7z and RAR containers")
+    extract.add_argument("--assetripper-url", default=None,
+                         help="Optional running AssetRipper localhost API URL, e.g. http://127.0.0.1:50815")
+    extract.add_argument("--assetripper-mode", action="append", choices=("primary", "unity"), default=[],
+                         help="AssetRipper export mode; repeat primary/unity. Default: both")
+    extract.add_argument("--assetripper-timeout", type=int, default=3600,
+                         help="Timeout in seconds for each AssetRipper API stage")
     extract.add_argument("--assetbundle-key-env", default="FFNOVA_ASSETBUNDLE_KEY")
     extract.add_argument("--copy-unparsed", action="store_true",
                          help="Preserve all source files not fully exported; requires additional disk space")
@@ -85,6 +91,9 @@ def main() -> int:
                 max_depth=args.max_depth,
                 max_members=args.max_members,
                 max_expanded_bytes=args.max_expanded_gib * 1024 * 1024 * 1024,
+                assetripper_url=args.assetripper_url,
+                assetripper_modes=tuple(args.assetripper_mode or ("primary", "unity")),
+                assetripper_timeout=args.assetripper_timeout,
             )
         if args.command in {"pipeline", "analyze"}:
             output = args.output.resolve()
