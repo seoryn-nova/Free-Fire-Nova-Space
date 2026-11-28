@@ -17,6 +17,7 @@ from tools.ffnova_asset_extractor import (
     ensure_disjoint_paths,
     main,
     configure_assetbundle_decryption_key,
+    export_raw_unity_object,
 )
 
 
@@ -102,6 +103,17 @@ class ConfigAndSafetyTests(unittest.TestCase):
     def test_unitypy_decryption_key_requires_exactly_16_bytes(self):
         with self.assertRaisesRegex(ValueError, "exactly 16 bytes"):
             configure_assetbundle_decryption_key("short")
+
+    def test_unknown_unity_object_raw_payload_is_preserved(self):
+        class RawObject:
+            def get_raw_data(self):
+                return b"opaque-serialized-object"
+
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "raw"
+            paths = export_raw_unity_object(RawObject(), "custom_component", output)
+            self.assertEqual(len(paths), 1)
+            self.assertEqual(Path(paths[0]).read_bytes(), b"opaque-serialized-object")
 
     def test_output_overlap_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
