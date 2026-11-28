@@ -9,7 +9,6 @@
 | Native method | RVA | Recovered behaviour |
 |---|---:|---|
 | `GetValueArraySize()` | `0x1BEE040` | Returns 3. |
-
 | `GetByteXORKey()` | `0x1BEE0B0` | If `m_byte_xor_key == 0`, calls `System.Random.Next(0,255)`, stores the low byte and returns it. |
 | `SetByteXORKey(byte)` | `0x1BEE190` | Directly stores the supplied byte in `m_byte_xor_key`; it does not generate a random value. |
 | `GetShortXORKey()` | `0x1BEE1F4` | If the short key is zero, calls `Next(0,65535)`, stores the low 16 bits, then sign-extends the field as Int16. |
@@ -40,7 +39,7 @@ The protected offsets decode with metadata page mask `0x1F1F1F1F`:
 
 ### Shared int-key index source
 
-The PC-relative loads in the byte, short, ushort, int, uint and signed-long slot constructors resolve to GOT slot `0x0409915C`:
+The PC-relative loads in the Byte, Short, Ushort, Int, Uint and signed Long slot constructors resolve to GOT slot `0x0409915C`:
 
 | Native routine | Load instruction | Effective GOT slot |
 |---|---:|---:|
@@ -231,6 +230,7 @@ The .NET 8 source harness includes checks for:
 - The unresolved UlongSlot initial-index source is explicitly represented by a zero fallback test; it is not asserted to equal the int key.
 - Byte, short, ushort, int, uint, long and ulong key ranges, zero-sentinel caching, direct SetByteXORKey assignment, and separation of the key values.
 - Byte/Short/Ushort/Int/Uint slot round trips across signed/unsigned extrema, including `byte.MaxValue`, `short.MinValue`, `short.MaxValue`, `ushort.MaxValue`, `int.MinValue`, `int.MaxValue` and `uint.MaxValue`.
+- Byte direct-key setter plus zero-sentinel key getters for byte/short/ushort and edge-value XOR round trips.
 - LongSlot round trips at `long.MinValue` and `long.MaxValue`.
 - UlongSlot round trips at `ulong.MaxValue`, high-bit boundaries and unsigned increment/decrement wraparound.
 - Byte/Short/Ushort/Int/Uint/Long/Ulong wrapper conversions, null-to-zero conversion, equality, inequality, increment, decrement, hash codes and string conversion.
