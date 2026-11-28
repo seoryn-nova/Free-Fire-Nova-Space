@@ -18,11 +18,15 @@ import stat
 import subprocess
 import tarfile
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 import zipfile
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 from typing import Any, BinaryIO, Iterable, Optional
 
 from tools.ffnova_asset_extractor import (
@@ -432,6 +436,161 @@ def _expand_input_archives(
     return staged_roots
 
 
+def _validate_assetripper_url(base_url: str) -> str:
+    """Allow only a local AssetRipper server; never send local paths to remote hosts."""
+    parsed = urlsplit(base_url)
+    if (
+        parsed.scheme != "http"
+        or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ValueError(
+            "AssetRipper API must be a plain HTTP localhost URL such as http://127.0.0.1:50815"
+        )
+    if parsed.path not in ("", "/"):
+        raise ValueError("AssetRipper base URL must not include an API path")
+    return base_url.rstrip("/")
+
+
+def _assetripper_request(
+    base_url: str,
+    endpoint: str,
+    fields: Optional[list[tuple[str, str]]],
+    timeout: int,
+) -> dict[str, Any]:
+    url = base_url + endpoint
+    if fields is None:
+        request = urllib.request.Request(url, data=b"", method="POST")
+    else:
+        body = urllib.parse.urlencode(fields).encode("utf-8")
+        request = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST",
+        )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return {
+                "endpoint": endpoint,
+                "http_status": int(response.status),
+                "final_url": response.geturl(),
+                "status": "completed" if 200 <= response.status < 400 else "http_error",
+                "response_preview": response.read(1024).decode("utf-8", "replace"),
+            }
+    except urllib.error.HTTPError as exc:
+        preview = ""
+        try:
+            preview = exc.read(2048).decode("utf-8", "replace")
+        except Exception:
+            pass
+        return {
+            "endpoint": endpoint,
+            "http_status": int(exc.code),
+            "status": "http_error",
+            "error": str(exc),
+            "response_preview": preview,
+        }
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        return {
+            "endpoint": endpoint,
+            "status": "connection_error",
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+
+
+def run_assetripper_api(
+    base_url: str,
+    input_roots: list[Path],
+    output_root: Path,
+    modes: tuple[str, ...] = ("primary", "unity"),
+    timeout: int = 3600,
+) -> dict[str, Any]:
+    """Use the official local AssetRipper web API for an independent export pass."""
+    base_url = _validate_assetripper_url(base_url)
+    if not input_roots:
+        raise ValueError("AssetRipper needs at least one input root")
+    if not modes or any(mode not in {"primary", "unity"} for mode in modes):
+        raise ValueError("AssetRipper modes must contain primary and/or unity")
+
+    roots: list[Path] = []
+    seen: set[str] = set()
+    for root in input_roots:
+        resolved = root.expanduser().resolve()
+        if not resolved.is_dir():
+            continue
+        key = str(resolved).casefold()
+        if key not in seen:
+            seen.add(key)
+            roots.append(resolved)
+    if not roots:
+        raise ValueError("No directory inputs are available for AssetRipper")
+    output_root = output_root.expanduser().resolve()
+    output_root.mkdir(parents=True, exist_ok=True)
+
+    result: dict[str, Any] = {
+        "status": "running",
+        "base_url": base_url,
+        "inputs": [str(path) for path in roots],
+        "requested_modes": list(modes),
+        "exports": [],
+        "warning": (
+            "AssetRipper is a separate parser/exporter pass. Compare its export with "
+            "UnityPy output; neither exporter alone proves full game-specific payload coverage."
+        ),
+    }
+
+    reset = _assetripper_request(base_url, "/Reset", None, min(timeout, 60))
+    result["reset"] = reset
+    if reset.get("status") != "completed":
+        result["status"] = "failed"
+        return result
+
+    load_fields = [("Path", str(path)) for path in roots]
+    loaded = _assetripper_request(base_url, "/LoadFolder", load_fields, timeout)
+    result["load"] = loaded
+    if loaded.get("status") != "completed":
+        result["status"] = "failed"
+        return result
+
+    for mode in modes:
+        export_dir = output_root / (
+            "AssetRipper_PrimaryContent" if mode == "primary" else "AssetRipper_UnityProject"
+        )
+        if export_dir.exists():
+            raise FileExistsError(
+                f"AssetRipper export path already exists; choose a fresh output root: {export_dir}"
+            )
+        export_dir.parent.mkdir(parents=True, exist_ok=True)
+        endpoint = "/Export/PrimaryContent" if mode == "primary" else "/Export/UnityProject"
+        export_result = _assetripper_request(
+            base_url,
+            endpoint,
+            [("Path", str(export_dir)), ("CreateSubfolder", "false")],
+            timeout,
+        )
+        export_result["mode"] = mode
+        export_result["output"] = str(export_dir)
+        result["exports"].append(export_result)
+        if export_result.get("status") != "completed":
+            result["status"] = "failed"
+            return result
+        export_result["output_exists"] = export_dir.is_dir()
+        if export_dir.is_dir():
+            export_result["output_file_count"] = sum(1 for _ in _iter_tree_files(export_dir))
+        else:
+            result["status"] = "failed"
+            export_result["status"] = "missing_output"
+            export_result["error"] = "AssetRipper returned success but output directory was not created"
+            return result
+
+    result["status"] = "completed"
+    return result
+
+
 def run_from_inputs(
     inputs: list[Path],
     output: Path,
@@ -445,6 +604,9 @@ def run_from_inputs(
     max_depth: int = MAX_ARCHIVE_DEPTH,
     max_members: int = MAX_ARCHIVE_MEMBERS,
     max_expanded_bytes: int = MAX_EXPANDED_BYTES,
+    assetripper_url: Optional[str] = None,
+    assetripper_modes: tuple[str, ...] = ("primary", "unity"),
+    assetripper_timeout: int = 3600,
 ) -> int:
     if not inputs:
         raise ValueError("Provide at least one --input path")
@@ -490,8 +652,27 @@ def run_from_inputs(
             probe_only=probe_only,
         )
         result_code = run_unity_extractor(args)
+        assetripper_result = None
+        if assetripper_url:
+            try:
+                assetripper_result = run_assetripper_api(
+                    assetripper_url,
+                    discovered_roots,
+                    output / "assetripper",
+                    modes=assetripper_modes,
+                    timeout=assetripper_timeout,
+                )
+            except Exception as exc:
+                assetripper_result = {
+                    "status": "failed",
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
 
     output = output.expanduser().resolve()
+    if assetripper_result is not None:
+        atomic_write_json(output / "reports" / "assetripper_integration.json", assetripper_result)
+        if assetripper_result.get("status") != "completed" and result_code == 0:
+            result_code = 9
     atomic_write_json(output / "reports" / "archive_expansion_report.json", report.to_dict())
     summary_path = output / "reports" / "extraction_summary.json"
     if summary_path.is_file():
@@ -546,6 +727,12 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Optional root containing libil2cpp.so and global-metadata.dat")
     parser.add_argument("--seven-zip", default=None,
                         help="Optional 7z/7za executable for 7z and RAR archives")
+    parser.add_argument("--assetripper-url", default=None,
+                        help="Optional running AssetRipper localhost API URL, e.g. http://127.0.0.1:50815")
+    parser.add_argument("--assetripper-mode", action="append", choices=("primary", "unity"), default=[],
+                        help="AssetRipper output to run; repeat primary/unity. Default: both")
+    parser.add_argument("--assetripper-timeout", type=int, default=3600,
+                        help="Timeout in seconds for each AssetRipper API stage")
     parser.add_argument("--assetbundle-key-env", default="FFNOVA_ASSETBUNDLE_KEY")
     parser.add_argument("--copy-unparsed", action="store_true",
                         help="Copy all non-exported source payloads verbatim; may require substantial free disk")
@@ -576,6 +763,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             max_depth=args.max_depth,
             max_members=args.max_members,
             max_expanded_bytes=args.max_expanded_gib * 1024 * 1024 * 1024,
+            assetripper_url=args.assetripper_url,
+            assetripper_modes=tuple(args.assetripper_mode or ("primary", "unity")),
+            assetripper_timeout=args.assetripper_timeout,
         )
     except Exception as exc:
         print(f"FFNOVA deep extraction error: {type(exc).__name__}: {exc}")
