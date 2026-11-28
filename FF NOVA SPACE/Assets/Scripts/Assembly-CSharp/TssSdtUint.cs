@@ -13,7 +13,7 @@ public class TssSdtUint
         // Native .ctor RVA 0x1BF1B24 leaves m_slot zero-initialized.
     }
 
-    public static TssSdtUint NewTssDUint()
+    public static TssSdtUint NewTssSdtUint()
     {
         // Native RVA 0x1BF1B2C allocates a wrapper and eagerly creates its UintSlot.
         TssSdtUint result = new TssSdtUint();
@@ -49,7 +49,7 @@ public class TssSdtUint
 
     public static implicit operator TssSdtUint(uint value)
     {
-        TssSdtUint result = NewTssDUint();
+        TssSdtUint result = NewTssSdtUint();
         result.SetValue(value);
         return result;
     }
