@@ -58,9 +58,9 @@ The common path also reads Player state and applies additional factors:
 
 - `Player.IsInShoal()` is observed at RVA `0x811050`. When the current Player exists and the shoal condition is true, the calculation adds the `GameVarDef.ShoalSpeedScale` multiplier (field offset `+0x28`; recovered default `0.7f`).
 - `Player.DamageZoneSpeedScale` is read from Player offset `+0x2A8`. The Player native constructor at RVA `0x80D738` writes IEEE-754 `1.0f` to this field.
-- Special-run scale dictionary lookups use negative integer keys. Confirmed keys in the common movement path include `-2`, `-3`, `-5`, `-6` and `-7`. An observed Run-specific branch additionally looks up `-8`, `-2` and `-4`.
-- The `GameFacade.IsFourSymbolsMode()` predicate at RVA `0x11D1E20` gates a further lookup using key `-9`.
-- A non-null owner branch performs a lookup using key `-10`.
+- In the owner branch (`r9 != 0`), the native ARM `MVN` immediates decode to special-run keys `-2`, `-4`, `-6`, `-7` and `-8`.
+- In the Run-specific branch (`r8 != 0`), the additional keys are `-9`, `-3` and `-5`. After that branch sets its internal branch marker, `GameFacade.IsFourSymbolsMode()` at RVA `0x11D1E20` gates key `-10`, and the branch then applies key `-11`.
+These are recovered call arguments. They should not be relabelled as `owner` keys: the native `r4` flag is explicitly set by the Run branch before the `-10`/`-11` checks.
 - The Dash and SwimmingDash selector branches separately use key `-1`.
 
 The exact predicate/selector conditions controlling every key are not completely mapped. The keys above are observed call inputs, not a claim that every key is applied to every selector.
