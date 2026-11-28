@@ -20,6 +20,7 @@ on:
       - "tools/ffnova_studio.py"
       - "tools/test_ffnova_asset_studio.py"
       - "tools/test_ffnova_deep_extraction.py"
+      - "tools/test_ffnova_asset_extractor.py"
       - "integrations/unity/Editor/FFNOVAAssetStudioBridge.cs"
       - "integrations/typescript/**"
       - ".github/workflows/ffnova-asset-studio-tests.yml"
