@@ -779,7 +779,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Inventory and signature-probe only; do not load UnityPy")
     parser.add_argument("--max-depth", type=int, default=MAX_ARCHIVE_DEPTH)
     parser.add_argument("--max-members", type=int, default=MAX_ARCHIVE_MEMBERS)
-    parser.add_argument("--max-expanded-gib", type=int, default=100)
+    parser.add_argument("--max-expanded-gib", type=int, default=64)
     return parser
 
 
