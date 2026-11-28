@@ -63,6 +63,7 @@ jobs:
             "--workpath", "build\work",
             "--add-data", "tools\ffnova_asset_studio\assets;tools\ffnova_asset_studio\assets",
             "--collect-all", "PySide6",
+            "--collect-all", "shiboken6",
             "--collect-all", "UnityPy",
             "--collect-all", "lz4",
             "--collect-all", "zstandard",
@@ -96,7 +97,8 @@ jobs:
       - name: Compile 64-bit setup executable
         shell: pwsh
         run: |
-          $compiler = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          $programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
+          $compiler = Join-Path $programFilesX86 "Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $compiler)) { throw "ISCC.exe was not found." }
           & $compiler "installer\FFNOVAAssetStudio.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
