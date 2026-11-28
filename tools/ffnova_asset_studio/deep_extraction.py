@@ -733,16 +733,16 @@ def run_from_inputs(
                 failed_root = staging / f"{label}_FAILED_INPUT"
                 failed_root.mkdir(parents=True, exist_ok=False)
                 primary_roots.append(failed_root)
-        discovered_roots = primary_roots + extra_roots
-
-        # The legacy extractor accepts APK and OBB directories separately.
-        # Empty placeholders let the same tested pipeline handle any input count.
+        # Reserve the first two legacy slots for the user's first two inputs.
+        # Nested archives always remain additional roots; they must not be
+        # mistaken for a separate OBB merely because the first APK contains one.
         placeholders: list[Path] = []
-        while len(discovered_roots) < 2:
+        while len(primary_roots) < 2:
             placeholder = staging / f"EMPTY_INPUT_{len(placeholders) + 1}"
             placeholder.mkdir(parents=True, exist_ok=False)
             placeholders.append(placeholder)
-            discovered_roots.append(placeholder)
+            primary_roots.append(placeholder)
+        discovered_roots = primary_roots + extra_roots
 
         args = SimpleNamespace(
             apk_root=discovered_roots[0],
