@@ -160,6 +160,34 @@ class DeepExtractionCliTests(unittest.TestCase):
                 (output / "AssetRipper_UnityProject" / "marker.txt").is_file()
             )
 
+    def test_mixed_archive_and_directory_inputs_preserve_user_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            apk_archive = root / "base.apk"
+            with zipfile.ZipFile(apk_archive, "w") as archive:
+                archive.writestr("assets/asset.bundle", b"UnityFS")
+            obb_directory = root / "obb-data"
+            obb_directory.mkdir()
+            (obb_directory / "main.bundle").write_bytes(b"UnityFS")
+            output = root / "extract-output"
+            observed = {}
+
+            def capture_extractor(args):
+                observed["apk_root"] = args.apk_root
+                observed["obb_data"] = args.obb_data
+                return 0
+
+            with patch(
+                "tools.ffnova_asset_studio.deep_extraction.run_unity_extractor",
+                side_effect=capture_extractor,
+            ):
+                result = run_from_inputs([apk_archive, obb_directory], output)
+
+            self.assertEqual(result, 0)
+            self.assertTrue(observed["apk_root"].name.startswith("INPUT_01_"))
+            self.assertEqual(observed["obb_data"], obb_directory)
+            self.assertTrue((output / "reports" / "archive_expansion_report.json").is_file())
+
     def test_output_may_not_be_inside_source_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
