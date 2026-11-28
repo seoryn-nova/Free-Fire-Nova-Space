@@ -568,10 +568,31 @@ def process_container(
                     object_row["status"] = "NO_EXPORT_WRITTEN" if object_type in EXPORTABLE_TYPES else "RAW_UNAVAILABLE"
             except Exception as exc:
                 message = f"{type(exc).__name__}: {exc}"
-                object_row["status"] = "EXPORT_FAILED"
-                object_row["error"] = message
+                # Even when decoding/typetree export fails, preserve this object's
+                # original serialized bytes whenever UnityPy exposes them.
+                try:
+                    raw_written = export_raw_unity_object(obj, name, destination)
+                except Exception as raw_exc:
+                    raw_written = []
+                    message += f"; raw fallback failed: {type(raw_exc).__name__}: {raw_exc}"
+                if raw_written:
+                    result.exported_objects += 1
+                    relative_written = []
+                    for path_text in raw_written:
+                        written_path = Path(path_text)
+                        try:
+                            relative_written.append(written_path.resolve().relative_to(output_root.resolve()).as_posix())
+                        except ValueError:
+                            relative_written.append(path_text)
+                    result.exported_paths.extend(relative_written)
+                    object_row["exported_paths"] = relative_written
+                    object_row["status"] = "RAW_EXPORTED_AFTER_FAILURE"
+                    object_row["error"] = message
+                else:
+                    object_row["status"] = "EXPORT_FAILED"
+                    object_row["error"] = message
                 result.warnings.append(
-                    f"Object export failed: type={object_type}, name={name!r}, path_id={path_id}: {message}"
+                    f"Object export issue: type={object_type}, name={name!r}, path_id={path_id}: {message}"
                 )
             if object_manifest_stream is not None:
                 object_manifest_stream.write(json.dumps(object_row, ensure_ascii=False, default=json_default) + "\n")
@@ -581,6 +602,19 @@ def process_container(
         result.status = "UNITYPY_LOAD_FAILED"
         result.error = f"{type(exc).__name__}: {exc}"
         return result
+
+
+def is_container_fully_exported(result: ContainerResult) -> bool:
+    """True only when every parsed object has an exported representation.
+
+    A partially exported container must remain eligible for raw preservation;
+    one successful object must not hide a failed sibling object.
+    """
+    return (
+        result.status == "EXTRACTED"
+        and result.objects_seen > 0
+        and result.exported_objects == result.objects_seen
+    )
 
 
 def copy_unparsed_payload(source_path: Path, source_root: Path, output_root: Path, label: str) -> str:
@@ -717,7 +751,7 @@ def run(args: argparse.Namespace) -> int:
                 data = row.__dict__
                 data["split_parts"] = [safe_relative(group_root, p) for p in parts]
                 result_rows.append(data)
-                if row.status in {"EXTRACTED", "LOADED_NO_EXPORTS", "LOADED_NO_OBJECTS"}:
+                if is_container_fully_exported(row):
                     loaded_source_paths.update(parts)
                 processed_count += 1
                 if processed_count % 10 == 0:
@@ -733,7 +767,7 @@ def run(args: argparse.Namespace) -> int:
                     _, size, digest, _ = probe_file(source_path)
                     row = ContainerResult(label, safe_relative(root, source_path), signature, size, digest, "PROBE_ONLY")
                 result_rows.append(row.__dict__)
-                if row.status in {"EXTRACTED", "LOADED_NO_EXPORTS", "LOADED_NO_OBJECTS"}:
+                if is_container_fully_exported(row):
                     loaded_source_paths.add(source_path)
                 processed_count += 1
                 if processed_count % 10 == 0:
