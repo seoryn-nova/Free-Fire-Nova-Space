@@ -513,6 +513,45 @@ internal static class Program
             AssertNear(attributes.GetSpecialRunSpeedScale(-7), 0.65f, "Stored special speed scale lookup");
             attributes.SpecialRunSpeedScale.Remove(-7);
 
+            attributes.SpecialRunSpeedScale[-1] = 0.9f;
+            attributes.SpecialRunSpeedScale[-2] = 0.3f;
+            attributes.SpecialRunSpeedScale[-3] = 0.8f;
+            attributes.SpecialRunSpeedScale[-4] = 0.2f;
+            attributes.SpecialRunSpeedScale[-5] = 0.7f;
+            attributes.SpecialRunSpeedScale[-6] = 0.6f;
+            attributes.SpecialRunSpeedScale[-7] = 0.5f;
+            attributes.SpecialRunSpeedScale[-8] = 0.4f;
+            attributes.SpecialRunSpeedScale[-9] = 0.1f;
+            attributes.SpecialRunSpeedScale[-10] = 0.95f;
+            float expectedOwnerRunModifier = COW.GameVarDef.ShoalSpeedScale * player.DamageZoneSpeedScale *
+                0.9f * 0.8f * 0.7f * 0.6f * 0.5f *
+                0.4f * 0.3f * 0.2f * 0.1f * 0.95f * 0.3f;
+            float actualOwnerRunModifier = attributes.GetVerifiedSharedMovementModifier(
+                true, true, true, true, player.DamageZoneSpeedScale, true, true);
+            AssertNear(actualOwnerRunModifier, expectedOwnerRunModifier, "Owner + shoal + DamageZone + Run + FourSymbols modifier order");
+
+            float expectedWithoutShoal = player.DamageZoneSpeedScale *
+                0.9f * 0.8f * 0.7f * 0.6f * 0.5f *
+                0.4f * 0.3f * 0.2f * 0.1f * 0.95f * 0.3f;
+            AssertNear(
+                attributes.GetVerifiedSharedMovementModifier(true, true, true, false, player.DamageZoneSpeedScale, true, true),
+                expectedWithoutShoal,
+                "Shoal modifier guard disabled");
+
+            float expectedRunOnly = 0.4f * 0.3f * 0.2f * 0.1f * 0.95f;
+            AssertNear(
+                attributes.GetVerifiedSharedMovementModifier(false, true, false, false, 1.0f, true, true),
+                expectedRunOnly,
+                "Run-only special key path without owner branch");
+
+            float expectedOwnerOnly = player.DamageZoneSpeedScale * 0.9f * 0.8f * 0.7f * 0.6f * 0.5f;
+            AssertNear(
+                attributes.GetVerifiedSharedMovementModifier(true, true, false, false, player.DamageZoneSpeedScale, false, false),
+                expectedOwnerOnly,
+                "Owner modifier path without Run branch");
+
+            attributes.SpecialRunSpeedScale.Clear();
+
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Run), 3.25f, "Run");
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 1.9f, "Crouch");
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Creep), 0.8f, "Creep");
