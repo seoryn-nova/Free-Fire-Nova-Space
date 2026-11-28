@@ -14,7 +14,7 @@ internal static class Program
             FieldInfo slotIndexField = typeof(TssSdtLongSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert(slotIndexField != null, "LongSlot index field was not found.");
             int initialSlotIndex = (int)slotIndexField.GetValue(new TssSdtLongSlot());
-            Assert(initialSlotIndex >= 0 && initialSlotIndex < 3, "Initial LongSlot index must be within the 3-entry array.");
+            Assert(initialSlotIndex == 0, "An uninitialized Int XOR key must produce initial LongSlot index zero.");
 
             int randomIndexBeforeKeyGeneration = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndexBeforeKeyGeneration == 0, "Uninitialized native int key should read as zero.");
