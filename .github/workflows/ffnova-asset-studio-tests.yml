@@ -1,0 +1,33 @@
+name: FFNOVA Asset Studio Tests
+
+on:
+  push:
+    paths:
+      - "tools/ffnova_asset_studio/**"
+      - "tools/ffnova_studio.py"
+      - "tools/test_ffnova_asset_studio.py"
+      - "integrations/unity/Editor/FFNOVAAssetStudioBridge.cs"
+      - "integrations/typescript/algorithm-registry.ts"
+      - ".github/workflows/ffnova-asset-studio-tests.yml"
+  pull_request:
+    paths:
+      - "tools/ffnova_asset_studio/**"
+      - "tools/ffnova_studio.py"
+      - "tools/test_ffnova_asset_studio.py"
+      - ".github/workflows/ffnova-asset-studio-tests.yml"
+  workflow_dispatch:
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python modules
+        run: python -m compileall -q tools/ffnova_asset_studio tools/ffnova_studio.py tools/test_ffnova_asset_studio.py
+      - name: Run Asset Studio unit tests
+        run: python -m unittest tools.test_ffnova_asset_studio -v
+      - name: Check CLI help
+        run: python tools/ffnova_studio.py --help

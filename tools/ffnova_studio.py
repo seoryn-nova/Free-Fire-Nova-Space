@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Command-line interface for FFNOVA Asset Studio."""
+from __future__ import annotations
+import argparse
+import json
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from tools.ffnova_asset_studio.engine import analyze_workspace, generate_systems, verify_workspace  # noqa: E402
+
+
+def add_analysis_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--root", type=Path, default=REPO_ROOT, help="Repository/evidence root")
+    parser.add_argument("--export-root", type=Path, default=None,
+                        help="Extractor output folder containing reports/object_inventory.jsonl")
+    parser.add_argument("--unity-project", type=Path, default=None, help="Unity project root containing Assets/")
+    parser.add_argument("--symbols", type=Path, default=None, help="Folder containing types.csv, fields.csv, methods.csv")
+    parser.add_argument("--docs", type=Path, default=None, help="Additional analysis-document directory")
+    parser.add_argument("--output", type=Path, required=True, help="Output folder; source project remains read-only")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    pipeline = sub.add_parser("pipeline", help="Analyze, generate candidate system scaffolds, and verify")
+    add_analysis_arguments(pipeline)
+    pipeline.add_argument("--min-score", type=float, default=0.12)
+
+    analyze = sub.add_parser("analyze", help="Build the evidence graph and system candidate ranking")
+    add_analysis_arguments(analyze)
+
+    generate = sub.add_parser("generate", help="Generate isolated system plans and C# evidence contracts")
+    generate.add_argument("--analysis", type=Path, required=True)
+    generate.add_argument("--output", type=Path, required=True)
+    generate.add_argument("--min-score", type=float, default=0.12)
+
+    verify = sub.add_parser("verify", help="Validate graph integrity and generated evidence provenance")
+    verify.add_argument("--analysis", type=Path, required=True)
+    verify.add_argument("--generated", type=Path, default=None)
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    try:
+        if args.command in {"pipeline", "analyze"}:
+            output = args.output.resolve()
+            analysis_dir = output / "analysis" if args.command == "pipeline" else output
+            summary = analyze_workspace(
+                root=args.root, output=analysis_dir, export_root=args.export_root,
+                unity_project=args.unity_project, symbol_root=args.symbols, docs_root=args.docs,
+            )
+            payload = {"analysis": summary}
+            if args.command == "pipeline":
+                generated_dir = output / "generated"
+                payload["generation"] = generate_systems(analysis_dir, generated_dir, args.min_score)
+                payload["verification"] = verify_workspace(analysis_dir, generated_dir)
+                if payload["verification"]["status"] != "passed":
+                    print(json.dumps(payload, ensure_ascii=False, indent=2))
+                    return 3
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            return 0
+        if args.command == "generate":
+            result = generate_systems(args.analysis, args.output, args.min_score)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
+        result = verify_workspace(args.analysis, args.generated)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["status"] == "passed" else 3
+    except Exception as exc:
+        print(f"FFNOVA Asset Studio error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
