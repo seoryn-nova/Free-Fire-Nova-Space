@@ -22,6 +22,10 @@ internal static class Program
             FieldInfo shortSlotIndexField = typeof(TssSdtShortSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo ushortWrapperSlotField = typeof(TssSdtUshort).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo ushortSlotIndexField = typeof(TssSdtUshortSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo floatWrapperSlotField = typeof(TssSdtFloat).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo floatSlotIndexField = typeof(TssSdtFloatSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo doubleWrapperSlotField = typeof(TssSdtDouble).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo doubleSlotIndexField = typeof(TssSdtDoubleSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo intWrapperSlotField = typeof(TssSdtInt).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo intSlotIndexField = typeof(TssSdtIntSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo uintWrapperSlotField = typeof(TssSdtUint).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -35,7 +39,9 @@ internal static class Program
                    intWrapperSlotField != null && intSlotIndexField != null &&
                    uintWrapperSlotField != null && uintSlotIndexField != null &&
                    longWrapperSlotField != null && ulongWrapperSlotField != null &&
-                   ulongSlotIndexField != null, "Protected primitive wrapper/slot fields were not found.");
+                   ulongSlotIndexField != null && floatWrapperSlotField != null &&
+                   floatSlotIndexField != null && doubleWrapperSlotField != null &&
+                   doubleSlotIndexField != null, "Protected primitive wrapper/slot fields were not found.");
 
             int randomIndexBeforeKeyGeneration = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndexBeforeKeyGeneration == 0, "Uninitialized native int key should read as zero.");
@@ -54,6 +60,16 @@ internal static class Program
             TssSdtUshortSlot emptyUshortSlot = (TssSdtUshortSlot)ushortWrapperSlotField.GetValue(emptyUshort);
             Assert(emptyUshortSlot != null, "NewTssSdtUshort must eagerly create its UshortSlot.");
             Assert((int)ushortSlotIndexField.GetValue(emptyUshortSlot) == 0, "UshortSlot must use index zero before the shared int XOR key is initialized.");
+
+            TssSdtFloat emptyFloat = TssSdtFloat.NewTssDtfFloat();
+            TssSdtFloatSlot emptyFloatSlot = (TssSdtFloatSlot)floatWrapperSlotField.GetValue(emptyFloat);
+            Assert(emptyFloatSlot != null, "NewTssDtfFloat must eagerly create its FloatSlot.");
+            Assert((int)floatSlotIndexField.GetValue(emptyFloatSlot) == 0, "FloatSlot must use index zero before the shared int XOR key is initialized.");
+
+            TssSdtDouble emptyDouble = TssSdtDouble.NewTssSdtDouble();
+            TssSdtDoubleSlot emptyDoubleSlot = (TssSdtDoubleSlot)doubleWrapperSlotField.GetValue(emptyDouble);
+            Assert(emptyDoubleSlot != null, "NewTssSdtDouble must eagerly create its DoubleSlot.");
+            Assert((int)doubleSlotIndexField.GetValue(emptyDoubleSlot) == 0, "DoubleSlot must use index zero before the shared int XOR key is initialized.");
 
             TssSdtInt emptyInt = TssSdtInt.NewTssSdtInt();
             TssSdtIntSlot emptyIntSlot = (TssSdtIntSlot)intWrapperSlotField.GetValue(emptyInt);
@@ -91,6 +107,13 @@ internal static class Program
             TssSdtUshortSlot keyedUshortSlot = new TssSdtUshortSlot();
             Assert((int)ushortSlotIndexField.GetValue(keyedUshortSlot) == effectiveIntXorKey % 3,
                    "UshortSlot constructor must use the shared int XOR key modulo 3.");
+
+            TssSdtFloatSlot keyedFloatSlot = new TssSdtFloatSlot();
+            Assert((int)floatSlotIndexField.GetValue(keyedFloatSlot) == effectiveIntXorKey % 3,
+                   "FloatSlot constructor must use the shared int XOR key modulo 3.");
+            TssSdtDoubleSlot keyedDoubleSlot = new TssSdtDoubleSlot();
+            Assert((int)doubleSlotIndexField.GetValue(keyedDoubleSlot) == effectiveIntXorKey % 3,
+                   "DoubleSlot constructor must use the shared int XOR key modulo 3.");
 
             TssSdtIntSlot keyedIntSlot = new TssSdtIntSlot();
             int keyedIntSlotIndex = (int)intSlotIndexField.GetValue(keyedIntSlot);
@@ -335,6 +358,64 @@ internal static class Program
             TssSdtLong nullLong = null;
             Assert((long)nullLong == 0L, "Null protected long must convert to zero.");
 
+            float[] rawFloatValues = {
+                0.0f, -0.0f, 1.25f, -2.5f, float.MaxValue, float.MinValue,
+                float.PositiveInfinity, float.NegativeInfinity, float.NaN
+            };
+            TssSdtFloatSlot rotatingFloatSlot = new TssSdtFloatSlot();
+            for (int i = 0; i < rawFloatValues.Length; i++)
+            {
+                rotatingFloatSlot.SetValue(rawFloatValues[i]);
+                float decoded = rotatingFloatSlot.GetValue();
+                int expectedBits = BitConverter.ToInt32(BitConverter.GetBytes(rawFloatValues[i]), 0);
+                int actualBits = BitConverter.ToInt32(BitConverter.GetBytes(decoded), 0);
+                Assert(actualBits == expectedBits, "FloatSlot bit-preserving XOR round-trip failed at index " + i + ".");
+            }
+
+            TssSdtFloat protectedFloat = -123.5f;
+            Assert(BitConverter.ToInt32(BitConverter.GetBytes((float)protectedFloat), 0) ==
+                   BitConverter.ToInt32(BitConverter.GetBytes(-123.5f), 0), "Protected float implicit conversion failed.");
+            TssSdtFloat incrementedFloat = ++protectedFloat;
+            Assert((float)incrementedFloat == -122.5f, "Protected float increment failed.");
+            TssSdtFloat decrementedFloat = --incrementedFloat;
+            Assert((float)decrementedFloat == -123.5f, "Protected float decrement failed.");
+            Assert(protectedFloat == decrementedFloat, "Protected float equality failed.");
+            Assert(!(protectedFloat != decrementedFloat), "Protected float inequality failed.");
+            Assert(protectedFloat.Equals((object)decrementedFloat), "Protected float Equals failed.");
+            Assert(protectedFloat.GetHashCode() == (-123.5f).GetHashCode(), "Protected float hash code failed.");
+            Assert(protectedFloat.ToString() == (-123.5f).ToString(), "Protected float ToString failed.");
+            TssSdtFloat nullFloat = null;
+            Assert((float)nullFloat == 0.0f, "Null protected float must convert to zero.");
+
+            double[] rawDoubleValues = {
+                0.0, -0.0, 1.25, -2.5, double.MaxValue, double.MinValue,
+                double.PositiveInfinity, double.NegativeInfinity, double.NaN
+            };
+            TssSdtDoubleSlot rotatingDoubleSlot = new TssSdtDoubleSlot();
+            for (int i = 0; i < rawDoubleValues.Length; i++)
+            {
+                rotatingDoubleSlot.SetValue(rawDoubleValues[i]);
+                double decoded = rotatingDoubleSlot.GetValue();
+                long expectedBits = BitConverter.ToInt64(BitConverter.GetBytes(rawDoubleValues[i]), 0);
+                long actualBits = BitConverter.ToInt64(BitConverter.GetBytes(decoded), 0);
+                Assert(actualBits == expectedBits, "DoubleSlot bit-preserving XOR round-trip failed at index " + i + ".");
+            }
+
+            TssSdtDouble protectedDouble = -9876.125;
+            Assert(BitConverter.ToInt64(BitConverter.GetBytes((double)protectedDouble), 0) ==
+                   BitConverter.ToInt64(BitConverter.GetBytes(-9876.125), 0), "Protected double implicit conversion failed.");
+            TssSdtDouble incrementedDouble = ++protectedDouble;
+            Assert((double)incrementedDouble == -9875.125, "Protected double increment failed.");
+            TssSdtDouble decrementedDouble = --incrementedDouble;
+            Assert((double)decrementedDouble == -9876.125, "Protected double decrement failed.");
+            Assert(protectedDouble == decrementedDouble, "Protected double equality failed.");
+            Assert(!(protectedDouble != decrementedDouble), "Protected double inequality failed.");
+            Assert(protectedDouble.Equals((object)decrementedDouble), "Protected double Equals failed.");
+            Assert(protectedDouble.GetHashCode() == (-9876.125).GetHashCode(), "Protected double hash code failed.");
+            Assert(protectedDouble.ToString() == (-9876.125).ToString(), "Protected double ToString failed.");
+            TssSdtDouble nullDouble = null;
+            Assert((double)nullDouble == 0.0, "Null protected double must convert to zero.");
+
             TssSdtSmallFloat value = TssSdtSmallFloat.NewTssSdtSmallFloat();
             float[] values = { 1.25f, -2.5f, 0.125f, 7.75f, -8.875f, 0.0f, 12.5f };
 
@@ -396,7 +477,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected byte/short/ushort/int/uint/long/ulong wrappers and slots, XOR keys, fixed-point small-float storage, model links, and 12 movement selectors.");
+            Console.WriteLine("PASS: protected byte/short/ushort/int/uint/long/ulong/float/double wrappers and slots, bit-preserving XOR storage, fixed-point small-float, model links, and 12 movement selectors.");
             return 0;
         }
         catch (Exception exception)
