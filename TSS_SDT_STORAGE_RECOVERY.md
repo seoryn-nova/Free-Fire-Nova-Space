@@ -39,7 +39,7 @@ The random calls resolve to `System.Random.Next(int minValue, int maxValue)` (Ty
 - `TssSdtLongSlot.cs`
 - `TssSdtSmallFloat.cs`
 
-These declarations are in the global namespace, matching the recovered TypeDefs. The factory implementation is intentionally limited to the three methods required by the movement float wrapper; byte/short/int/uint/ulong encoders and the other TssSdt wrapper types are not claimed as restored.
+These declarations are in the global namespace, matching the recovered TypeDefs. The factory implementation restores the four methods used or independently verified in this movement-storage slice: GetValueArraySize, GetRandomValueIndex, GetIntXORKey, and GetLongXORKey. The short/ushort/uint/ulong encoders and the other TssSdt wrapper types are not claimed as restored.
 
 ## Limits and next gate
 
