@@ -2,6 +2,8 @@ import gzip
 import json
 import tempfile
 import unittest
+import urllib.error
+import urllib.request
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,6 +12,7 @@ from tools.ffnova_asset_studio.deep_extraction import (
     ExpansionBudget,
     _archive_kind,
     _extract_zip,
+    _LocalAssetRipperRedirectHandler,
     _safe_member_name,
     _seven_zip_listing,
     _validate_assetripper_url,
@@ -134,6 +137,19 @@ class DeepExtractionCliTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     _validate_assetripper_url(value)
+
+    def test_assetripper_redirect_cannot_leave_configured_localhost(self):
+        handler = _LocalAssetRipperRedirectHandler("http://127.0.0.1:50815")
+        request = urllib.request.Request("http://127.0.0.1:50815/Reset")
+        allowed = handler.redirect_request(
+            request, None, 302, "Found", {}, "http://127.0.0.1:50815/"
+        )
+        self.assertIsNotNone(allowed)
+        with self.assertRaises(urllib.error.URLError):
+            handler.redirect_request(
+                request, None, 307, "Temporary Redirect", {},
+                "http://example.com/collect",
+            )
 
     def test_assetripper_api_performs_reset_load_and_both_exports(self):
         with tempfile.TemporaryDirectory() as tmp:
