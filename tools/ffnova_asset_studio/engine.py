@@ -6,7 +6,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 
-STUDIO_VERSION = "0.2.0"
+from .extraction_algorithms import register_extraction_audit_algorithms
+
+STUDIO_VERSION = "0.3.0"
 TARGET = "Free Fire 1.62.2"
 SKIP_DIRS = {".git", "Library", "Temp", "Obj", "Build", "Builds", "node_modules", "__pycache__", ".venv", "venv", "raw_unparsed"}
 SERIALIZED_EXTENSIONS = {".unity", ".prefab", ".asset", ".mat", ".controller", ".anim", ".overridecontroller", ".physicmaterial", ".rendertexture", ".guiskin", ".mask", ".playable", ".mixer", ".lighting", ".flare", ".cubemap", ".spriteatlas", ".preset"}
@@ -57,11 +59,6 @@ PLUGIN_REFERENCES = [
 
 def stable_id(prefix: str, value: str) -> str:
     return prefix + ":" + hashlib.sha256(value.encode("utf-8", "replace")).hexdigest()[:20]
-
-def normalize_text(value: Any) -> str:
-    if value is None: return ""
-    if isinstance(value, (dict, list, tuple)): return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
-    return str(value)
 
 def normalize_text(value: Any) -> str:
     if value is None:
@@ -256,6 +253,7 @@ def _builtin_algorithms() -> AlgorithmRegistry:
     registry.register("dependency_pagerank", dependency_rank)
     registry.register("reference_health", reference_health)
     registry.register("evidence_diversity", evidence_diversity)
+    register_extraction_audit_algorithms(registry)
     return registry
 
 def _find_named_files(root: Path, names: set[str]) -> list[Path]:
@@ -324,9 +322,18 @@ def _add_object_inventory(graph: EvidenceGraph, path: Path, warnings: list[dict[
         type_id = stable_id("unity-type", object_type)
         graph.add_node(container_id, "container", container, source=source)
         graph.add_node(type_id, "asset-type", object_type)
-        graph.add_node(object_id, "asset", name, source=source, container=container, object_index=index,
-                       path_id=path_id, export_status=normalize_text(row.get("status")),
-                       exported_paths=row.get("exported_paths") or [])
+        attributes = {
+            "source": source,
+            "container": container,
+            "object_index": index,
+            "path_id": path_id,
+            "object_type": object_type,
+            "export_status": normalize_text(row.get("status")),
+            "exported_paths": row.get("exported_paths") or [],
+        }
+        if "raw_payload_preserved" in row:
+            attributes["raw_payload_preserved"] = row.get("raw_payload_preserved") is True
+        graph.add_node(object_id, "asset", name, **attributes)
         graph.add_edge(container_id, object_id, "contains-object", .99, str(path))
         graph.add_edge(object_id, type_id, "has-type", .99, str(path))
         for exported in row.get("exported_paths") or []:
@@ -337,26 +344,77 @@ def _add_object_inventory(graph: EvidenceGraph, path: Path, warnings: list[dict[
     return count
 
 def _add_unity_snapshot(graph: EvidenceGraph, path: Path, warnings: list[dict[str, Any]]) -> int:
-    try: payload = read_json(path)
+    """Import either the legacy JSON snapshot or a memory-bounded JSONL snapshot."""
+    if path.suffix.lower() == ".jsonl":
+        count = 0
+        lookup: dict[str, str] = {}
+        for row in iter_jsonl_records(path, warnings):
+            asset_path = normalize_text(row.get("path") or row.get("assetPath"))
+            if not asset_path:
+                continue
+            node_id = stable_id("unity-asset", asset_path)
+            lookup[asset_path] = node_id
+            graph.add_node(
+                node_id,
+                "unity-asset",
+                asset_path,
+                guid=normalize_text(row.get("guid")),
+                asset_type=normalize_text(row.get("type") or row.get("assetType")),
+                source_extension=normalize_text(row.get("sourceExtension")),
+                importer_type=normalize_text(row.get("importerType")),
+                asset_bundle=normalize_text(row.get("assetBundleName")),
+                sub_asset_types=row.get("subAssetTypes") or [],
+            )
+            count += 1
+        # Second streaming pass builds dependencies without keeping every JSON row
+        # in RAM. The path->node map is much smaller than full Unity object records.
+        for row in iter_jsonl_records(path, warnings):
+            asset_path = normalize_text(row.get("path") or row.get("assetPath"))
+            source_id = lookup.get(asset_path)
+            if not source_id:
+                continue
+            for dep in row.get("dependencies") or []:
+                target_id = lookup.get(normalize_text(dep))
+                if target_id:
+                    graph.add_edge(source_id, target_id, "unity-dependency", .99, str(path))
+        return count
+
+    try:
+        payload = read_json(path)
     except Exception as exc:
-        warnings.append({"file": str(path), "error": f"snapshot_read_failed:{exc}"}); return 0
+        warnings.append({"file": str(path), "error": f"snapshot_read_failed:{exc}"})
+        return 0
     rows = payload.get("assets", []) if isinstance(payload, dict) else payload
     if not isinstance(rows, list):
-        warnings.append({"file": str(path), "error": "snapshot_assets_not_array"}); return 0
-    lookup, clean = {}, []
+        warnings.append({"file": str(path), "error": "snapshot_assets_not_array"})
+        return 0
+    lookup: dict[str, str] = {}
+    clean: list[dict[str, Any]] = []
     for row in rows:
-        if not isinstance(row, dict): continue
+        if not isinstance(row, dict):
+            continue
         asset_path = normalize_text(row.get("path") or row.get("assetPath"))
-        if not asset_path: continue
+        if not asset_path:
+            continue
         node_id = stable_id("unity-asset", asset_path)
-        lookup[asset_path] = node_id; clean.append(row)
-        graph.add_node(node_id, "unity-asset", asset_path, guid=normalize_text(row.get("guid")),
-                       asset_type=normalize_text(row.get("type") or row.get("assetType")))
+        lookup[asset_path] = node_id
+        clean.append(row)
+        graph.add_node(
+            node_id,
+            "unity-asset",
+            asset_path,
+            guid=normalize_text(row.get("guid")),
+            asset_type=normalize_text(row.get("type") or row.get("assetType")),
+        )
     for row in clean:
         asset_path = normalize_text(row.get("path") or row.get("assetPath"))
+        source_id = lookup.get(asset_path)
+        if not source_id:
+            continue
         for dep in row.get("dependencies") or []:
             target_id = lookup.get(normalize_text(dep))
-            if target_id: graph.add_edge(lookup[asset_path], target_id, "unity-dependency", .99, str(path))
+            if target_id:
+                graph.add_edge(source_id, target_id, "unity-dependency", .99, str(path))
     return len(clean)
 
 def _add_unity_project(graph: EvidenceGraph, project: Path,
@@ -522,7 +580,7 @@ def analyze_workspace(root: Path, output: Path, export_root: Optional[Path] = No
                "il2cpp_types": 0, "il2cpp_fields": 0, "il2cpp_methods": 0, "analysis_documents": 0}
     inventory = _first_named(export_root, {"object_inventory.jsonl"})
     if inventory: metrics["object_inventory_records"] = _add_object_inventory(graph, inventory, warnings)
-    snapshot = _first_named(root, {"unity_asset_snapshot.json"})
+    snapshot = _first_named(root, {"unity_asset_snapshot.jsonl", "unity_asset_snapshot.json"})
     if snapshot: metrics["unity_snapshot_assets"] = _add_unity_snapshot(graph, snapshot, warnings)
     if unity_project:
         um = _add_unity_project(graph, unity_project.resolve(), warnings, unresolved)
