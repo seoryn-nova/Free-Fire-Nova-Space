@@ -16,6 +16,12 @@ internal static class Program
             int longSlotInitialIndex = (int)longSlotIndexField.GetValue(new TssSdtLongSlot());
             Assert(longSlotInitialIndex == 0, "An uninitialized shared Int XOR key must produce initial LongSlot index zero.");
 
+            FieldInfo byteWrapperSlotField = typeof(TssSdtByte).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo byteSlotIndexField = typeof(TssSdtByteSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo shortWrapperSlotField = typeof(TssSdtShort).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo shortSlotIndexField = typeof(TssSdtShortSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo ushortWrapperSlotField = typeof(TssSdtUshort).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo ushortSlotIndexField = typeof(TssSdtUshortSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo intWrapperSlotField = typeof(TssSdtInt).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo intSlotIndexField = typeof(TssSdtIntSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo uintWrapperSlotField = typeof(TssSdtUint).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -23,13 +29,31 @@ internal static class Program
             FieldInfo longWrapperSlotField = typeof(TssSdtLong).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo ulongWrapperSlotField = typeof(TssSdtUlong).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo ulongSlotIndexField = typeof(TssSdtUlongSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert(intWrapperSlotField != null && intSlotIndexField != null &&
+            Assert(byteWrapperSlotField != null && byteSlotIndexField != null &&
+                   shortWrapperSlotField != null && shortSlotIndexField != null &&
+                   ushortWrapperSlotField != null && ushortSlotIndexField != null &&
+                   intWrapperSlotField != null && intSlotIndexField != null &&
                    uintWrapperSlotField != null && uintSlotIndexField != null &&
                    longWrapperSlotField != null && ulongWrapperSlotField != null &&
-                   ulongSlotIndexField != null, "Protected integer/unsigned/long fields were not found.");
+                   ulongSlotIndexField != null, "Protected primitive wrapper/slot fields were not found.");
 
             int randomIndexBeforeKeyGeneration = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndexBeforeKeyGeneration == 0, "Uninitialized native int key should read as zero.");
+
+            TssSdtByte emptyByte = TssSdtByte.NewTssSdtByte();
+            TssSdtByteSlot emptyByteSlot = (TssSdtByteSlot)byteWrapperSlotField.GetValue(emptyByte);
+            Assert(emptyByteSlot != null, "NewTssSdtByte must eagerly create its ByteSlot.");
+            Assert((int)byteSlotIndexField.GetValue(emptyByteSlot) == 0, "ByteSlot must use index zero before the shared int XOR key is initialized.");
+
+            TssSdtShort emptyShort = TssSdtShort.NewTssSdtShort();
+            TssSdtShortSlot emptyShortSlot = (TssSdtShortSlot)shortWrapperSlotField.GetValue(emptyShort);
+            Assert(emptyShortSlot != null, "NewTssSdtShort must eagerly create its ShortSlot.");
+            Assert((int)shortSlotIndexField.GetValue(emptyShortSlot) == 0, "ShortSlot must use index zero before the shared int XOR key is initialized.");
+
+            TssSdtUshort emptyUshort = TssSdtUshort.NewTssSdtUshort();
+            TssSdtUshortSlot emptyUshortSlot = (TssSdtUshortSlot)ushortWrapperSlotField.GetValue(emptyUshort);
+            Assert(emptyUshortSlot != null, "NewTssSdtUshort must eagerly create its UshortSlot.");
+            Assert((int)ushortSlotIndexField.GetValue(emptyUshortSlot) == 0, "UshortSlot must use index zero before the shared int XOR key is initialized.");
 
             TssSdtInt emptyInt = TssSdtInt.NewTssSdtInt();
             TssSdtIntSlot emptyIntSlot = (TssSdtIntSlot)intWrapperSlotField.GetValue(emptyInt);
@@ -57,6 +81,16 @@ internal static class Program
                 Assert(effectiveIntXorKey == firstIntXorKey, "A nonzero Int XOR key must be cached.");
             Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == effectiveIntXorKey,
                    "GetRandomValueIndex must read the current cached Int XOR key.");
+
+            TssSdtByteSlot keyedByteSlot = new TssSdtByteSlot();
+            Assert((int)byteSlotIndexField.GetValue(keyedByteSlot) == effectiveIntXorKey % 3,
+                   "ByteSlot constructor must use the shared int XOR key modulo 3.");
+            TssSdtShortSlot keyedShortSlot = new TssSdtShortSlot();
+            Assert((int)shortSlotIndexField.GetValue(keyedShortSlot) == effectiveIntXorKey % 3,
+                   "ShortSlot constructor must use the shared int XOR key modulo 3.");
+            TssSdtUshortSlot keyedUshortSlot = new TssSdtUshortSlot();
+            Assert((int)ushortSlotIndexField.GetValue(keyedUshortSlot) == effectiveIntXorKey % 3,
+                   "UshortSlot constructor must use the shared int XOR key modulo 3.");
 
             TssSdtIntSlot keyedIntSlot = new TssSdtIntSlot();
             int keyedIntSlotIndex = (int)intSlotIndexField.GetValue(keyedIntSlot);
@@ -97,6 +131,93 @@ internal static class Program
             Assert(protectedInt.ToString() == "123456789", "Protected int ToString failed.");
             TssSdtInt nullInt = null;
             Assert((int)nullInt == 0, "Null protected int must convert to zero.");
+
+            byte firstByteKey = TssSdtDataTypeFactory.GetByteXORKey();
+            Assert(firstByteKey <= 254, "Byte XOR key must be in [0, 254].");
+            byte repeatedByteKey = TssSdtDataTypeFactory.GetByteXORKey();
+            if (firstByteKey != 0)
+                Assert(repeatedByteKey == firstByteKey, "A nonzero Byte XOR key must be cached.");
+            TssSdtDataTypeFactory.SetByteXORKey(0x5A);
+            Assert(TssSdtDataTypeFactory.GetByteXORKey() == 0x5A, "Native SetByteXORKey path must store the explicit byte key.");
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == effectiveIntXorKey,
+                   "Byte key operations must not overwrite the shared int index key.");
+
+            TssSdtByteSlot rotatingByteSlot = new TssSdtByteSlot();
+            byte[] byteValues = { 0, 1, 255, 128, 127, 42, 0x5A, 0 };
+            for (int i = 0; i < byteValues.Length; i++)
+            {
+                rotatingByteSlot.SetValue(byteValues[i]);
+                Assert(rotatingByteSlot.GetValue() == byteValues[i], "ByteSlot ring-buffer round-trip failed at index " + i + ".");
+            }
+            TssSdtByte protectedByte = 255;
+            Assert((byte)protectedByte == 255, "Protected byte conversion failed.");
+            TssSdtByte incrementedByte = ++protectedByte;
+            Assert((byte)incrementedByte == 0, "Protected byte increment must wrap modulo 2^8.");
+            TssSdtByte decrementedByte = --incrementedByte;
+            Assert((byte)decrementedByte == 255, "Protected byte decrement must wrap modulo 2^8.");
+            Assert(protectedByte == decrementedByte, "Protected byte equality failed.");
+            Assert(!(protectedByte != decrementedByte), "Protected byte inequality failed.");
+            Assert(protectedByte.Equals((object)decrementedByte), "Protected byte Equals failed.");
+            Assert(protectedByte.GetHashCode() == (255).GetHashCode(), "Protected byte hash code failed.");
+            Assert(protectedByte.ToString() == "255", "Protected byte ToString failed.");
+            TssSdtByte nullByte = null;
+            Assert((byte)nullByte == 0, "Null protected byte must convert to zero.");
+
+            short firstShortKey = TssSdtDataTypeFactory.GetShortXORKey();
+            Assert(firstShortKey >= short.MinValue && firstShortKey <= short.MaxValue,
+                   "Short XOR key must fit signed Int16.");
+            short repeatedShortKey = TssSdtDataTypeFactory.GetShortXORKey();
+            if (firstShortKey != 0)
+                Assert(repeatedShortKey == firstShortKey, "A nonzero Short XOR key must be cached.");
+            TssSdtShortSlot rotatingShortSlot = new TssSdtShortSlot();
+            short[] shortValues = { 0, -1, short.MinValue, short.MaxValue, 12345, -23456, 42, 0 };
+            for (int i = 0; i < shortValues.Length; i++)
+            {
+                rotatingShortSlot.SetValue(shortValues[i]);
+                Assert(rotatingShortSlot.GetValue() == shortValues[i], "ShortSlot ring-buffer round-trip failed at index " + i + ".");
+            }
+            TssSdtShort protectedShort = short.MaxValue;
+            Assert((short)protectedShort == short.MaxValue, "Protected short conversion failed.");
+            TssSdtShort incrementedShort = ++protectedShort;
+            Assert((short)incrementedShort == short.MinValue, "Protected short increment must wrap modulo 2^16.");
+            TssSdtShort decrementedShort = --incrementedShort;
+            Assert((short)decrementedShort == short.MaxValue, "Protected short decrement must wrap modulo 2^16.");
+            Assert(protectedShort == decrementedShort, "Protected short equality failed.");
+            Assert(!(protectedShort != decrementedShort), "Protected short inequality failed.");
+            Assert(protectedShort.Equals((object)decrementedShort), "Protected short Equals failed.");
+            Assert(protectedShort.GetHashCode() == (short.MaxValue).GetHashCode(), "Protected short hash code failed.");
+            Assert(protectedShort.ToString() == "32767", "Protected short ToString failed.");
+            TssSdtShort nullShort = null;
+            Assert((short)nullShort == 0, "Null protected short must convert to zero.");
+
+            ushort firstUshortKey = TssSdtDataTypeFactory.GetUshortXORKey();
+            Assert(firstUshortKey <= 65534, "Ushort XOR key must be in [0, 65534].");
+            ushort repeatedUshortKey = TssSdtDataTypeFactory.GetUshortXORKey();
+            if (firstUshortKey != 0)
+                Assert(repeatedUshortKey == firstUshortKey, "A nonzero Ushort XOR key must be cached.");
+            TssSdtUshortSlot rotatingUshortSlot = new TssSdtUshortSlot();
+            ushort[] ushortValues = { 0, 1, ushort.MaxValue, 0x8000, 0x7FFF, 12345, 42, 0 };
+            for (int i = 0; i < ushortValues.Length; i++)
+            {
+                rotatingUshortSlot.SetValue(ushortValues[i]);
+                Assert(rotatingUshortSlot.GetValue() == ushortValues[i], "UshortSlot ring-buffer round-trip failed at index " + i + ".");
+            }
+            TssSdtUshort protectedUshort = ushort.MaxValue;
+            Assert((ushort)protectedUshort == ushort.MaxValue, "Protected ushort conversion failed.");
+            TssSdtUshort incrementedUshort = ++protectedUshort;
+            Assert((ushort)incrementedUshort == 0, "Protected ushort increment must wrap modulo 2^16.");
+            TssSdtUshort decrementedUshort = --incrementedUshort;
+            Assert((ushort)decrementedUshort == ushort.MaxValue, "Protected ushort decrement must wrap modulo 2^16.");
+            Assert(protectedUshort == decrementedUshort, "Protected ushort equality failed.");
+            Assert(!(protectedUshort != decrementedUshort), "Protected ushort inequality failed.");
+            Assert(protectedUshort.Equals((object)decrementedUshort), "Protected ushort Equals failed.");
+            Assert(protectedUshort.GetHashCode() == (ushort.MaxValue).GetHashCode(), "Protected ushort hash code failed.");
+            Assert(protectedUshort.ToString() == "65535", "Protected ushort ToString failed.");
+            TssSdtUshort nullUshort = null;
+            Assert((ushort)nullUshort == 0, "Null protected ushort must convert to zero.");
+
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == effectiveIntXorKey,
+                   "Byte/Short/Ushort key generation must not overwrite the shared int index key.");
 
             TssSdtUint protectedUint = 0xF1234567u;
             Assert((uint)protectedUint == 0xF1234567u, "Protected uint implicit conversion round-trip failed.");
@@ -275,7 +396,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected int/uint/long/ulong wrappers and slots, XOR keys, fixed-point small-float storage, model links, and 12 movement selectors.");
+            Console.WriteLine("PASS: protected byte/short/ushort/int/uint/long/ulong wrappers and slots, XOR keys, fixed-point small-float storage, model links, and 12 movement selectors.");
             return 0;
         }
         catch (Exception exception)
