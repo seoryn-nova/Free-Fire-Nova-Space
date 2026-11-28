@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
+    QSpinBox,
     QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
@@ -144,8 +145,13 @@ class TaskWorker(QThread):
                 result_code = run_from_inputs(
                     self.task["inputs"],
                     self.task["output"],
+                    il2cpp_root=self.task.get("il2cpp_root") or None,
                     seven_zip=self.task.get("seven_zip") or None,
                     copy_unparsed=self.task["copy_unparsed"],
+                    probe_only=self.task.get("probe_only", False),
+                    max_depth=self.task.get("max_depth", 5),
+                    max_members=self.task.get("max_members", 250000),
+                    max_expanded_bytes=self.task.get("max_expanded_gib", 64) * 1024 * 1024 * 1024,
                     assetripper_url=self.task.get("assetripper_url") or None,
                     progress_callback=self.progress.emit,
                 )
@@ -183,6 +189,9 @@ class AssetStudioWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(f"{APP_NAME} {APP_VERSION}")
+        icon_path = APP_ROOT / "tools" / "ffnova_asset_studio" / "assets" / "ffnova-mark.svg"
+        if icon_path.is_file():
+            self.setWindowIcon(QIcon(str(icon_path)))
         self.setMinimumSize(1120, 760)
         self.resize(1460, 920)
         self.inputs: list[Path] = []
@@ -408,9 +417,17 @@ class AssetStudioWindow(QMainWindow):
         self.assetripper_check.toggled.connect(self._toggle_assetripper)
         self.assetripper_edit = QLineEdit("http://127.0.0.1:50815")
         self.assetripper_edit.setEnabled(False)
+        self.probe_check = QCheckBox("Signature probe only (inventory; does not decode Unity objects)")
+        self.il2cpp_edit = QLineEdit()
+        self.il2cpp_edit.setPlaceholderText("Optional folder containing libil2cpp.so and global-metadata.dat")
+        browse_il2cpp = QPushButton("Browse…")
+        browse_il2cpp.clicked.connect(lambda: self._browse_directory(self.il2cpp_edit))
         engine_layout.addWidget(self.preserve_check)
+        engine_layout.addWidget(self.probe_check)
         engine_layout.addWidget(self.assetripper_check)
         engine_layout.addWidget(path_row(self.assetripper_edit))
+        engine_layout.addWidget(field_label("Optional IL2CPP metadata root"))
+        engine_layout.addWidget(path_row(self.il2cpp_edit, browse_il2cpp))
         layout.addWidget(engine_card)
 
         job_card, job_layout = card("04  Run extraction")
@@ -536,6 +553,34 @@ class AssetStudioWindow(QMainWindow):
         external_text.setWordWrap(True)
         external_layout.addWidget(external_text)
         layout.addWidget(external)
+
+        tools_card, tools_layout = card("Tool paths and extraction limits")
+        self.seven_zip_edit = QLineEdit()
+        self.seven_zip_edit.setPlaceholderText("Leave blank to detect 7z.exe from PATH")
+        browse_7z = QPushButton("Browse…")
+        browse_7z.clicked.connect(self._browse_seven_zip)
+        tools_layout.addWidget(field_label("7-Zip executable"))
+        tools_layout.addWidget(path_row(self.seven_zip_edit, browse_7z))
+
+        limits = QGridLayout()
+        self.depth_spin = QSpinBox()
+        self.depth_spin.setRange(0, 12)
+        self.depth_spin.setValue(5)
+        self.members_spin = QSpinBox()
+        self.members_spin.setRange(1000, 1000000)
+        self.members_spin.setSingleStep(10000)
+        self.members_spin.setValue(250000)
+        self.gib_spin = QSpinBox()
+        self.gib_spin.setRange(1, 512)
+        self.gib_spin.setValue(64)
+        limits.addWidget(field_label("Nested archive depth"), 0, 0)
+        limits.addWidget(field_label("Maximum files"), 0, 1)
+        limits.addWidget(field_label("Expanded GiB"), 0, 2)
+        limits.addWidget(self.depth_spin, 1, 0)
+        limits.addWidget(self.members_spin, 1, 1)
+        limits.addWidget(self.gib_spin, 1, 2)
+        tools_layout.addLayout(limits)
+        layout.addWidget(tools_card)
         layout.addStretch(1)
         return page
 
@@ -586,6 +631,14 @@ class AssetStudioWindow(QMainWindow):
         if directory:
             edit.setText(directory)
 
+    def _browse_seven_zip(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Select 7-Zip executable", str(Path.home()),
+            "Executable (*.exe);;All files (*.*)",
+        )
+        if path:
+            self.seven_zip_edit.setText(path)
+
     def _toggle_assetripper(self, enabled: bool) -> None:
         self.assetripper_edit.setEnabled(enabled)
 
@@ -613,8 +666,13 @@ class AssetStudioWindow(QMainWindow):
             "inputs": list(self.inputs),
             "output": output,
             "copy_unparsed": self.preserve_check.isChecked(),
+            "probe_only": self.probe_check.isChecked(),
+            "il2cpp_root": Path(self.il2cpp_edit.text()).expanduser() if self.il2cpp_edit.text().strip() else None,
             "assetripper_url": assetripper_url,
-            "seven_zip": "",
+            "seven_zip": self.seven_zip_edit.text().strip(),
+            "max_depth": self.depth_spin.value(),
+            "max_members": self.members_spin.value(),
+            "max_expanded_gib": self.gib_spin.value(),
         }
         self._start_worker(task)
 
@@ -711,6 +769,9 @@ def main() -> int:
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName("FFNOVA")
+    icon_path = APP_ROOT / "tools" / "ffnova_asset_studio" / "assets" / "ffnova-mark.svg"
+    if icon_path.is_file():
+        app.setWindowIcon(QIcon(str(icon_path)))
     app.setStyle("Fusion")
     app.setFont(QFont("Segoe UI", 10))
     app.setStyleSheet(STYLESHEET)
