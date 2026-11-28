@@ -9,10 +9,10 @@
 | Native method | RVA | Recovered behavior |
 |---|---:|---|
 | `TssSdtDataTypeFactory.GetValueArraySize()` | `0x1BEE040` | Returns `3` |
-| `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Reads a 32-bit value at offset `+0x8` from a class-static block. The referenced class-info pointer differs from the `TssSdtDataTypeFactory` pointer used by the XOR-key getters; its owner/type and field semantics remain unresolved. This is not evidence that the value is `System.Random.inext`. |
+| `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Reads a 32-bit value at offset `+0x8` through a separate TypeInfo/static-fields pointer slot at `0x0409915C`. The XOR-key getters reference the `TssSdtDataTypeFactory` slot at `0x04099158`; the owner/type and field semantics of the `0x0409915C` slot remain unresolved. This is not evidence that the value is `System.Random.inext`. |
 | `TssSdtDataTypeFactory.GetIntXORKey()` | `0x1BEE3A4` | When its cached int key is zero, constructs a `System.Random`, calls `Next(0,65535)`, and stores the result; zero is the uninitialized sentinel. |
 | `TssSdtDataTypeFactory.GetLongXORKey()` | `0x1BEE54C` | When its cached long key is zero, constructs a `System.Random`, calls `Next(0,65535)`, sign-extends the result to 64-bit, and stores it; zero is the uninitialized sentinel. |
-| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads the native random-state value at offset `+0x8` from a statically held object, then passes it and the array length to helper RVA `0x7EEDB0`. The helper returns the remainder, so `m_index = randomState % arrayLength`. |
+| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads the native random-state value at offset `+0x8` through its own TypeInfo/static-fields pointer slot at `0x04099154`, then passes it and the array length to helper RVA `0x7EEDB0`. The helper returns the remainder, so `m_index = randomState % arrayLength`. |
 | `TssSdtLongSlot.NewSlot(slot)` | `0x1BF0588` | Allocates and constructs a new slot; the input slot parameter is not read. |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` | Reads `m_value[m_index] ^ m_xor_key`. |
 | `TssSdtLongSlot.SetValue(long)` | `0x1BF06E0` | Refreshes the cached XOR key, advances the index by one with wraparound, stores `value ^ key`, then commits the new index. |
@@ -31,7 +31,7 @@ The `Random.Next(int minValue, int maxValue)` calls resolve against TypeDef 943,
 - Each write moves to the next ring-buffer entry and stores the XOR-encoded value there. Reads decode only the active entry.
 - The native int and long XOR-key paths each construct a `Random` only when their cache is zero. The C# reconstruction mirrors that construction pattern but cannot reproduce the original runtime's exact seeding sequence.
 - The native `GetRandomValueIndex` source field has not yet been mapped. The C# source currently substitutes a value from a separate local `Random` instance; this is a functional placeholder only and is not claimed to reproduce the original static field or its range.
-- The native owner and history of the `GetRandomValueIndex` value are still unresolved. The C# source uses a separate local `Random` object as a placeholder; it does not claim to reproduce the original static field. The LongSlot constructor reads from a distinct class-static block, so using the factory getter in the C# constructor is also a compatibility approximation. The modulo step is verified from helper RVA `0x7EEDB0`.
+- The native owner and history of the `GetRandomValueIndex` value are still unresolved. The C# source uses a separate local `Random` object as a placeholder; it does not claim to reproduce the original static field. The LongSlot constructor reads via another TypeInfo/static-fields pointer slot, so using the factory getter in the C# constructor is also a compatibility approximation. The modulo step is verified from helper RVA `0x7EEDB0`.
 - The C# constructor uses `GetRandomValueIndex() % 3`, matching the verified native remainder operation. The returned value source is not yet mapped, and the native constructor references a separate static owner.
 - The original native `CollectSlot` is a no-op, so no object-pool reuse was introduced.
 
