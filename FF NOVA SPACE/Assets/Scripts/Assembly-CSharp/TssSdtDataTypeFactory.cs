@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 
 /// <summary>
 /// Movement-relevant portion of the original FF 1.62.2 protected-value factory.
@@ -8,11 +7,9 @@ using System.Reflection;
 public class TssSdtDataTypeFactory
 {
     private static readonly object s_sync = new object();
-    private static readonly FieldInfo s_randomInextField =
-        typeof(Random).GetField("inext", BindingFlags.Instance | BindingFlags.NonPublic);
 
-    // GetRandomValueIndex reads a Random-like object's internal state. The native
-    // owner of that object is not yet mapped to a source field in this reconstruction.
+    // The native GetRandomValueIndex reads a static int from a distinct class-static
+    // block. Its owner/type has not yet been mapped, so this is only a local substitute.
     private static Random s_indexRandom;
 
     // Native key getters cache their generated values and use zero as the sentinel.
@@ -38,20 +35,10 @@ public class TssSdtDataTypeFactory
     {
         lock (s_sync)
         {
-            Random random = GetIndexRandom();
-
-            // Native RVA 0x1BEE048 reads offset +0x8 from a statically held object;
-            // the target System.Random layout identifies +0x8 as the private "inext" field.
-            // The exact native owner and its RNG history are still unresolved.
-            if (s_randomInextField != null)
-            {
-                return (int)s_randomInextField.GetValue(random);
-            }
-
-            // Modern .NET (used by the independent smoke project) no longer exposes
-            // the legacy Mono "inext" field. Keep the smoke test functional without
-            // claiming that this fallback reproduces the native RNG state.
-            return random.Next(0, 56);
+            // Functional fallback only: native RVA 0x1BEE048 reads a 32-bit static
+            // field from another class's static_fields block. Do not equate that field
+            // with System.Random.inext until the owning class has been identified.
+            return GetIndexRandom().Next();
         }
     }
 
