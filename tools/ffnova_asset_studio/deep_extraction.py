@@ -646,7 +646,9 @@ def run_from_inputs(
         _validate_assetripper_url(assetripper_url)
 
     report = ExpansionReport(budget=ExpansionBudget(max_members, max_expanded_bytes), max_depth=max_depth)
-    discovered_roots: list[Path] = [path for path in normalized if path.is_dir()]
+    primary_roots: list[Path] = []
+    extra_roots: list[Path] = []
+    discovered_roots: list[Path] = []
     seven_zip_path = seven_zip or shutil.which("7z") or shutil.which("7za") or shutil.which("7z.exe")
 
     with tempfile.TemporaryDirectory(prefix="ffnova-asset-staging-") as temp_dir:
@@ -654,9 +656,18 @@ def run_from_inputs(
         for index, path in enumerate(normalized, 1):
             label = f"INPUT_{index:02d}"
             report.inputs.append({"source": str(path), "kind": "directory" if path.is_dir() else "file"})
-            discovered_roots.extend(
-                _expand_input_archives(path, label, staging, report, seven_zip_path, max_depth)
+            expanded = _expand_input_archives(
+                path, label, staging, report, seven_zip_path, max_depth
             )
+            if path.is_dir():
+                primary_roots.append(path)
+                extra_roots.extend(expanded)
+            elif expanded:
+                # Keep one top-level root for each supplied file before assigning
+                # the remaining nested archive roots as additional inputs.
+                primary_roots.append(expanded[0])
+                extra_roots.extend(expanded[1:])
+        discovered_roots = primary_roots + extra_roots
 
         # The legacy extractor accepts APK and OBB directories separately.
         # Empty placeholders let the same tested pipeline handle any input count.
