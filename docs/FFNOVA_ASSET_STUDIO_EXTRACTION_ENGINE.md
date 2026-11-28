@@ -79,7 +79,7 @@ The API pass writes two independent result folders:
 - assetripper/AssetRipper_PrimaryContent
 - assetripper/AssetRipper_UnityProject
 
-It also writes reports/assetripper_integration.json and records exporter status/file counts in the extraction summary. AssetRipper may need the complete staged root to resolve external references; multiple input roots are supplied together to the load call.
+It also writes reports/assetripper_integration.json and records exporter status/file counts in the extraction summary. When both engines produced output, the tool automatically hashes their files in streaming blocks and writes reports/asset_export_comparison.json plus JSONL comparison manifests. The report distinguishes common SHA-256 content, files unique to each export, path matches and same-path/different-content conflicts. AssetRipper may need the complete staged root to resolve external references; multiple input roots are supplied together to the load call.
 
 If AssetRipper is not available, omit --assetripper-url; UnityPy extraction still runs.
 
@@ -112,7 +112,21 @@ py -3 tools\ffnova_studio.py analyze ^
 
 The Python audit pack reports type coverage, raw payload coverage, per-container hotspots, status distributions and output-path collisions. The TypeScript pack exposes corresponding workbench plugins.
 
-### 4. Review all gap reports
+### 4. Compare existing export folders again
+
+A comparison can be run independently after both exports exist:
+
+~~~powershell
+py -3 tools\ffnova_studio.py compare ^
+  --unitypy-assets "E:\FFNOVA_1.62.2_Extract_001\assets" ^
+  --assetripper-primary "E:\FFNOVA_1.62.2_Extract_001\assetripper\AssetRipper_PrimaryContent" ^
+  --assetripper-unity-project "E:\FFNOVA_1.62.2_Extract_001\assetripper\AssetRipper_UnityProject\Assets" ^
+  --output "E:\FFNOVA_1.62.2_Extract_001\comparison"
+~~~
+
+The comparator stores only file metadata in a temporary SQLite index and reads asset bytes in fixed-size chunks. It does not load complete asset payloads into memory. Exact hash matches are evidence that two output files contain the same bytes; unmatched files are not automatically considered extraction failures because the tools may emit different representations or different project scaffolding.
+
+### 5. Review all gap reports
 
 Inspect:
 
