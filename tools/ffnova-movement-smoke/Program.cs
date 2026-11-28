@@ -68,7 +68,7 @@ internal static class Program
 
             TssSdtUlongSlot keyedUlongSlot = new TssSdtUlongSlot();
             int keyedUlongSlotIndex = (int)ulongSlotIndexField.GetValue(keyedUlongSlot);
-            Assert(keyedUlongSlotIndex == effectiveIntXorKey % 3, "UlongSlot constructor must use the shared int XOR key modulo 3.");
+            Assert(keyedUlongSlotIndex == 0, "UlongSlot uses a separate unresolved native initial-index source; the local fallback remains zero.");
 
             TssSdtLongSlot keyedLongSlot = new TssSdtLongSlot();
             int keyedLongSlotIndex = (int)longSlotIndexField.GetValue(keyedLongSlot);
