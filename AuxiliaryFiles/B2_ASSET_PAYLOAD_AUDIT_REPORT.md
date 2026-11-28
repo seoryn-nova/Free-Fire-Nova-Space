@@ -8,31 +8,32 @@
 ## Result
 
 **Status: implementation complete; real-payload verification pending.**  
-This closes the tool-authoring and fixture-test subtask only. It does not close restoration-plan phase B.
+This closes the tool-authoring and isolated fixture-test subtask only. It does not close restoration-plan phase B.
 
 Added:
 
 - tools/audit_android_payloads.py — read-only streaming SHA-256 inventory for APK, OBB, and optional independent extracted roots; records file size, header signature hint, and first 16 bytes.
 - tools/test_audit_android_payloads.py — focused regression tests.
 - AuxiliaryFiles/B2_ASSET_PAYLOAD_AUDIT_GUIDE.md — Windows usage and interpretation guide.
+- .github/workflows/asset-payload-audit-tests.yml — pull-request CI test workflow.
 
 The audit resolves the nine previously identified config bundle names by exact encoded basename. It deliberately distinguishes exact files, identical duplicates, divergent duplicates, name variants, and missing files. It does not recreate a missing payload from its name.
 
 ## Verification performed
 
-Command run against synthetic fixtures:
+The isolated local fixture suite was run with a lightweight compatibility stub for prepare_assetripper_input.py, not the repository's exact helper implementation:
 
     python -m unittest discover -s . -p 'test_audit_android_payloads.py' -v
 
-Result: **9 tests passed**.
+Result: **9 tests passed** against synthetic files.
 
-Also ran:
+Python syntax compilation also passed locally:
 
     python -m py_compile audit_android_payloads.py test_audit_android_payloads.py
 
-Result: passed.
+A GitHub Actions workflow was added to repeat these checks against the actual tracked helper from the repository. Its first run (46172587420) and retry both ended in failure before any steps were reported; the Jobs API exposed no step summaries and no downloadable logs. Therefore the repository-integrated CI result is **unverified**, not passed.
 
-The tests cover streamed SHA-256, known and unknown signatures, exact encoded filename matching, duplicate handling, variant-name rejection, overlapping input-root rejection, atomic JSON/CSV output, and CLI exit behavior when required bundles are missing.
+The fixture tests cover streamed SHA-256, known and unknown signatures, exact encoded filename matching, duplicate handling, variant-name rejection, overlapping input-root rejection, atomic JSON/CSV output, and CLI exit behavior when required bundles are missing.
 
 ## Not yet verified
 
@@ -42,7 +43,7 @@ The tests cover streamed SHA-256, known and unknown signatures, exact encoded fi
 - No new AssetRipper import/export was run.
 - No fresh Unity GUID/MonoScript audit, Unity compilation, Android build, device run, or online match test was performed.
 
-For that reason, **B2/B3 and phase B remain open**. A passing fixture suite is not proof that the actual APK/OBB or Unity project is valid.
+For that reason, **B2/B3 and phase B remain open**. Passing isolated fixture tests is not proof that the real APK/OBB or Unity project is valid.
 
 ## Run against the real extracted files
 
