@@ -513,6 +513,53 @@ internal static class Program
             AssertNear(attributes.GetSpecialRunSpeedScale(-7), 0.65f, "Stored special speed scale lookup");
             attributes.SpecialRunSpeedScale.Remove(-7);
 
+            // Native weapon categories are ytMNhlw.Utan... values; the missing
+            // item branch leaves key zero (Rifle) in the native result register.
+            attributes.SpecialRunSpeedScale[(int)PlayerAttributes.WeaponMovementCategory.Rifle] = 0.8f;
+            attributes.SpecialRunSpeedScale[(int)PlayerAttributes.WeaponMovementCategory.Sniper] = 0.7f;
+            attributes.SpecialRunSpeedScale[(int)PlayerAttributes.WeaponMovementCategory.HandGun] = 0.9f;
+            attributes.SpecialRunSpeedScale[(int)PlayerAttributes.WeaponMovementCategory.NB] = 0.6f;
+
+            Assert(!PlayerAttributes.IsWeaponActionUsingAlternateItemScale(PlayerAttributes.WeaponActionState.WeaponReady),
+                   "WeaponReady must not select the alternate item scale.");
+            Assert(PlayerAttributes.IsWeaponActionUsingAlternateItemScale(PlayerAttributes.WeaponActionState.WeaponFiring),
+                   "WeaponFiring must select the alternate item scale.");
+            Assert(PlayerAttributes.IsWeaponActionUsingAlternateItemScale(PlayerAttributes.WeaponActionState.WeaponCharge),
+                   "WeaponCharge must select the alternate item scale.");
+            Assert(PlayerAttributes.IsWeaponActionUsingAlternateItemScale(PlayerAttributes.WeaponActionState.WeaponFiringAfterWarmUp),
+                   "WeaponFiringAfterWarmUp must select the alternate item scale.");
+            Assert(!PlayerAttributes.IsWeaponActionUsingAlternateItemScale(PlayerAttributes.WeaponActionState.WeaponReloading),
+                   "WeaponReloading is not in the native alternate-scale state mask.");
+
+            attributes.SkillStreeBoySpeedScale = 0.8f;
+            AssertNear(
+                attributes.GetVerifiedHeldItemMovementModifier(
+                    false, 99.0f, 99.0f, PlayerAttributes.WeaponActionState.WeaponReady,
+                    true, 99.0f, PlayerAttributes.WeaponMovementCategory.HandGun),
+                0.8f,
+                "Non-ytMNhlw held item skips item virtuals and uses native default category key zero");
+            AssertNear(
+                attributes.GetVerifiedHeldItemMovementModifier(
+                    true, 0.75f, 1.5f, PlayerAttributes.WeaponActionState.WeaponReady,
+                    false, 99.0f, PlayerAttributes.WeaponMovementCategory.HandGun),
+                0.75f * 0.9f,
+                "Held-item slot 39 scale plus HandGun category key");
+            AssertNear(
+                attributes.GetVerifiedHeldItemMovementModifier(
+                    true, 0.75f, 1.5f, PlayerAttributes.WeaponActionState.WeaponFiring,
+                    true, 0.5f, PlayerAttributes.WeaponMovementCategory.Sniper),
+                0.5f * 0.7f,
+                "Slot 40 capped by StreetBoy scale, auxiliary slot 103 and Sniper category key");
+            AssertNear(
+                attributes.GetVerifiedHeldItemMovementModifier(
+                    true, 0.75f, 1.5f, PlayerAttributes.WeaponActionState.WeaponReady,
+                    false, 99.0f, PlayerAttributes.WeaponMovementCategory.NB),
+                0.75f * 0.6f,
+                "NB weapon category preserves the native enum value 23");
+
+            attributes.SpecialRunSpeedScale.Clear();
+            attributes.SkillStreeBoySpeedScale = 1.0f;
+
             attributes.SpecialRunSpeedScale[-2] = 0.9f;
             attributes.SpecialRunSpeedScale[-4] = 0.8f;
             attributes.SpecialRunSpeedScale[-6] = 0.7f;
@@ -527,26 +574,26 @@ internal static class Program
                 0.9f * 0.8f * 0.7f * 0.6f * 0.5f *
                 0.4f * 0.3f * 0.2f * 0.1f * 0.95f;
             float actualOwnerRunModifier = attributes.GetVerifiedSharedMovementModifier(
-                true, true, true, true, player.DamageZoneSpeedScale, true, true);
+                true, true, true, player.DamageZoneSpeedScale, true, true);
             AssertNear(actualOwnerRunModifier, expectedOwnerRunModifier, "Owner + shoal + DamageZone + Run + FourSymbols modifier order");
 
             float expectedWithoutShoal = player.DamageZoneSpeedScale *
                 0.9f * 0.8f * 0.7f * 0.6f * 0.5f *
                 0.4f * 0.3f * 0.2f * 0.1f * 0.95f;
             AssertNear(
-                attributes.GetVerifiedSharedMovementModifier(true, true, true, false, player.DamageZoneSpeedScale, true, true),
+                attributes.GetVerifiedSharedMovementModifier(true, true, false, player.DamageZoneSpeedScale, true, true),
                 expectedWithoutShoal,
                 "Shoal modifier guard disabled");
 
             float expectedRunOnly = 0.4f * 0.3f * 0.2f * 0.1f * 0.95f;
             AssertNear(
-                attributes.GetVerifiedSharedMovementModifier(false, false, false, false, 1.0f, true, true),
+                attributes.GetVerifiedSharedMovementModifier(false, false, false, 1.0f, true, true),
                 expectedRunOnly,
                 "Run-only special key path without owner branch");
 
             float expectedOwnerOnly = player.DamageZoneSpeedScale * 0.9f * 0.8f * 0.7f * 0.6f * 0.5f;
             AssertNear(
-                attributes.GetVerifiedSharedMovementModifier(true, true, false, false, player.DamageZoneSpeedScale, false, false),
+                attributes.GetVerifiedSharedMovementModifier(true, true, false, player.DamageZoneSpeedScale, false, false),
                 expectedOwnerOnly,
                 "Owner modifier path without Run branch");
 
