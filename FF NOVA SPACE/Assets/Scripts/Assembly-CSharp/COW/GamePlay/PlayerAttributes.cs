@@ -198,6 +198,17 @@ namespace COW.GamePlay
         }
 
         /// <summary>
+        /// Isolates the confirmed item-speed stage in native GetSpeedByType (RVA 0xC2E350):
+        /// Mathf.Min(1.0f, itemSpeedScale * SkillStreetBoySpeedScale).
+        /// This is a verified arithmetic helper only; it does not perform the native
+        /// item class test or virtual dispatch that decides when this stage is used.
+        /// </summary>
+        public float GetCappedItemMovementSpeedScale(float itemSpeedScale)
+        {
+            return Mathf.Min(1.0f, itemSpeedScale * _skillStreetBoySpeedScale);
+        }
+
+        /// <summary>
         /// Exact behavior recovered from ARMv7 RVA 0xC2EDFC:
         /// the reserved key -999 returns -1; otherwise a dictionary lookup is made,
         /// with 1.0 as the missing-key default.
