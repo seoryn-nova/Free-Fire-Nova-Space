@@ -103,7 +103,7 @@ class StudioPipelineTests(unittest.TestCase):
                  "dependencies": []},
             ]
             (snapshot_dir / "unity_asset_snapshot.jsonl").write_text(
-                "".join(json.dumps(row) + "\\n" for row in rows), encoding="utf-8"
+                "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
             )
             output = root / "analysis"
             summary = analyze_workspace(root, output)
