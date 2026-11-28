@@ -727,6 +727,12 @@ def run_from_inputs(
                 # the remaining nested archive roots as additional inputs.
                 primary_roots.append(expanded[0])
                 extra_roots.extend(expanded[1:])
+            else:
+                # A failed/corrupt archive must not shift the positional mapping
+                # of later inputs from APK to OBB or vice versa.
+                failed_root = staging / f"{label}_FAILED_INPUT"
+                failed_root.mkdir(parents=True, exist_ok=False)
+                primary_roots.append(failed_root)
         discovered_roots = primary_roots + extra_roots
 
         # The legacy extractor accepts APK and OBB directories separately.
