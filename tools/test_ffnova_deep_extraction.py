@@ -10,8 +10,11 @@ from tools.ffnova_asset_studio.deep_extraction import (
     _archive_kind,
     _extract_zip,
     _safe_member_name,
+    _validate_assetripper_url,
+    run_assetripper_api,
     run_from_inputs,
 )
+from unittest.mock import patch
 
 
 class ArchiveSafetyTests(unittest.TestCase):
@@ -83,6 +86,60 @@ class DeepExtractionCliTests(unittest.TestCase):
                 (output / "reports" / "extraction_summary.json").read_text(encoding="utf-8")
             )
             self.assertEqual(summary["archive_expansion"]["archives_extracted"], 2)
+            self.assertFalse(summary["complete"])
+            self.assertEqual(summary["completeness_status"], "AUDIT_REQUIRED")
+
+    def test_assetripper_url_is_restricted_to_localhost(self):
+        self.assertEqual(
+            _validate_assetripper_url("http://127.0.0.1:50815/"),
+            "http://127.0.0.1:50815",
+        )
+        for value in (
+            "https://127.0.0.1:50815",
+            "http://example.com:50815",
+            "http://127.0.0.1:50815/api",
+            "http://user:pass@127.0.0.1:50815",
+        ):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    _validate_assetripper_url(value)
+
+    def test_assetripper_api_performs_reset_load_and_both_exports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            game_input = root / "input"
+            game_input.mkdir()
+            (game_input / "sample.bundle").write_bytes(b"UnityFS")
+            output = root / "assetripper-output"
+
+            def fake_request(base_url, endpoint, fields, timeout):
+                if endpoint.startswith("/Export/"):
+                    form = dict(fields or [])
+                    Path(form["Path"]).mkdir(parents=True, exist_ok=True)
+                    (Path(form["Path"]) / "marker.txt").write_text("ok", encoding="utf-8")
+                return {"endpoint": endpoint, "status": "completed", "http_status": 200}
+
+            with patch(
+                "tools.ffnova_asset_studio.deep_extraction._assetripper_request",
+                side_effect=fake_request,
+            ) as mocked:
+                result = run_assetripper_api(
+                    "http://127.0.0.1:50815",
+                    [game_input],
+                    output,
+                )
+
+            self.assertEqual(result["status"], "completed")
+            self.assertEqual(
+                [call.args[1] for call in mocked.call_args_list],
+                ["/Reset", "/LoadFolder", "/Export/PrimaryContent", "/Export/UnityProject"],
+            )
+            self.assertTrue(
+                (output / "AssetRipper_PrimaryContent" / "marker.txt").is_file()
+            )
+            self.assertTrue(
+                (output / "AssetRipper_UnityProject" / "marker.txt").is_file()
+            )
 
     def test_output_may_not_be_inside_source_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
