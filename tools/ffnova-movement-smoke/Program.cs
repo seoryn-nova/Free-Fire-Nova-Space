@@ -85,7 +85,7 @@ internal static class Program
             TssSdtLong emptyLong = TssSdtLong.NewTssSdtLong();
             TssSdtLongSlot emptyLongSlot = (TssSdtLongSlot)longWrapperSlotField.GetValue(emptyLong);
             Assert(emptyLongSlot != null, "NewTssSdtLong must eagerly create its LongSlot.");
-            Assert((longSlotIndexField.GetValue(emptyLongSlot) is int && (int)longSlotIndexField.GetValue(emptyLongSlot) == effectiveIntXorKey % 3),
+            Assert((int)longSlotIndexField.GetValue(emptyLongSlot) == effectiveIntXorKey % 3,
                    "NewTssSdtLong must allocate a LongSlot using the shared int XOR key.");
 
             TssSdtLongSlot rotatingLongSlot = new TssSdtLongSlot();
