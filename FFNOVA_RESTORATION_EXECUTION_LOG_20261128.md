@@ -220,3 +220,48 @@ Updated `.github/workflows/unity-scene-script-audit.yml`:
 - No actual Windows staging folder or SHA-256 report has been created by this workflow yet. Latest runner attempts continue to terminate with `steps: null` before starting any job steps.
 
 **Next:** get one runner attempt to execute the Windows job, validate hardlinks / SHA-256 / dependency counts from its artifacts, then run a fresh AssetRipper import and export only if the staging gate succeeds.
+
+
+## Part E — PR #30 file-level inventory and separation (28 Nov 2026)
+
+### E1 — Classify changed paths before any Spine port
+**Status: Inventory completed; source/dependency review and Unity validation remain open.**
+
+A fresh file-list retrieval for PR #30 returns **147 changed paths** (not the 79 mentioned in the earlier planning snapshot). The list classifies as:
+
+| Class | Paths | Interpretation |
+|---|---:|---|
+| Spine runtime core | 42 | Core C# runtime types, attachments, skeleton, constraints, JSON/binary and geometry |
+| Spine Unity integration | 35 | Renderer, mesh, skeleton/atlas assets, followers, animation state and Unity modules |
+| Non-Spine reconstructed game/client code | 40 | Player/PlayerAttributes declarations, COW lifecycle, click effects, SceneGraphics/vegetation helpers, GCommon, TssSdt, CameraReflection, support types |
+| Unity `.meta` sidecars | 10 | New GUID sidecars associated with added helper/system scripts; require reference/identity review |
+| Analysis and test tooling | 15 | Static audits, Python reference-model tests and .NET 8 TssSdt source smoke harness |
+| Documentation | 4 | Build readiness, movement model, Spine restoration, TssSdt recovery |
+| Workflow | 1 | Recovery model test workflow |
+| **Total** | **147** | |
+
+Source identity:
+- Spine reference is pinned to `EsotericSoftware/spine-runtimes` commit `9639bcc81722d7178fd9d1cdc1a3d55a4c91f989`.
+- The restoration report says existing Unity `.meta` files were preserved, but newly added Spine support source files such as `AttachmentLoader`, `AttachmentType`, `BlendMode`, `ExposedList`, `IConstraint`, and `IUpdatable` do not yet have Unity-generated `.meta` sidecars.
+- Timeline/Playable scripts are deferred because the project manifest does not declare `com.unity.timeline`.
+- The report explicitly calls this source restoration, not a Unity build or Android build.
+
+### E1 — Separate game-system changes from Spine
+The same PR contains non-Spine system code and tests that must not be silently bundled into a Spine-only port. Examples:
+- Player/movement data: `Player.cs`, `PlayerAttributes.cs`, `SceneGraphicsQuality.cs`, `SkyboardData` / `eoFJwfC` data support and `FFNOVA_MovementDataModels.cs`.
+- Client framework: `COWGameBase`, `GameFacade`, `MatchGame`, click-effect and draw-line helpers.
+- Scene/graphics: `SceneGraphics.cs`, dynamic generators, grass/tree systems, texture override, vegetation support types and `CameraReflection.cs`.
+- GCommon lifecycle and timers: `GameEngine`, `TimeService`, `Timer`, `TimerAction`, object-pool and unique-ID utilities.
+- Protected-value storage: `TssSdtDataTypeFactory`, `TssSdtLongSlot`, `TssSdtSmallFloat`, plus Python and .NET smoke tests.
+
+The movement recovery report explicitly states that `Player.cs` remains an AssetRipper dummy shell; current movement work verifies selected type/field offsets and part of `PlayerAttributes.GetSpeedByType`, not a complete Player implementation or the full movement formula. The shared held-item modifier tail and some callee behavior remain unresolved.
+
+The SceneGraphics audits are source-contract / field-layout checks. Their own documentation says they do not execute rendering, resolve reflection/dynamic-mesh algorithms, or prove Unity serialized/runtime parity.
+
+The TssSdt report reconstructs the three-slot XOR storage contract from native ARMv7 evidence but leaves float-to-Int64 edge cases uncertain. A separate .NET 8 harness is intended to compile production C# files; the inspected report says a successful hosted run is still required.
+
+### E1 decision
+- PR #30 is **not** merged and no files from its 147-path change set were copied into the execution branch in this batch.
+- Continue reviewing the 77 Spine runtime files as a candidate isolated source batch, with all existing .meta sidecars preserved and new support sidecars generated/recorded deliberately.
+- Review the 40 non-Spine source files separately against native metadata and their own audits/tests; do not treat them as part of Spine restoration.
+- Unity 2018.4.11f1 import/compile remains the first real integration gate before any Spine or game-system batch is marked complete.
