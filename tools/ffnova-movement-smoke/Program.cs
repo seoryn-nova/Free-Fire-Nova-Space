@@ -16,19 +16,25 @@ internal static class Program
             int initialSlotIndex = (int)slotIndexField.GetValue(new TssSdtLongSlot());
             Assert(initialSlotIndex >= 0 && initialSlotIndex < 3, "Initial LongSlot index must be within the 3-entry array.");
 
-            int randomIndex = TssSdtDataTypeFactory.GetRandomValueIndex();
-            Assert(randomIndex >= 0, "The local random-index substitute must be nonnegative.");
+            int randomIndexBeforeKeyGeneration = TssSdtDataTypeFactory.GetRandomValueIndex();
+            Assert(randomIndexBeforeKeyGeneration == 0, "Uninitialized native int key should read as zero.");
 
             int intXorKey = TssSdtDataTypeFactory.GetIntXORKey();
             Assert(intXorKey >= 0 && intXorKey <= 65534, "Int XOR key must be in [0, 65534].");
             int repeatedIntXorKey = TssSdtDataTypeFactory.GetIntXORKey();
             if (intXorKey != 0)
                 Assert(repeatedIntXorKey == intXorKey, "A nonzero Int XOR key must be cached.");
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == intXorKey,
+                   "GetRandomValueIndex must read the cached Int XOR key.");
+
+            TssSdtLongSlot keyedSlot = new TssSdtLongSlot();
+            int keyedSlotIndex = (int)slotIndexField.GetValue(keyedSlot);
+            Assert(keyedSlotIndex == intXorKey % 3, "LongSlot constructor must use Int XOR key modulo 3.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
-            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() >= 0,
-                   "The local random-index substitute must remain nonnegative after RNG use.");
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == intXorKey,
+                   "GetRandomValueIndex must remain backed by the Int XOR key after long-key generation.");
 
             TssSdtSmallFloat value = TssSdtSmallFloat.NewTssSdtSmallFloat();
             float[] values = { 1.25f, -2.5f, 0.125f, 7.75f, -8.875f, 0.0f, 12.5f };
@@ -91,7 +97,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected storage, 3-slot index bounds, XOR keys, model links, quantization, and 12 movement input selectors.");
+            Console.WriteLine("PASS: protected storage, shared Int XOR/index field, 3-slot modulo, model links, quantization, and 12 movement input selectors.");
             return 0;
         }
         catch (Exception exception)
