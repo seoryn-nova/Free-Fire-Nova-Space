@@ -96,6 +96,7 @@ Do not place keys in command-line arguments, commits, logs or reports.
 | `Mesh` | Mesh export when the parser exposes it | Exporter availability is checked at runtime |
 | `MonoBehaviour` | JSON typetree where available | Optional IL2CPP TypeTreeGenerator can improve missing typetrees |
 | `Material`, `Shader`, animation/rig types | JSON or type-specific export | Every parser/export failure is recorded as a warning |
+| Other Unity object types | `.raw` when UnityPy exposes raw object bytes | Avoids silently dropping unhandled object classes |
 
 This is an initial extraction engine, not yet a declaration that every asset type and every custom FF 1.62.2 payload is supported.
 
