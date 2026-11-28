@@ -28,7 +28,7 @@ The random calls resolve to `System.Random.Next(int minValue, int maxValue)` (Ty
 - Precision is therefore quantized to increments of `0.001` for finite values in the representable range.
 - The long slot contains a three-entry array, a cached XOR key, and an active index.
 - Each write moves to the next ring-buffer entry and stores the XOR-encoded value there. Reads decode only the active entry.
-- All slots share the factory's cached long XOR key and initial random index source. The random values protect the in-memory representation; they do not change the decoded numerical value.
+- The slot's initial cursor is derived from the independent cached integer XOR key: \`m_int_xor_key % 3\`. The constructor reads the field directly and therefore leaves the cursor at zero when that cache has not yet been populated. \`GetIntXORKey()\` initializes the cache lazily when called elsewhere.\n- \`GetRandomValueIndex()\` is a separate byte cache and is not the cursor source used by \`TssSdtLongSlot::.ctor\`. The long value encoding uses the separate cached \`m_long_xor_key\`.
 - The original native `CollectSlot` is a no-op, so no object-pool reuse was introduced. The C# version adds a lock around the shared `Random` state to avoid concurrent corruption; this synchronization is a defensive implementation detail, not a claim about an original native lock.
 
 ## Source added to the Unity project
