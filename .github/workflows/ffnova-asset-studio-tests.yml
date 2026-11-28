@@ -9,6 +9,7 @@ on:
       - "tools/test_ffnova_asset_studio.py"
       - "tools/test_ffnova_deep_extraction.py"
       - "tools/test_ffnova_asset_extractor.py"
+      - "tools/test_ffnova_asset_comparison.py"
       - "integrations/unity/Editor/FFNOVAAssetStudioBridge.cs"
       - "FF NOVA SPACE/Assets/Editor/FFNOVAAssetStudioBridge.cs"
       - "integrations/typescript/**"
@@ -41,7 +42,7 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q tools
       - name: Run extractor, archive and audit unit tests
-        run: python -m unittest -v tools.test_ffnova_asset_extractor tools.test_ffnova_asset_studio tools.test_ffnova_deep_extraction
+        run: python -m unittest -v tools.test_ffnova_asset_extractor tools.test_ffnova_asset_studio tools.test_ffnova_deep_extraction tools.test_ffnova_asset_comparison
       - name: Check CLI help
         run: python tools/ffnova_studio.py --help
 
