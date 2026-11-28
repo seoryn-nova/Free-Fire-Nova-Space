@@ -3,59 +3,88 @@
 **Method:** `COW.GamePlay.PlayerAttributes.GetSpeedByType`  
 **Native RVA:** `0xC2E350`  
 **Architecture:** ARMv7 / IL2CPP  
-**Evidence:** `dump.cs`, `methods.csv`, and disassembly of the exact `libil2cpp.so` artifact.
+**Evidence:** the matching decoded `libil2cpp.so`, `dump.cs`, `methods.csv`, `fields.csv`, and the focused ARMv7 disassembly.
 
-## Selector dispatch recovered from the ARM jump table
+## 1. Primary selector dispatch
 
-The native method accepts values 0–11. Values above 11 immediately return `-1.0f`.
+The native jump table accepts selectors 0–11. Values above 11 return `-1.0f`.
 
-| Selector | Native enum | Recovered primary input |
+| Selector | Name used in the reconstructed source | Confirmed primary input |
 |---:|---|---|
 | 0 | Run | `GameVarDef.RunSpeed` |
-| 1 | Crouch | `GameVarDef.CrouchSpeed × GetScaleMapByScaleType(4).JNFgJi(false)` |
+| 1 | Crouch | `GameVarDef.CrouchSpeed × scale-map key 4 aggregate` |
 | 2 | Creep | `GameVarDef.CreepSpeed` |
 | 3 | Dying | `GameVarDef.DieingSpeed` |
-| 4 | Dash | Recursively obtains the Run result, then multiplies by `GameVarDef.DashSpeedScale` and special-run scale key `-1` |
+| 4 | Dash | Recursively obtains the full Run result, then multiplies `DashSpeedScale` and special-run key `-1` |
 | 5 | Swimming | `GameVarDef.SwimSpeed` |
-| 6 | SwimmingSurf | Uses current `SkyboardData.swimSurfingSpeed` when positive; otherwise `GameVarDef.SwimSurfSpeed` |
-| 7 | SwimmingDash | `GameVarDef.SwimSpeed × GameVarDef.SwimDashScale × special-run scale key -1` |
-| 8 | JetFly | First `TssSdtSmallFloat` in current `eoFJwfC` |
-| 9 | JetFlyDash | Second `TssSdtSmallFloat` in current `eoFJwfC` |
-| 10 | JetFlyV | Third `TssSdtSmallFloat` in current `eoFJwfC` |
-| 11 | JetFlyVDash | Fourth `TssSdtSmallFloat` in current `eoFJwfC` |
+| 6 | SwimmingSurf | Positive current `SkyboardData.swimSurfingSpeed`, otherwise `GameVarDef.SwimSurfSpeed` |
+| 7 | SwimmingDash | `SwimSpeed × SwimDashScale × special-run key -1` |
+| 8 | JetFly | First protected small-float field in current `eoFJwfC` |
+| 9 | JetFlyDash | Second protected small-float field |
+| 10 | JetFlyV | Third protected small-float field |
+| 11 | JetFlyVDash | Fourth protected small-float field |
 
-The jump-table base is `0xC2E3AC`; its twelve signed offsets resolve to the case labels shown in the disassembly. The selector values independently match `PlayerAttributes.sqVU{tc` in `dump.cs` TypeDef 4762.
+Jump-table base: `0xC2E3AC`. The selector values and data-field order were cross-checked against TypeDef 4762 and the native method map.
 
-## Shared post-dispatch behavior
+## 2. Held-item modifier tail — recovered arithmetic, unresolved dispatch
 
-The method does more than select a scalar:
+The native method calls `Player.GetItemOnHand()` at RVA `0x810544` and performs an IL2CPP class-hierarchy test on the returned item before using its movement-specific virtual methods.
 
-- It checks the current Player weapon/item state and may clamp an equipment-derived multiplier to 1.0.
-- It reads PlayerAttributes scale fields and the current item's scale map.
-- It applies special-run scale map entries using negative keys including `-1` through `-11`; which subset applies depends on branch flags and native state checks.
-- It consults an additional mode/effect predicate at RVA `0x11D1E20` before applying one of the final scale keys.
+The following virtual-table byte offsets are observed in the ARM call sequence. Their managed method names and the exact target item class are **not** recovered, so they are intentionally left as offsets rather than assigned invented names.
 
-The `GetSpecialRunSpeedScale(int)` helper is separately recovered at `0xC2EDFC`: key `-999` returns `-1.0f`; otherwise it performs a dictionary lookup and defaults missing entries to `1.0f`.
+| Item vtable byte offset | Observed use | Recovery status |
+|---:|---|---|
+| `+0x1F8` | Returns an integer subsequently used as a special-run speed-scale key | Return use observed; signature/name unresolved |
+| `+0x3D8` | Boolean gate for the item movement-speed stage | Boolean branch observed |
+| `+0x200` | Returns an item movement-speed multiplier when the preceding gate is true | Float result observed; signature/name unresolved |
+| `+0x3F8` | Boolean gate for a second auxiliary item effect | Boolean branch observed |
+| `+0x1D8` | Returns another integer subsequently passed to the special-run scale lookup | Return use observed; signature/name unresolved |
 
-## First-pass Unity resolver now added
+When the item type check succeeds and the `+0x3D8` gate is enabled, the native code computes:
 
-`PlayerAttributes.GetBaseMovementSpeedInput(MovementSpeedType)` is now implemented in the Unity source. It reproduces the selected base scalar for the twelve valid selectors, reads the current skyboard/jet-pack movement data, and applies the explicitly identified base factors for crouch and swimming dash.
+```text
+itemStage = Mathf.Min(1.0f, itemSpeedScale * SkillStreetBoySpeedScale)
+```
 
-**Important distinction:** this helper is not named `GetSpeedByType` and is not claimed to be a complete clone of the native method. The native Dash branch recursively calls the full Run calculation; this helper can only return the Run base contribution multiplied by the Dash and Basic factors. The common item/weapon, active-skill, game-mode, and effect-scale pipeline remains separate and unfinished.
+The `Mathf.Min` call resolves to native RVA `0x2917858`. `SkillStreetBoySpeedScale` is the recovered PlayerAttributes field at `+0x74`, with native constructor default `1.0f`.
 
-The isolated .NET smoke project now includes the actual `PlayerAttributes`, `dlaSAEu`, and `GameVarDef` source files and contains assertions for all twelve selector inputs, the skyboard fallback, the crouch scale aggregate, and the protected float storage. Its GitHub Actions workflow is configured for manual dispatch. The previous automatic run was unable to acquire a runner (GitHub reported `runner_id: 0` and no executed steps), so no C# compile/test result is claimed yet.
+When the `+0x3F8` gate is enabled, the code obtains an additional float from `COW.GamePlay.ytMNhlw.cNipkE()` at RVA `0x1605DF4` and multiplies it into the item stage. The exact managed meaning of that obfuscated helper is not inferred here.
 
-## Movement data files added
+The item class-hierarchy TypeInfo target and its runtime virtual method declarations remain open. The present source implements only the confirmed arithmetic as `PlayerAttributes.GetCappedItemMovementSpeedScale(float)`; it does **not** claim to perform the native item type test or virtual dispatch.
 
-- `COW/SkyboardData.cs`: movement-relevant CSV fields, including `swimSurfingSpeed`.
-- `COW/GamePlay/eoFJwfC.cs`: first four protected jet movement values in native selector order.
-- `COW/GamePlay/Player.cs`: accessors for current skyboard and jet-pack data, mapped to native getter RVAs `0x8168D4` and `0x8759E0`.
+## 3. Owner, zone, and special-run modifiers
 
-These are movement-slice data models, not full restorations of the original CSV row types or the native Player inheritance graph. In particular, the current Unity `Player` source remains a lightweight `MonoBehaviour` shell rather than the original `Player : AttackableEntity`.
+The common path also reads Player state and applies additional factors:
 
-## Validation status
+- `Player.IsInShoal()` is observed at RVA `0x811050`. When the current Player exists and the shoal condition is true, the calculation adds the `GameVarDef.ShoalSpeedScale` multiplier (field offset `+0x28`; recovered default `0.7f`).
+- `Player.DamageZoneSpeedScale` is read from Player offset `+0x2A8`. The Player native constructor at RVA `0x80D738` writes IEEE-754 `1.0f` to this field.
+- Special-run scale dictionary lookups use negative integer keys. Confirmed keys in the common movement path include `-2`, `-3`, `-5`, `-6` and `-7`. An observed Run-specific branch additionally looks up `-8`, `-2` and `-4`.
+- The `GameFacade.IsFourSymbolsMode()` predicate at RVA `0x11D1E20` gates a further lookup using key `-9`.
+- A non-null owner branch performs a lookup using key `-10`.
+- The Dash and SwimmingDash selector branches separately use key `-1`.
 
-- The selector jump table and each target branch were checked against the native ARMv7 disassembly.
-- The data selectors and field order were cross-checked against the 1.62.2 `dump.cs` metadata.
-- The source has not been compiled by Unity 2018.4.11f1, and the isolated .NET smoke test has not yet executed. The original player/equipment shared modifier pipeline is not yet wired into this source.
-- This does not demonstrate a complete movement controller, online synchronization, matchmaking, or an online playable build.
+The exact predicate/selector conditions controlling every key are not completely mapped. The keys above are observed call inputs, not a claim that every key is applied to every selector.
+
+The `GetSpecialRunSpeedScale(int)` helper is recovered at RVA `0xC2EDFC`: reserved key `-999` returns `-1.0f`; otherwise it looks up the key in the dictionary and returns `1.0f` when absent.
+
+## 4. Unity source work already applied
+
+The recovery branch contains these movement-slice source changes:
+
+- `PlayerAttributes.GetBaseMovementSpeedInput(MovementSpeedType)` implements the twelve primary selector inputs. It is explicitly a primary-input resolver, not the full native routine.
+- `PlayerAttributes.GetSpecialRunSpeedScale(int)` implements the native sentinel and missing-key behavior.
+- `PlayerAttributes.GetCappedItemMovementSpeedScale(float)` isolates the confirmed `Mathf.Min(1.0f, itemScale × SkillStreetBoySpeedScale)` arithmetic. It deliberately does not simulate the unresolved item class test or virtual calls.
+- `Player.DamageZoneSpeedScale` is represented with the recovered default `1.0f`, with a comment recording the native field offset and constructor RVA.
+- `SkyboardData`, `eoFJwfC`, the Player getter links, movement fields and primary selector smoke assertions are present in the source slice.
+
+The isolated smoke project checks the item multiplier arithmetic (including a value above the cap and a negative value), the Player zone-scale default, the twelve primary selector inputs, and the movement data links. It remains a source-only harness.
+
+## 5. Remaining reconstruction work
+
+1. Recover the exact item TypeInfo/class-hierarchy target and the signatures/semantics for the item vtable slots listed above.
+2. Reconstruct the full conditional sequence connecting item scale, auxiliary effect scale, zone scale, shoal state and special-run keys for each selector.
+3. Add the resulting verified shared-tail implementation to the resolver without replacing the primary-input helper or pretending unresolved branches are complete.
+4. Compile with Unity `2018.4.11f1` and run the movement smoke workflow. Neither a Unity compile nor a successful GitHub Actions run is currently claimed.
+5. Continue restoring the original Player inheritance graph and scene script/component identities before claiming in-engine behaviour.
+
+This analysis does not demonstrate a complete movement controller, server-authoritative movement, online matchmaking, Clash Squad, Lone Wolf, or a playable online build.
