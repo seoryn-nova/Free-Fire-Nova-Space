@@ -5,13 +5,39 @@ on:
     branches:
       - main
       - analysis/player-combat-2026-11-20
+      - work/ffnova-restoration-2026-11-28
     paths:
       - "tools/audit_unity_scene_scripts.py"
       - "tools/test_audit_unity_scene_scripts.py"
       - "tools/prepare_assetripper_input.py"
       - "tools/test_prepare_assetripper_input.py"
-      - "FF NOVA SPACE/Assets/Scenes/**/*.unity"
-      - "FF NOVA SPACE/Assets/Scripts/**/*.cs.meta"
+      - "tools/audit_unity_asset_links.py"
+      - "tools/test_audit_unity_asset_links.py"
+      - "FF NOVA SPACE/Assets/**/*.meta"
+      - "FF NOVA SPACE/Assets/**/*.unity"
+      - "FF NOVA SPACE/Assets/**/*.prefab"
+      - "FF NOVA SPACE/Assets/**/*.asset"
+      - "FF NOVA SPACE/Assets/**/*.mat"
+      - "FF NOVA SPACE/Assets/**/*.controller"
+      - "FF NOVA SPACE/Assets/**/*.anim"
+      - "FF NOVA SPACE/Assets/**/*.overridecontroller"
+      - "FF NOVA SPACE/Assets/**/*.physicmaterial"
+      - "FF NOVA SPACE/Assets/**/*.rendertexture"
+      - "FF NOVA SPACE/Assets/**/*.guiskin"
+      - "FF NOVA SPACE/Assets/**/*.mask"
+      - "FF NOVA SPACE/Assets/**/*.playable"
+      - "FF NOVA SPACE/Assets/**/*.mixer"
+      - "FF NOVA SPACE/Assets/**/*.lighting"
+      - "FF NOVA SPACE/Assets/**/*.flare"
+      - "FF NOVA SPACE/Assets/**/*.cubemap"
+      - "FF NOVA SPACE/Assets/**/*.spriteatlas"
+      - "FF NOVA SPACE/Assets/**/*.preset"
+      - "FF NOVA SPACE/Packages/**/*.meta"
+      - "FF NOVA SPACE/Packages/**/*.asset"
+      - "FF NOVA SPACE/Packages/**/*.mat"
+      - "FF NOVA SPACE/Packages/**/*.controller"
+      - "FF NOVA SPACE/Packages/**/*.anim"
+      - "FF NOVA SPACE/Packages/**/*.prefab"
       - ".github/workflows/unity-scene-script-audit.yml"
   workflow_dispatch:
   pull_request:
@@ -21,8 +47,31 @@ on:
       - "tools/test_audit_unity_scene_scripts.py"
       - "tools/prepare_assetripper_input.py"
       - "tools/test_prepare_assetripper_input.py"
-      - "FF NOVA SPACE/Assets/Scenes/**/*.unity"
-      - "FF NOVA SPACE/Assets/Scripts/**/*.cs.meta"
+      - "FF NOVA SPACE/Assets/**/*.meta"
+      - "FF NOVA SPACE/Assets/**/*.unity"
+      - "FF NOVA SPACE/Assets/**/*.prefab"
+      - "FF NOVA SPACE/Assets/**/*.asset"
+      - "FF NOVA SPACE/Assets/**/*.mat"
+      - "FF NOVA SPACE/Assets/**/*.controller"
+      - "FF NOVA SPACE/Assets/**/*.anim"
+      - "FF NOVA SPACE/Assets/**/*.overridecontroller"
+      - "FF NOVA SPACE/Assets/**/*.physicmaterial"
+      - "FF NOVA SPACE/Assets/**/*.rendertexture"
+      - "FF NOVA SPACE/Assets/**/*.guiskin"
+      - "FF NOVA SPACE/Assets/**/*.mask"
+      - "FF NOVA SPACE/Assets/**/*.playable"
+      - "FF NOVA SPACE/Assets/**/*.mixer"
+      - "FF NOVA SPACE/Assets/**/*.lighting"
+      - "FF NOVA SPACE/Assets/**/*.flare"
+      - "FF NOVA SPACE/Assets/**/*.cubemap"
+      - "FF NOVA SPACE/Assets/**/*.spriteatlas"
+      - "FF NOVA SPACE/Assets/**/*.preset"
+      - "FF NOVA SPACE/Packages/**/*.meta"
+      - "FF NOVA SPACE/Packages/**/*.asset"
+      - "FF NOVA SPACE/Packages/**/*.mat"
+      - "FF NOVA SPACE/Packages/**/*.controller"
+      - "FF NOVA SPACE/Packages/**/*.anim"
+      - "FF NOVA SPACE/Packages/**/*.prefab"
       - ".github/workflows/unity-scene-script-audit.yml"
 
 permissions:
@@ -40,8 +89,34 @@ jobs:
             tools/test_audit_unity_scene_scripts.py
             tools/prepare_assetripper_input.py
             tools/test_prepare_assetripper_input.py
-            FF NOVA SPACE/Assets/Scenes
-            FF NOVA SPACE/Assets/Scripts
+            tools/audit_unity_asset_links.py
+            tools/test_audit_unity_asset_links.py
+            FF NOVA SPACE/Assets/**/*.meta
+            FF NOVA SPACE/Assets/**/*.unity
+            FF NOVA SPACE/Assets/**/*.prefab
+            FF NOVA SPACE/Assets/**/*.asset
+            FF NOVA SPACE/Assets/**/*.mat
+            FF NOVA SPACE/Assets/**/*.controller
+            FF NOVA SPACE/Assets/**/*.anim
+            FF NOVA SPACE/Assets/**/*.overridecontroller
+            FF NOVA SPACE/Assets/**/*.physicmaterial
+            FF NOVA SPACE/Assets/**/*.rendertexture
+            FF NOVA SPACE/Assets/**/*.guiskin
+            FF NOVA SPACE/Assets/**/*.mask
+            FF NOVA SPACE/Assets/**/*.playable
+            FF NOVA SPACE/Assets/**/*.mixer
+            FF NOVA SPACE/Assets/**/*.lighting
+            FF NOVA SPACE/Assets/**/*.flare
+            FF NOVA SPACE/Assets/**/*.cubemap
+            FF NOVA SPACE/Assets/**/*.spriteatlas
+            FF NOVA SPACE/Assets/**/*.preset
+            FF NOVA SPACE/Packages/**/*.meta
+            FF NOVA SPACE/Packages/**/*.asset
+            FF NOVA SPACE/Packages/**/*.mat
+            FF NOVA SPACE/Packages/**/*.controller
+            FF NOVA SPACE/Packages/**/*.anim
+            FF NOVA SPACE/Packages/**/*.prefab
+            FF NOVA SPACE/ProjectSettings/EditorBuildSettings.asset
           sparse-checkout-cone-mode: false
 
       - name: Set up Python
@@ -53,30 +128,55 @@ jobs:
         run: |
           python -m unittest discover -s tools -p "test_audit_unity_scene_scripts.py" -v
           python -m unittest discover -s tools -p "test_prepare_assetripper_input.py" -v
+          python -m unittest tools.test_audit_unity_asset_links -v
 
       - name: Scan all exported scenes
         run: python tools/audit_unity_scene_scripts.py --json > scene-script-audit.json
+
+      - name: Audit full Unity asset GUID and serialized-reference links
+        run: python tools/audit_unity_asset_links.py --project "FF NOVA SPACE" --output-dir "$RUNNER_TEMP/ff1622-asset-link-audit"
+
+      - name: Upload full asset-linkage audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-asset-link-audit
+          path: ${{ runner.temp }}/ff1622-asset-link-audit/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Publish audit summary
         run: |
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
 
           report = json.loads(Path("scene-script-audit.json").read_text(encoding="utf-8"))
+          link_path = Path(r"${{ runner.temp }}/ff1622-asset-link-audit/asset_link_audit.json")
+          link = json.loads(link_path.read_text(encoding="utf-8")) if link_path.is_file() else {}
           summary = [
-              "## Unity scene script-reference audit",
+              "## Unity scene / serialized-reference audit",
               "",
               f"- Scenes scanned: **{report['scene_files']}**",
               f"- m_Script references: **{report['m_script_references']}**",
               f"- Resolved to project .cs.meta GUIDs: **{report['resolved_to_cs_meta']}**",
               f"- AssetRipper placeholder references: **{report['placeholder_references']}**",
-              f"- Unknown/engine/plugin references: **{report['unknown_references']}**",
+              f"- Unknown references: **{report['unknown_references']}**",
               f"- Script .meta GUIDs indexed: **{report['script_meta_guid_count']}**",
               "",
-              "The audit is read-only. Unknown GUIDs are reported separately and are not automatically treated as failures.",
+              "### Complete Assets / Packages GUID audit",
+              f"- All .meta GUIDs indexed: **{link.get('meta_guid_count', 'not available')}**",
+              f"- Serialized files scanned: **{link.get('serialized_files_scanned', 'not available')}**",
+              f"- GUID references: **{link.get('guid_references_total', 'not available')}**",
+              f"- Resolved GUID references: **{link.get('guid_references_resolved', 'not available')}**",
+              f"- Unresolved GUID references: **{link.get('guid_references_unresolved', 'not available')}**",
+              f"- Unresolved m_Script references: **{link.get('script_references_unresolved', 'not available')}**",
+              f"- Duplicate / malformed .meta: **{link.get('duplicate_guid_count', 'not available')} / {link.get('malformed_meta_count', 'not available')}**",
+              "",
+              "The audit is read-only. Unknown or unresolved references are reported; no GUID or scene data is rewritten.",
           ]
-          with open("$GITHUB_STEP_SUMMARY", "a", encoding="utf-8") as handle:
+          summary_path = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          with summary_path.open("a", encoding="utf-8") as handle:
               handle.write("\n".join(summary) + "\n")
           PY
 
