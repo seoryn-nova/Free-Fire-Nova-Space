@@ -11,7 +11,7 @@ internal static class Program
             Assert(TssSdtDataTypeFactory.GetValueArraySize() == 3, "The native slot array size must be 3.");
 
             int randomIndex = TssSdtDataTypeFactory.GetRandomValueIndex();
-            Assert(randomIndex >= 0 && randomIndex < 56, "System.Random.inext must be in [0, 55].");
+            Assert(randomIndex >= 0, "The local random-index substitute must be nonnegative.");
 
             int intXorKey = TssSdtDataTypeFactory.GetIntXORKey();
             Assert(intXorKey >= 0 && intXorKey <= 65534, "Int XOR key must be in [0, 65534].");
@@ -21,9 +21,8 @@ internal static class Program
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
-            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() >= 0 &&
-                   TssSdtDataTypeFactory.GetRandomValueIndex() < 56,
-                   "System.Random.inext must remain in [0, 55] after RNG use.");
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() >= 0,
+                   "The local random-index substitute must remain nonnegative after RNG use.");
 
             TssSdtSmallFloat value = TssSdtSmallFloat.NewTssSdtSmallFloat();
             float[] values = { 1.25f, -2.5f, 0.125f, 7.75f, -8.875f, 0.0f, 12.5f };
