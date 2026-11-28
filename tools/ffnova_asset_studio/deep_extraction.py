@@ -750,6 +750,7 @@ def run_from_inputs(
             probe_only=probe_only,
         )
         result_code = run_unity_extractor(args)
+        unitypy_result_code = result_code
         if assetripper_url:
             try:
                 assetripper_result = run_assetripper_api(
@@ -788,6 +789,8 @@ def run_from_inputs(
                         comparison_roots,
                         output / "reports" / "asset_export_comparison.json",
                     )
+                    if comparison_result.get("status") != "completed" and result_code == 0:
+                        result_code = 10
                 except Exception as exc:
                     comparison_result = {
                         "status": "failed",
@@ -838,7 +841,9 @@ def run_from_inputs(
                 "required config bundle, and cross-container dependency before claiming completeness."
             )
             summary["completion_precheck"] = {
-                "extractor_exit_code_zero": result_code == 0,
+                "unitypy_exit_code": unitypy_result_code,
+                "unitypy_exit_code_zero": unitypy_result_code == 0,
+                "overall_exit_code_zero": result_code == 0,
                 "archive_expansion_failures": archive_failures,
                 "partial_run": bool(summary.get("partial_run", False)),
                 "unknown_binary_files": int(summary.get("unknown_binary_file_count", 0)),
@@ -851,6 +856,7 @@ def run_from_inputs(
                     },
                     "unitypy": {
                         "status": "executed" if not probe_only else "probe_only",
+                        "exit_code": unitypy_result_code,
                     },
                     "comparison": comparison_result or {"status": "not_run"},
                 }
