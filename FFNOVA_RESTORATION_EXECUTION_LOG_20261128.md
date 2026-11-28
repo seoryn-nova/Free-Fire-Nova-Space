@@ -159,3 +159,50 @@ The following existing GitHub Actions artifacts were downloaded and inspected lo
 - C2 / C3: historical exported scene audit is available; current repository full-project audit has not yet run. Export shell repair workflow prepared but not executed.
 
 **Next:** restore and audit the three known script shells in the temporary historical export; obtain new Windows staging/hash output; repeat AssetRipper import/export using the combined APK+OBB root; then run the full GUID/MonoScript audit on that new export before changing any scene references.
+
+
+## Part C — Full source-scene audit coverage review (28 Nov 2026)
+
+### C2 / C3 — Historical audit artifact and coverage limitation
+**Status: Partially completed; a complete current-main audit is now configured but not yet executed.**
+
+Inspected the successful historical scene-audit artifact `14669134142` from run `44817172546`:
+- 2,521 scene files scanned; 26,772 `m_Script` references.
+- 26,733 placeholder references, 6 unknown references, zero unreadable scenes.
+- The report indexed 5,188 script `.meta` GUIDs and found no duplicate GUIDs.
+
+A workflow-source review found a material coverage limitation: that historical workflow's sparse checkout included `FF NOVA SPACE/Assets/Scenes` and `FF NOVA SPACE/Assets/Scripts`, but excluded `FF NOVA SPACE/Assets/Plugins`. Its reported 5,188 GUID index therefore must not be treated as a complete index of all project scripts; plugin/firstpass script metadata was absent from that job's working tree.
+
+A direct recursive tree audit on current main `427c5cffad2ca641f2a4624a64f8017cd9ba365a` found:
+- 5,194 `.cs.meta` files below `Assets/Scripts`.
+- 226 additional `.cs.meta` files below `Assets/Plugins`.
+- 5,420 total `.cs.meta` files under `Assets`.
+- All 226 plugin script sidecars were absent from the previous audit workflow's sparse checkout.
+
+Therefore the historical six unknown script references (all observed in Launcher) cannot be labeled as missing project scripts until the plugin sidecars are included. The new read-only full asset-link audit is designed to scan both `Assets` and embedded `Packages`, including the plugin metadata.
+
+### Scene-tree comparison against the historical audit commit
+Compared all scene files and sidecars between current main `427c5cffad2ca641f2a4624a64f8017cd9ba365a` and the historical audit commit `2ab9ab2ab44c862440ee27c68360bafbdb03fec4`:
+- 2,521 scene YAML files exist in each tree; none were added or removed.
+- 2,519 scene YAML files are byte-identical by Git blob SHA.
+- All 2,521 scene `.meta` sidecars are byte-identical.
+- Only `level5.unity` and `level7.unity` have different scene blobs.
+- Current-main `level5.unity`: 447 `m_Script` references, 443 placeholder GUIDs, 4 references to `4faee3ac0b3179a8b2665bf3b953bf97`.
+- Current-main `level7.unity`: 581 `m_Script` references, 577 placeholder GUIDs, 4 references to the same GUID.
+- Relative to the historical audit commit, exactly eight placeholder references in those two scenes changed to that GUID. Its owning script metadata must be resolved by the full Assets/Plugins audit; no mapping is inferred or rewritten here.
+
+The direct comparison proves the other 2,519 scenes and all scene sidecars in that historical artifact match current main, but it does not replace a fresh end-to-end audit of all serialized assets.
+
+### Audit pipeline correction on the execution branch
+Updated `.github/workflows/unity-scene-script-audit.yml`:
+- Sparse checkout now includes every `.meta` file under Assets and Packages plus all serialized text extensions scanned by `audit_unity_asset_links.py`; it no longer omits Plugins.
+- The trigger path filters now include those serialized assets and Packages metadata for both push and pull-request runs.
+- The audit job reports full GUID totals, unresolved references, unresolved scripts, duplicate/malformed meta counts, and the existing scene script report.
+- The GitHub Step Summary writer now uses the actual `GITHUB_STEP_SUMMARY` environment path.
+
+**Not yet verified:** the corrected workflow has not completed a runner job. The previous actions failure mode (jobs finish before any steps, with empty step lists and no logs) remains a blocker. Do not treat the new workflow definition as an audit result.
+
+### Current interpretation
+- The 26,733 historical placeholder references are a verified count for the old source audit snapshot, not an assertion that the current project has no other unresolved source links.
+- The 39 unresolved AssetRipper-export references from run `44788758405` are a separate finding in the exported project; they must not be conflated with the source project's placeholder GUID count.
+- No scene YAML, GUID, `.meta`, or serialized component fields were modified in this audit-coverage correction.
