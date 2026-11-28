@@ -6,7 +6,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements-asset-studio-build.txt
 
 python -m compileall -q tools
-python -m unittest -v tools.test_ffnova_asset_extractor tools.test_ffnova_asset_studio tools.test_ffnova_deep_extraction tools.test_ffnova_asset_comparison
+python -m unittest -v tools.test_ffnova_asset_extractor tools.test_ffnova_asset_studio tools.test_ffnova_deep_extraction tools.test_ffnova_asset_comparison tools.test_ffnova_desktop_app
 python tools\ffnova_asset_studio\desktop_app.py --self-test
 
 if (Test-Path "build\dist") { Remove-Item "build\dist" -Recurse -Force }
@@ -24,6 +24,7 @@ $pyiArgs = @(
   "--workpath", "build\work",
   "--add-data", "tools\ffnova_asset_studio\assets;tools\ffnova_asset_studio\assets",
   "--collect-all", "PySide6",
+  "--collect-all", "shiboken6",
   "--collect-all", "UnityPy",
   "--collect-all", "lz4",
   "--collect-all", "zstandard",
@@ -46,7 +47,8 @@ if ($bundleBytes -lt 100MB) {
   throw "The real dependency bundle is below the requested 100 MiB. No filler files will be added."
 }
 
-$inno = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+$programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
+$inno = Join-Path $programFilesX86 "Inno Setup 6\ISCC.exe"
 if (-not (Test-Path $inno)) {
   choco install innosetup -y --no-progress
 }
