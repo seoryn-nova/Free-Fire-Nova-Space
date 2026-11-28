@@ -10,6 +10,8 @@ on:
       - "tools/test_ffnova_deep_extraction.py"
       - "tools/test_ffnova_asset_extractor.py"
       - "tools/test_ffnova_asset_comparison.py"
+      - "tools/test_ffnova_desktop_app.py"
+      - "requirements-asset-studio-desktop.txt"
       - "integrations/unity/Editor/FFNOVAAssetStudioBridge.cs"
       - "FF NOVA SPACE/Assets/Editor/FFNOVAAssetStudioBridge.cs"
       - "integrations/typescript/**"
@@ -40,10 +42,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install extractor and desktop test dependencies
+        run: |
+          python -m pip install -r requirements-asset-extractor.txt
+          python -m pip install -r requirements-asset-studio-desktop.txt
       - name: Compile Python sources
         run: python -m compileall -q tools
       - name: Run extractor, archive and audit unit tests
-        run: python -m unittest -v tools.test_ffnova_asset_extractor tools.test_ffnova_asset_studio tools.test_ffnova_deep_extraction tools.test_ffnova_asset_comparison
+        run: python -m unittest -v tools.test_ffnova_asset_extractor tools.test_ffnova_asset_studio tools.test_ffnova_deep_extraction tools.test_ffnova_asset_comparison tools.test_ffnova_desktop_app
       - name: Check CLI help
         run: |
           python tools/ffnova_studio.py --help
