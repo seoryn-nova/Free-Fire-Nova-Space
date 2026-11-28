@@ -1,8 +1,7 @@
 using System;
 
 /// <summary>
-/// Protected-value factory subset restored for FF 1.62.2 byte, short, ushort, int, uint, long and ulong paths.
-/// Float and double protected encoders remain a separate recovery task.
+/// Protected-value factory subset restored for FF 1.62.2 integer key paths used by byte/short/ushort/int/uint/long/ulong/float/double slots.
 /// </summary>
 public class TssSdtDataTypeFactory
 {
@@ -10,7 +9,7 @@ public class TssSdtDataTypeFactory
 
     // Decoded static-field offsets: byte +0x00, short +0x02, ushort +0x04,
     // int +0x08, uint +0x0C, long +0x10, ulong +0x18.
-    // GetRandomValueIndex and Byte/Short/Ushort/Int/Uint/Long slot constructors share m_int_xor_key.
+    // GetRandomValueIndex and Byte/Short/Ushort/Int/Uint/Long/Float/Double slot constructors share m_int_xor_key.
     private static byte m_byte_xor_key;
     private static short m_short_xor_key;
     private static ushort m_ushort_xor_key;
