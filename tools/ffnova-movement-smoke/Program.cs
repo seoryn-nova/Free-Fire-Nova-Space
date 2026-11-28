@@ -81,7 +81,7 @@ internal static class Program
             Assert(protectedInt == decreasedInt, "Protected int equality failed.");
             Assert(!(protectedInt != decreasedInt), "Protected int inequality failed.");
             Assert(protectedInt.Equals(decreasedInt), "Protected int Equals failed.");
-            Assert(protectedInt.GetHashCode() == 123456789.GetHashCode(), "Protected int hash code failed.");
+            Assert(protectedInt.GetHashCode() == (123456789).GetHashCode(), "Protected int hash code failed.");
             Assert(protectedInt.ToString() == "123456789", "Protected int ToString failed.");
             TssSdtInt nullInt = null;
             Assert((int)nullInt == 0, "Null protected int must convert to zero.");
@@ -112,7 +112,7 @@ internal static class Program
             Assert(protectedUint == decreasedUint, "Protected uint equality failed.");
             Assert(!(protectedUint != decreasedUint), "Protected uint inequality failed.");
             Assert(protectedUint.Equals((object)decreasedUint), "Protected uint Equals failed.");
-            Assert(protectedUint.GetHashCode() == 0xF1234567u.GetHashCode(), "Protected uint hash code failed.");
+            Assert(protectedUint.GetHashCode() == (0xF1234567u).GetHashCode(), "Protected uint hash code failed.");
             Assert(protectedUint.ToString() == "4045620583", "Protected uint ToString failed.");
 
             TssSdtUint wrappingUint = uint.MaxValue;
