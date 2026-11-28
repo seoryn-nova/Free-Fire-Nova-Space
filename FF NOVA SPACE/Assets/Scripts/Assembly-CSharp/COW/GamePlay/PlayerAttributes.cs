@@ -209,6 +209,60 @@ namespace COW.GamePlay
         }
 
         /// <summary>
+        /// Replays the arithmetic of the verified shared movement tail after the
+        /// primary selector and item stage. Branch flags are explicit inputs because
+        /// their complete selector mapping is not yet reconstructed.
+        ///
+        /// ownerBranchEnabled corresponds to the native r9 != 0 path:
+        /// optional shoal modifier, DamageZoneSpeedScale, then keys -1,-3,-5,-6,-7.
+        /// runBranchEnabled corresponds to the native r8 != 0 path:
+        /// keys -8,-2,-4, followed by conditional FourSymbols (-9) and owner (-10).
+        ///
+        /// This method does not resolve Player.IsInShoal(), FourSymbols mode, item
+        /// predicates, or the native item vtable. Callers must supply the observed
+        /// branch/state booleans; do not infer them from MovementSpeedType here.
+        /// </summary>
+        public float GetVerifiedSharedMovementModifier(
+            bool ownerBranchEnabled,
+            bool ownerExists,
+            bool ownerInShoal,
+            bool shoalModifierEnabled,
+            float damageZoneSpeedScale,
+            bool runBranchEnabled,
+            bool fourSymbolsMode)
+        {
+            float modifier = 1.0f;
+
+            if (ownerBranchEnabled)
+            {
+                if (ownerExists && ownerInShoal && shoalModifierEnabled)
+                    modifier *= GameVarDef.ShoalSpeedScale;
+
+                modifier *= damageZoneSpeedScale;
+                modifier *= GetSpecialRunSpeedScale(-1);
+                modifier *= GetSpecialRunSpeedScale(-3);
+                modifier *= GetSpecialRunSpeedScale(-5);
+                modifier *= GetSpecialRunSpeedScale(-6);
+                modifier *= GetSpecialRunSpeedScale(-7);
+            }
+
+            if (runBranchEnabled)
+            {
+                modifier *= GetSpecialRunSpeedScale(-8);
+                modifier *= GetSpecialRunSpeedScale(-2);
+                modifier *= GetSpecialRunSpeedScale(-4);
+
+                if (fourSymbolsMode)
+                    modifier *= GetSpecialRunSpeedScale(-9);
+
+                if (ownerExists)
+                    modifier *= GetSpecialRunSpeedScale(-10);
+            }
+
+            return modifier;
+        }
+
+        /// <summary>
         /// Exact behavior recovered from ARMv7 RVA 0xC2EDFC:
         /// the reserved key -999 returns -1; otherwise a dictionary lookup is made,
         /// with 1.0 as the missing-key default.
