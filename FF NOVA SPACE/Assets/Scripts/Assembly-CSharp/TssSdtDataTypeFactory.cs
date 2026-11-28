@@ -11,6 +11,7 @@ public class TssSdtDataTypeFactory
 
     // The native method caches this byte and uses zero as its "not initialized" sentinel.
     private static byte s_randomValueIndex;
+    private static int m_int_xor_key;
     private static long m_long_xor_key;
 
     private static Random GetRandom()
@@ -39,6 +40,21 @@ public class TssSdtDataTypeFactory
             }
 
             return s_randomValueIndex;
+        }
+    }
+
+    public static int GetIntXORKey()
+    {
+        lock (s_sync)
+        {
+            if (m_int_xor_key == 0)
+            {
+                // Native GetIntXORKey calls Random.Next(0, 65535) and
+                // caches the result in the independent m_int_xor_key field.
+                m_int_xor_key = GetRandom().Next(0, 65535);
+            }
+
+            return m_int_xor_key;
         }
     }
 
