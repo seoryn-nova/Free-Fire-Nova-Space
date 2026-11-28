@@ -513,19 +513,19 @@ internal static class Program
             AssertNear(attributes.GetSpecialRunSpeedScale(-7), 0.65f, "Stored special speed scale lookup");
             attributes.SpecialRunSpeedScale.Remove(-7);
 
-            attributes.SpecialRunSpeedScale[-1] = 0.9f;
-            attributes.SpecialRunSpeedScale[-2] = 0.3f;
-            attributes.SpecialRunSpeedScale[-3] = 0.8f;
-            attributes.SpecialRunSpeedScale[-4] = 0.2f;
-            attributes.SpecialRunSpeedScale[-5] = 0.7f;
-            attributes.SpecialRunSpeedScale[-6] = 0.6f;
-            attributes.SpecialRunSpeedScale[-7] = 0.5f;
-            attributes.SpecialRunSpeedScale[-8] = 0.4f;
-            attributes.SpecialRunSpeedScale[-9] = 0.1f;
-            attributes.SpecialRunSpeedScale[-10] = 0.95f;
+            attributes.SpecialRunSpeedScale[-2] = 0.9f;
+            attributes.SpecialRunSpeedScale[-4] = 0.8f;
+            attributes.SpecialRunSpeedScale[-6] = 0.7f;
+            attributes.SpecialRunSpeedScale[-7] = 0.6f;
+            attributes.SpecialRunSpeedScale[-8] = 0.5f;
+            attributes.SpecialRunSpeedScale[-9] = 0.4f;
+            attributes.SpecialRunSpeedScale[-3] = 0.3f;
+            attributes.SpecialRunSpeedScale[-5] = 0.2f;
+            attributes.SpecialRunSpeedScale[-10] = 0.1f;
+            attributes.SpecialRunSpeedScale[-11] = 0.95f;
             float expectedOwnerRunModifier = COW.GameVarDef.ShoalSpeedScale * player.DamageZoneSpeedScale *
                 0.9f * 0.8f * 0.7f * 0.6f * 0.5f *
-                0.4f * 0.3f * 0.2f * 0.1f * 0.95f * 0.3f;
+                0.4f * 0.3f * 0.2f * 0.1f * 0.95f;
             float actualOwnerRunModifier = attributes.GetVerifiedSharedMovementModifier(
                 true, true, true, true, player.DamageZoneSpeedScale, true, true);
             AssertNear(actualOwnerRunModifier, expectedOwnerRunModifier, "Owner + shoal + DamageZone + Run + FourSymbols modifier order");
