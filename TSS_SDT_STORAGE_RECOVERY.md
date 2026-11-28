@@ -9,10 +9,10 @@
 | Native method | RVA | Recovered behavior |
 |---|---:|---|
 | `TssSdtDataTypeFactory.GetValueArraySize()` | `0x1BEE040` | Returns `3` |
-| `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Reads a 32-bit value at offset `+0x8` through a separate TypeInfo/static-fields pointer slot at `0x0409915C`. The XOR-key getters reference the `TssSdtDataTypeFactory` slot at `0x04099158`; the owner/type and field semantics of the `0x0409915C` slot remain unresolved. This is not evidence that the value is `System.Random.inext`. |
+| `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Returns the `TssSdtDataTypeFactory.m_int_xor_key` static field directly. It performs no random generation. The ARM PC-relative load resolves to the same TypeInfo pointer slot used by `GetIntXORKey` and the `TssSdtLongSlot` constructor; the static field offset is `+0x8`. |
 | `TssSdtDataTypeFactory.GetIntXORKey()` | `0x1BEE3A4` | When its cached int key is zero, constructs a `System.Random`, calls `Next(0,65535)`, and stores the result; zero is the uninitialized sentinel. |
 | `TssSdtDataTypeFactory.GetLongXORKey()` | `0x1BEE54C` | When its cached long key is zero, constructs a `System.Random`, calls `Next(0,65535)`, sign-extends the result to 64-bit, and stores it; zero is the uninitialized sentinel. |
-| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads the native random-state value at offset `+0x8` through its own TypeInfo/static-fields pointer slot at `0x04099154`, then passes it and the array length to helper RVA `0x7EEDB0`. The helper returns the remainder, so `m_index = randomState % arrayLength`. |
+| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads `TssSdtDataTypeFactory.m_int_xor_key` at static offset `+0x8`, then passes that value and the array length to helper RVA `0x7EEDB0`. The helper returns the remainder, so `m_index = m_int_xor_key % arrayLength`. |
 | `TssSdtLongSlot.NewSlot(slot)` | `0x1BF0588` | Allocates and constructs a new slot; the input slot parameter is not read. |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` | Reads `m_value[m_index] ^ m_xor_key`. |
 | `TssSdtLongSlot.SetValue(long)` | `0x1BF06E0` | Refreshes the cached XOR key, advances the index by one with wraparound, stores `value ^ key`, then commits the new index. |
@@ -26,26 +26,26 @@ The `Random.Next(int minValue, int maxValue)` calls resolve against TypeDef 943,
 
 ### Native TypeInfo pointer trace
 
-The ARM PC-relative loads resolve to three separate pointer slots used by these routines:
+The ARM PC-relative loads resolve to three separate pointer slots us### Native TypeInfo pointer trace
 
-| Native routine | Pointer slot | Use observed |
-|---|---:|---|
-| `GetIntXORKey` | `0x04099158` | Resolves the `TssSdtDataTypeFactory` static-fields block; offset `+0x8` is `m_int_xor_key`. |
-| `GetRandomValueIndex` | `0x0409915C` | Resolves a different TypeInfo/static-fields pointer slot; offset `+0x8` is read and returned, but its owning type and field are not yet identified. |
-| `TssSdtLongSlot::.ctor` | `0x04099154` | Resolves another TypeInfo/static-fields pointer slot; offset `+0x8` supplies the value passed to the remainder helper. |
+The ARM PC-relative loads in `GetRandomValueIndex`, `GetIntXORKey`, and `TssSdtLongSlot::.ctor` all resolve to the same pointer slot: `0x0409915C`. Its static-fields block is the `TssSdtDataTypeFactory` block. Field offset `+0x8` is `m_int_xor_key` in the type metadata.
 
-These three adjacent pointer slots must not be treated as proof of one shared Random instance or one shared managed field. The next reverse-engineering target is to map the two unresolved TypeInfo slots (`0x04099154` and `0x0409915C`) to their declaring types and static-field layouts.
+This establishes the shared native contract:
 
-## Reconstructed storage contract
+1. `GetRandomValueIndex()` reads `m_int_xor_key` without generating it.
+2. `GetIntXORKey()` generates `Random.Next(0,65535)` only when that field is zero, then stores the result in the same field.
+3. `TssSdtLongSlot::.ctor` reads that field and calculates `m_int_xor_key % arrayLength` through remainder helper RVA `0x7EEDB0`.
 
-- The wrapper stores a signed 64-bit fixed-point integer with a scale of 1000.
+If the int key has not been generated before a LongSlot is constructed, the slot starts at index zero. The original caller/initialization order that first populates the key still needs to be traced.
+
+e of 1000.
 - Precision is quantized to increments of `0.001` for finite values in the representable range; conversion to the integer representation truncates toward zero.
 - The long slot contains a three-entry array, a cached XOR key, and an active index.
 - Each write moves to the next ring-buffer entry and stores the XOR-encoded value there. Reads decode only the active entry.
 - The native int and long XOR-key paths each construct a `Random` only when their cache is zero. The C# reconstruction mirrors that construction pattern but cannot reproduce the original runtime's exact seeding sequence.
-- The native `GetRandomValueIndex` source field has not yet been mapped. The C# source currently substitutes a value from a separate local `Random` instance; this is a functional placeholder only and is not claimed to reproduce the original static field or its range.
-- The native owner and history of the `GetRandomValueIndex` value are still unresolved. The C# source uses a separate local `Random` object as a placeholder; it does not claim to reproduce the original static field. The LongSlot constructor reads via another TypeInfo/static-fields pointer slot, so using the factory getter in the C# constructor is also a compatibility approximation. The modulo step is verified from helper RVA `0x7EEDB0`.
-- The C# constructor uses `GetRandomValueIndex() % 3`, matching the verified native remainder operation. The returned value source is not yet mapped, and the native constructor references a separate static owner.
+- `GetRandomValueIndex` and the LongSlot constructor both read the cached `m_int_xor_key` field; this is restored directly in the C# source. The caller/initialization order that first generates this key remains to be traced.
+- The `GetRandomValueIndex` source field is resolved to `m_int_xor_key`; the native initialization order that first generates this key is still open. The LongSlot constructor uses the same field and the verified modulo helper at RVA `0x7EEDB0`.
+- The C# constructor uses `GetRandomValueIndex() % 3`, matching the recovered native field and remainder operation.
 - The original native `CollectSlot` is a no-op, so no object-pool reuse was introduced.
 
 ## Source restored in the Unity project
@@ -59,7 +59,7 @@ These declarations are in the global namespace, matching the recovered TypeDefs.
 ## Limits and next gate
 
 1. The source has not yet been compiled by Unity `2018.4.11f1`; this environment does not include the Unity Editor.
-2. The independent smoke test targets .NET 8. It can validate the fixed-point wrapper, model links, and movement selector slice, but it does not validate the unresolved native random-index source.
+2. The independent smoke test targets .NET 8. It validates the reconstructed field sharing and modulo behavior in the isolated source harness, but it does not replace Unity/Mono integration testing.
 3. The `Player`, `SkyboardData`, and `eoFJwfC` source models remain partial reconstructions. This work restores the protected small-float storage primitive and strengthens its movement smoke coverage; it does not complete `PlayerAttributes.GetSpeedByType` or player movement integration.
 4. Exact RNG seeding, the native owner of the random state, and initial slot selection are not yet claimed to match byte-for-byte.
 5. This is not evidence of a working online backend, matchmaking, Clash Squad, or Lone Wolf session.
