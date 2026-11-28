@@ -2,7 +2,7 @@
 
 **Target:** Unity IL2CPP, ARMv7 / ELF32  
 **Evidence:** decoded `libil2cpp.so`, `dump.cs`, and IL2CPP type/field/method CSV exports from the Free Fire 1.62.2 analysis artifact.  
-**Scope:** movement-relevant protected float storage only. This is not a complete restoration of every `TssSdt*` type.
+**Scope:** verified protected integer and movement-relevant protected float storage. This is not a complete restoration of every `TssSdt*` type.
 
 ## Native behavior verified
 
@@ -12,6 +12,14 @@
 | `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Returns the `TssSdtDataTypeFactory.m_int_xor_key` static field directly. It performs no random generation. |
 | `TssSdtDataTypeFactory.GetIntXORKey()` | `0x1BEE3A4` | When `m_int_xor_key` is zero, constructs a `System.Random`, calls `Next(0,65535)`, stores and returns the result. Zero is the uninitialized sentinel. |
 | `TssSdtDataTypeFactory.GetLongXORKey()` | `0x1BEE54C` | When `m_long_xor_key` is zero, constructs a `System.Random`, calls `Next(0,65535)`, sign-extends the result to 64-bit, stores and returns it. Zero is the uninitialized sentinel. |
+
+| `TssSdtIntSlot` constructor | `0x1BF0400` | Allocates an `int[3]` and sets the initial index to `GetRandomValueIndex() % 3`. |
+| `TssSdtIntSlot.SetValue(int)` | `0x1BEFE74` | Fetches the shared int XOR key, advances the ring index, stores `value ^ key`, and updates the active index. |
+| `TssSdtIntSlot.GetValue()` | `0x1BEFDD8` | Decodes the active `int` entry using the slot's cached XOR key. |
+| `TssSdtInt.NewTssSdtInt()` | `0x1BEFCA4` | Allocates a wrapper and eagerly allocates its `TssSdtIntSlot`. |
+| `TssSdtInt.GetValue()/SetValue(int)` | `0x1BEFD98` / `0x1BEFE2C` | Lazily create a slot if necessary, then delegate to its read/write methods. |
+| `TssSdtInt` implicit conversions | `0x1BEFF14`, `0x1BF0010` | Wrapper-to-int returns zero for a null wrapper; int-to-wrapper allocates and stores the value. |
+| `TssSdtInt` operators | `0x1BEFF50`, `0x1BF00CC`, `0x1BF0188`, `0x1BF0260` | Equality, inequality, increment and decrement operate on the protected integer value. |
 | `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads a 32-bit value through a different TypeInfo/static-fields pointer slot (`0x04099160`), then passes it and the array length to remainder helper RVA `0x7EEDB0`. Its declaring static owner is not identified yet. |
 | `TssSdtLongSlot.NewSlot(slot)` | `0x1BF0588` | Allocates and constructs a new slot; the input slot parameter is not read. |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` | Reads `m_value[m_index] ^ m_xor_key`. |
@@ -35,6 +43,18 @@ The `TssSdtIntSlot` constructor at RVA `0x1BF0400` uses that same pointer slot a
 4. `GetRandomValueIndex()` returns that cached field, and a newly constructed `IntSlot` uses its remainder modulo three.
 
 The `TssSdtLongSlot` constructor does **not** use the same pointer slot in this binary. Its code resolves through `0x04099160`, not `0x0409915C`; its static owner/value is still unresolved. The first direct ARM `BL` cross-reference identified for `GetIntXORKey` is at `0x1BEFE84`, inside `TssSdtIntSlot.SetValue` (RVA `0x1BEFE74`). The wrapper path is `TssSdtInt.SetValue` (RVA `0x1BEFE2C`) → `TssSdtIntSlot.SetValue` → `GetIntXORKey`. This is the recovered initialization path for the shared int key; the frequency/order of these calls in live gameplay is not yet established.
+
+### Recovered integer field layout
+
+The protected-field offsets decode with the metadata page mask `0x1F1F1F1F`:
+
+| Type | Native field | Decoded offset |
+|---|---|---:|
+| `TssSdtDataTypeFactory` | static `m_int_xor_key` | `+0x08` |
+| `TssSdtIntSlot` | `m_value` (`int[]`) | `+0x08` |
+| `TssSdtIntSlot` | `m_xor_key` (`int`) | `+0x0C` |
+| `TssSdtIntSlot` | `m_index` (`int`) | `+0x10` |
+| `TssSdtInt` | `m_slot` (`TssSdtIntSlot`) | `+0x08` |
 
 ## Reconstructed storage contract
 
@@ -60,11 +80,11 @@ These declarations are in the global namespace, matching the recovered TypeDefs.
 
 The .NET 8 smoke project includes checks for:
 
-- the three-entry array size and initial index bounds;
+- the three-entry array size, integer-slot initialization index, and long-slot fallback index;
 - the zero sentinel before int-key generation and the protected-int initialization path;
-- IntSlot key XOR, index rotation, and wrapper conversions/operators;
+- IntSlot key XOR, ring-buffer rotation across positive/negative/extreme values, and wrapper conversions/operators;
 - int-key generation/caching, including the possibility that the first generated value is zero and is regenerated on the next call;
-- the shared `GetRandomValueIndex() == GetIntXORKey()` value;
+- the shared `GetRandomValueIndex() == GetIntXORKey()` value and key initialization through the native IntSlot write path;
 - IntSlot constructor selection using `m_int_xor_key % 3`;
 - the LongSlot compatibility index fallback, without assuming it shares the int-key source;
 - long-key bounds and independence from the int-key field;
