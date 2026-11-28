@@ -47,8 +47,31 @@ on:
       - "tools/test_audit_unity_scene_scripts.py"
       - "tools/prepare_assetripper_input.py"
       - "tools/test_prepare_assetripper_input.py"
-      - "FF NOVA SPACE/Assets/Scenes/**/*.unity"
-      - "FF NOVA SPACE/Assets/Scripts/**/*.cs.meta"
+      - "FF NOVA SPACE/Assets/**/*.meta"
+      - "FF NOVA SPACE/Assets/**/*.unity"
+      - "FF NOVA SPACE/Assets/**/*.prefab"
+      - "FF NOVA SPACE/Assets/**/*.asset"
+      - "FF NOVA SPACE/Assets/**/*.mat"
+      - "FF NOVA SPACE/Assets/**/*.controller"
+      - "FF NOVA SPACE/Assets/**/*.anim"
+      - "FF NOVA SPACE/Assets/**/*.overridecontroller"
+      - "FF NOVA SPACE/Assets/**/*.physicmaterial"
+      - "FF NOVA SPACE/Assets/**/*.rendertexture"
+      - "FF NOVA SPACE/Assets/**/*.guiskin"
+      - "FF NOVA SPACE/Assets/**/*.mask"
+      - "FF NOVA SPACE/Assets/**/*.playable"
+      - "FF NOVA SPACE/Assets/**/*.mixer"
+      - "FF NOVA SPACE/Assets/**/*.lighting"
+      - "FF NOVA SPACE/Assets/**/*.flare"
+      - "FF NOVA SPACE/Assets/**/*.cubemap"
+      - "FF NOVA SPACE/Assets/**/*.spriteatlas"
+      - "FF NOVA SPACE/Assets/**/*.preset"
+      - "FF NOVA SPACE/Packages/**/*.meta"
+      - "FF NOVA SPACE/Packages/**/*.asset"
+      - "FF NOVA SPACE/Packages/**/*.mat"
+      - "FF NOVA SPACE/Packages/**/*.controller"
+      - "FF NOVA SPACE/Packages/**/*.anim"
+      - "FF NOVA SPACE/Packages/**/*.prefab"
       - ".github/workflows/unity-scene-script-audit.yml"
 
 permissions:
@@ -125,6 +148,7 @@ jobs:
         run: |
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
 
           report = json.loads(Path("scene-script-audit.json").read_text(encoding="utf-8"))
@@ -151,7 +175,8 @@ jobs:
               "",
               "The audit is read-only. Unknown or unresolved references are reported; no GUID or scene data is rewritten.",
           ]
-          with open("$GITHUB_STEP_SUMMARY", "a", encoding="utf-8") as handle:
+          summary_path = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          with summary_path.open("a", encoding="utf-8") as handle:
               handle.write("\n".join(summary) + "\n")
           PY
 
