@@ -404,7 +404,11 @@ def _expand_input_archives(
     queue: deque[tuple[Path, str, int]] = deque()
 
     if input_path.is_dir():
-        queue.extend((path, path.relative_to(input_path).as_posix(), 0) for path in _iter_tree_files(input_path))
+        # Keep only archive candidates in the work queue; game asset trees may
+        # contain hundreds of thousands of ordinary payload files.
+        for path in _iter_tree_files(input_path):
+            if _archive_kind(path):
+                queue.append((path, path.relative_to(input_path).as_posix(), 0))
     else:
         kind = _archive_kind(input_path)
         if kind:
