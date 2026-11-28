@@ -13,10 +13,13 @@ public class TssSdtLongSlot
     {
         m_value = new long[TssSdtDataTypeFactory.GetValueArraySize()];
 
-        // Native .ctor reads TssSdtDataTypeFactory.m_int_xor_key at static offset +0x8,
-        // then passes it and the array length to remainder helper RVA 0x7EEDB0.
-        // GetRandomValueIndex returns this same cached field directly.
-        m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % m_value.Length;
+        // Native .ctor reads a separate TypeInfo/static-fields pointer slot (GOT RVA 0x04099160),
+        // then passes its +0x8 value and the array length to remainder helper RVA 0x7EEDB0.
+        // This pointer slot differs from the factory/int-slot key slot (0x0409915C).
+        // Until the second static owner is identified, zero is used as a deterministic
+        // initial index. This changes only the empty ring's starting position; SetValue
+        // still advances and writes an encoded value before any nonzero read is possible.
+        m_index = 0;
     }
 
     public static TssSdtLongSlot NewSlot(TssSdtLongSlot slot)
