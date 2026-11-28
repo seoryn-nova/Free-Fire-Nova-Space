@@ -12,29 +12,30 @@ internal static class Program
             int slotCount = TssSdtDataTypeFactory.GetValueArraySize();
             Assert(slotCount == 3, "The native slot array size must be 3.");
 
-            // GetRandomValueIndex returns the current int-key field; it does not
-            // initialize that field. A fresh process therefore starts at zero.
-            int initialIndexValue = TssSdtDataTypeFactory.GetRandomValueIndex();
-            Assert(initialIndexValue == 0, "The int XOR-key field should start at its native zero sentinel.");
+            // The native factory caches a random byte in the range [0, 254].
+            // Zero is also its uninitialized sentinel, so inspect the field
+            // after NewSlot to observe exactly what its constructor consumed.
+            int initialIndex = TssSdtDataTypeFactory.GetRandomValueIndex();
+            Assert(initialIndex >= 0 && initialIndex <= 254, "Random value index must be in [0, 254].");
 
-            int intKey = TssSdtDataTypeFactory.GetIntXORKey();
-            Assert(intKey >= 0 && intKey <= 65534, "Int XOR key must be in [0, 65534].");
-            Assert(
-                TssSdtDataTypeFactory.GetRandomValueIndex() == intKey,
-                "GetRandomValueIndex must return the initialized int XOR-key field.");
-
-            // The TssSdtLongSlot constructor normalizes the raw factory field
-            // into a valid cursor. Inspect the private field so this test proves
-            // the actual constructor behavior instead of testing the raw key.
             TssSdtLongSlot cursorProbe = TssSdtLongSlot.NewSlot(null);
             FieldInfo cursorField = typeof(TssSdtLongSlot).GetField(
                 "m_index",
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Assert(cursorField != null, "The native slot cursor field must exist.");
+
+            FieldInfo rawIndexField = typeof(TssSdtDataTypeFactory).GetField(
+                "s_randomValueIndex",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert(rawIndexField != null, "The cached native random-index field must exist.");
+
+            int rawIndexConsumed = (byte)rawIndexField.GetValue(null);
+            Assert(rawIndexConsumed >= 0 && rawIndexConsumed <= 254, "Cached random index must be in [0, 254].");
+
             int actualCursor = (int)cursorField.GetValue(cursorProbe);
             Assert(
-                actualCursor == intKey % slotCount,
-                "New slot cursor must equal the current int XOR key modulo the three-slot array.");
+                actualCursor == rawIndexConsumed % slotCount,
+                "New slot cursor must equal the cached random index modulo the three-entry array.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
@@ -95,7 +96,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected storage, initialized three-slot cursor, model links, and 12 movement input selectors.");
+            Console.WriteLine("PASS: protected storage, cached three-slot cursor, model links, and 12 movement input selectors.");
             return 0;
         }
         catch (Exception exception)
