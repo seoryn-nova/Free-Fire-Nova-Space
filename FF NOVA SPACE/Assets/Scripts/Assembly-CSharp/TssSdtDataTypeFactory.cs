@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 
 /// <summary>
 /// Movement-relevant portion of the original FF 1.62.2 protected-value factory.
@@ -7,10 +8,13 @@ using System;
 public class TssSdtDataTypeFactory
 {
     private static readonly object s_sync = new object();
+    private static readonly FieldInfo s_randomInextField =
+        typeof(Random).GetField("inext", BindingFlags.Instance | BindingFlags.NonPublic);
+
     private static Random s_random;
 
-    // The native method caches this byte and uses zero as its "not initialized" sentinel.
-    private static byte s_randomValueIndex;
+    // Native factory fields use zero as the "not initialized" sentinel.
+    private static int m_int_xor_key;
     private static long m_long_xor_key;
 
     private static Random GetRandom()
@@ -32,13 +36,30 @@ public class TssSdtDataTypeFactory
     {
         lock (s_sync)
         {
-            if (s_randomValueIndex == 0)
+            Random random = GetRandom();
+
+            // Native RVA 0x1BEE048 reads the System.Random field at object offset +0x8.
+            // The matching Unity/Mono System.Random layout names that field "inext".
+            if (s_randomInextField == null)
             {
-                // System.Random.Next uses an exclusive upper bound: 0 through 254.
-                s_randomValueIndex = (byte)GetRandom().Next(0, 255);
+                throw new MissingFieldException("System.Random.inext was not found in this runtime.");
             }
 
-            return s_randomValueIndex;
+            return (int)s_randomInextField.GetValue(random);
+        }
+    }
+
+    public static int GetIntXORKey()
+    {
+        lock (s_sync)
+        {
+            if (m_int_xor_key == 0)
+            {
+                // Native RVA 0x1BEE3A4 calls Random.Next(0, 65535).
+                m_int_xor_key = GetRandom().Next(0, 65535);
+            }
+
+            return m_int_xor_key;
         }
     }
 
@@ -48,7 +69,7 @@ public class TssSdtDataTypeFactory
         {
             if (m_long_xor_key == 0)
             {
-                // The ARMv7 code calls Next(0, 65535), then sign-extends the int to long.
+                // Native RVA 0x1BEE54C calls Random.Next(0, 65535), then sign-extends to long.
                 m_long_xor_key = GetRandom().Next(0, 65535);
             }
 
