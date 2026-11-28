@@ -12,5 +12,10 @@ namespace UnityEngine
         {
             return left > right ? left : right;
         }
+
+        public static float Min(float left, float right)
+        {
+            return left < right ? left : right;
+        }
     }
 }
