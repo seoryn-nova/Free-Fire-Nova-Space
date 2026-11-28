@@ -10,6 +10,8 @@ on:
       - "tools/test_audit_unity_scene_scripts.py"
       - "tools/prepare_assetripper_input.py"
       - "tools/test_prepare_assetripper_input.py"
+      - "tools/audit_unity_asset_links.py"
+      - "tools/test_audit_unity_asset_links.py"
       - "FF NOVA SPACE/Assets/Scenes/**/*.unity"
       - "FF NOVA SPACE/Assets/Scripts/**/*.cs.meta"
       - ".github/workflows/unity-scene-script-audit.yml"
@@ -40,6 +42,11 @@ jobs:
             tools/test_audit_unity_scene_scripts.py
             tools/prepare_assetripper_input.py
             tools/test_prepare_assetripper_input.py
+            tools/audit_unity_asset_links.py
+            tools/test_audit_unity_asset_links.py
+            FF NOVA SPACE/Assets
+            FF NOVA SPACE/Packages
+            FF NOVA SPACE/ProjectSettings/EditorBuildSettings.asset
             FF NOVA SPACE/Assets/Scenes
             FF NOVA SPACE/Assets/Scripts
           sparse-checkout-cone-mode: false
@@ -53,9 +60,21 @@ jobs:
         run: |
           python -m unittest discover -s tools -p "test_audit_unity_scene_scripts.py" -v
           python -m unittest discover -s tools -p "test_prepare_assetripper_input.py" -v
+          python -m unittest tools.test_audit_unity_asset_links -v
 
       - name: Scan all exported scenes
         run: python tools/audit_unity_scene_scripts.py --json > scene-script-audit.json
+
+      - name: Audit full Unity asset GUID and serialized-reference links
+        run: python tools/audit_unity_asset_links.py --project "FF NOVA SPACE" --output-dir "$RUNNER_TEMP/ff1622-asset-link-audit"
+
+      - name: Upload full asset-linkage audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-asset-link-audit
+          path: ${{ runner.temp }}/ff1622-asset-link-audit/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Publish audit summary
         run: |
