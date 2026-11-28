@@ -89,6 +89,21 @@ TYPE_FOLDERS = {
     "MovieTexture": "Video",
     "Texture2DArray": "Textures",
     "Cubemap": "Textures",
+    "GameObject": "SceneObjects",
+    "Transform": "SceneObjects",
+    "RectTransform": "SceneObjects",
+    "MeshRenderer": "SceneObjects",
+    "SkinnedMeshRenderer": "SceneObjects",
+    "ParticleSystem": "Effects",
+    "ParticleSystemRenderer": "Effects",
+    "SpriteAtlas": "Sprites",
+    "Animation": "Animations",
+    "BlendTree": "Animations",
+    "RuntimeAnimatorController": "Animations",
+    "Canvas": "UI",
+    "CanvasRenderer": "UI",
+    "MonoScript": "Scripts",
+    "AssetBundle": "Containers",
 }
 
 
@@ -350,30 +365,39 @@ def object_path_id(obj: Any) -> str:
 
 
 def export_unity_object(obj: Any, object_type: str, name: str, destination: Path) -> list[str]:
-    """Export common game asset types; return paths relative to output root."""
+    """Export a decoded representation and preserve its original serialized bytes."""
     destination.mkdir(parents=True, exist_ok=True)
     data = obj.parse_as_object()
     exported: list[Path] = []
 
     if object_type in ("Texture2D", "Sprite", "Cubemap", "Texture2DArray"):
-        image = getattr(data, "image", None)
-        if image is not None:
-            image_path = destination / (safe_name(name) + ".png")
-            image.save(image_path)
-            exported.append(image_path)
-        elif object_type == "Texture2DArray":
-            images = getattr(data, "images", []) or []
+        images = getattr(data, "images", None) if object_type == "Texture2DArray" else None
+        if images:
             for index, image in enumerate(images):
                 target = destination / (safe_name(name) + f"_{index:03d}.png")
                 image.save(target)
                 exported.append(target)
+        else:
+            image = getattr(data, "image", None)
+            if image is not None:
+                target = destination / (safe_name(name) + ".png")
+                image.save(target)
+                exported.append(target)
+
+    elif object_type == "Font":
+        font_data = getattr(data, "m_FontData", None)
+        if font_data:
+            raw_font = bytes(font_data)
+            extension = ".otf" if raw_font.startswith(b"OTTO") else (
+                ".ttf" if raw_font.startswith((b"\x00\x01\x00\x00", b"true", b"typ1")) else ".font"
+            )
+            target = destination / (safe_name(name) + extension)
+            target.write_bytes(raw_font)
+            exported.append(target)
 
     elif object_type == "TextAsset":
         text_data = getattr(data, "m_Script", b"")
-        if isinstance(text_data, str):
-            raw = text_data.encode("utf-8", "surrogateescape")
-        else:
-            raw = bytes(text_data)
+        raw = text_data.encode("utf-8", "surrogateescape") if isinstance(text_data, str) else bytes(text_data)
         target = destination / (safe_name(name) + ".bytes")
         target.write_bytes(raw)
         exported.append(target)
@@ -384,7 +408,7 @@ def export_unity_object(obj: Any, object_type: str, name: str, destination: Path
             for sample_name, sample_bytes in samples.items():
                 target = destination / (safe_name(str(sample_name)) or safe_name(name))
                 if target.suffix == "":
-                    target = target.with_suffix(".audio")
+                    target = target.with_suffix(".wav")
                 target.write_bytes(bytes(sample_bytes))
                 exported.append(target)
         else:
@@ -398,27 +422,32 @@ def export_unity_object(obj: Any, object_type: str, name: str, destination: Path
         exporter = getattr(data, "export", None)
         if callable(exporter):
             exporter(str(destination))
-            exported.extend(p for p in destination.rglob("*") if p.is_file())
+            exported.extend(p for p in destination.rglob("*") if p.is_file() and p.suffix.lower() != ".raw")
 
-    if not exported and object_type in EXPORTABLE_TYPES:
-        # A typetree export preserves structured values even where a renderer
-        # or decoder is not available. It is not a replacement for the raw object.
+    if not exported:
+        # Typetree JSON is useful for rigs, scene objects, materials, shaders,
+        # animation controllers and MonoBehaviours even without a renderer.
         try:
             tree = obj.parse_as_dict()
             target = destination / (safe_name(name) + ".json")
-            target.write_text(json.dumps(tree, ensure_ascii=False, indent=2, default=json_default), encoding="utf-8")
+            target.write_text(
+                json.dumps(tree, ensure_ascii=False, indent=2, default=json_default),
+                encoding="utf-8",
+            )
             exported.append(target)
         except Exception:
-            raw_getter = getattr(obj, "get_raw_data", None)
-            if callable(raw_getter):
-                raw = raw_getter()
-                target = destination / (safe_name(name) + ".raw")
-                target.write_bytes(raw)
-                exported.append(target)
-            else:
-                raise
+            pass
 
-    return [p.as_posix() for p in exported]
+    # Retain the original serialized object for lossless fallback/reprocessing.
+    # Typed exports alone can omit import settings, platform data or unknown fields.
+    try:
+        raw_paths = export_raw_unity_object(obj, name, destination / "_serialized")
+        exported.extend(Path(path) for path in raw_paths)
+    except Exception:
+        # Preserve a valid decoded export even when UnityPy cannot expose raw bytes.
+        pass
+
+    return [path.as_posix() for path in exported]
 
 
 def export_raw_unity_object(obj: Any, name: str, destination: Path) -> list[str]:
@@ -582,8 +611,10 @@ def process_container(
                     result.exported_paths.extend(relative_written)
                     object_row["exported_paths"] = relative_written
                     object_row["status"] = export_status
+                    object_row["raw_payload_preserved"] = any(path.lower().endswith(".raw") for path in relative_written)
                 else:
                     object_row["status"] = "NO_EXPORT_WRITTEN" if object_type in EXPORTABLE_TYPES else "RAW_UNAVAILABLE"
+                    object_row["raw_payload_preserved"] = False
             except Exception as exc:
                 message = f"{type(exc).__name__}: {exc}"
                 # Even when decoding/typetree export fails, preserve this object's
@@ -605,9 +636,11 @@ def process_container(
                     result.exported_paths.extend(relative_written)
                     object_row["exported_paths"] = relative_written
                     object_row["status"] = "RAW_EXPORTED_AFTER_FAILURE"
+                    object_row["raw_payload_preserved"] = True
                     object_row["error"] = message
                 else:
                     object_row["status"] = "EXPORT_FAILED"
+                    object_row["raw_payload_preserved"] = False
                     object_row["error"] = message
                 result.warnings.append(
                     f"Object export issue: type={object_type}, name={name!r}, path_id={path_id}: {message}"
