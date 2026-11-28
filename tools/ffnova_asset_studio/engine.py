@@ -508,6 +508,9 @@ def generate_systems(analysis_dir: Path, output_dir: Path, min_score: float = .1
     if not candidates_path.is_file() or not graph_path.is_file():
         raise FileNotFoundError("Need system_candidates.json and graph.json in the analysis folder")
     candidates, graph = read_json(candidates_path), read_json(graph_path)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    shared_interface = """// Shared by all generated FFNOVA system evidence contracts.\nusing System.Collections.Generic;\nnamespace FFNOVA.GeneratedSystems\n{\n    public interface IGeneratedSystemEvidence\n    {\n        string SystemId { get; }\n        string Title { get; }\n        bool BehaviorVerified { get; }\n        IReadOnlyList<string> EvidenceIds { get; }\n    }\n}\n"""
+    (output_dir / "IGeneratedSystemEvidence.cs").write_text(shared_interface, encoding="utf-8")
     node_ids = {n.get("id") for n in graph.get("nodes", [])}
     generated = []
     for candidate in candidates:
@@ -535,13 +538,6 @@ def generate_systems(analysis_dir: Path, output_dir: Path, min_score: float = .1
 using System.Collections.Generic;
 namespace FFNOVA.GeneratedSystems
 {{
-    public interface IGeneratedSystemEvidence
-    {{
-        string SystemId {{ get; }}
-        string Title {{ get; }}
-        bool BehaviorVerified {{ get; }}
-        IReadOnlyList<string> EvidenceIds {{ get; }}
-    }}
     public sealed class {class_name} : IGeneratedSystemEvidence
     {{
         private static readonly string[] Evidence = new string[]

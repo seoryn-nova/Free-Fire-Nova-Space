@@ -78,6 +78,10 @@ class StudioPipelineTests(unittest.TestCase):
             generated = root / "out" / "generated"
             generation = generate_systems(analysis, generated, min_score=0.05)
             self.assertGreater(generation["generated_count"], 0)
+            self.assertTrue((generated / "IGeneratedSystemEvidence.cs").is_file())
+            generated_classes = list(generated.glob("*/*SystemCandidate.cs"))
+            self.assertTrue(generated_classes)
+            self.assertTrue(all("interface IGeneratedSystemEvidence" not in p.read_text(encoding="utf-8") for p in generated_classes))
             verification = verify_workspace(analysis, generated)
             self.assertEqual(verification["status"], "passed")
             self.assertTrue(verification["checks"]["all_candidate_evidence_resolves"])

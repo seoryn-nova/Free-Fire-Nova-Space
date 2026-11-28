@@ -7,6 +7,7 @@ on:
       - "tools/ffnova_studio.py"
       - "tools/test_ffnova_asset_studio.py"
       - "integrations/unity/Editor/FFNOVAAssetStudioBridge.cs"
+      - "FF NOVA SPACE/Assets/Editor/FFNOVAAssetStudioBridge.cs"
       - "integrations/typescript/algorithm-registry.ts"
       - ".github/workflows/ffnova-asset-studio-tests.yml"
   pull_request:
