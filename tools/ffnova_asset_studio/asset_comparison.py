@@ -250,7 +250,15 @@ def compare_asset_roots(
         finally:
             connection.close()
 
-    if any(item["read_errors"] for item in summary["roots"].values()):
+    for engine, details in summary["roots"].items():
+        if details["files"] == 0:
+            summary["warnings"].append(
+                f"{engine}: no regular files were found in the supplied export directory"
+            )
+    if any(
+        item["read_errors"] or item["files"] == 0
+        for item in summary["roots"].values()
+    ):
         summary["status"] = "partial"
     _atomic_json(report_path, summary)
     summary["report"] = str(report_path)
