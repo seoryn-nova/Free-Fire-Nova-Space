@@ -1,0 +1,48 @@
+name: FFNOVA Asset Studio checks
+
+on:
+  push:
+    branches:
+      - "ffnovastudio/**"
+  pull_request:
+    branches:
+      - "ffnovastudio/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python extractor and audit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python sources
+        run: python -m compileall -q tools
+      - name: Run Asset Studio tests
+        run: python -m unittest -v tools.test_ffnova_asset_studio tools.test_ffnova_deep_extraction
+
+  typescript-check:
+    name: TypeScript algorithm pack check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install TypeScript compiler
+        run: npm install --global typescript@5.8.3
+      - name: Type-check algorithm integrations
+        run: >-
+          tsc --noEmit --strict --target ES2022 --module commonjs
+          integrations/typescript/algorithm-registry.ts
+          integrations/typescript/extraction-audit-pack.ts
+          integrations/typescript/index.ts
