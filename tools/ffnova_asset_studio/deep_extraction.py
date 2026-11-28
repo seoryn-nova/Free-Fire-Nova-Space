@@ -116,6 +116,10 @@ def _archive_kind(path: Path) -> Optional[str]:
         return "bzip2"
     if head.startswith(b"\xfd7zXZ\x00"):
         return "xz"
+    if head.startswith(b"\x04\x22\x4d\x18"):
+        return "lz4"
+    if head.startswith(b"\x28\xb5\x2f\xfd"):
+        return "zstd"
     if head.startswith(b"7z\xbc\xaf\x27\x1c"):
         return "7z"
     if head.startswith(b"Rar!\x1a\x07"):
@@ -227,20 +231,43 @@ def _extract_single_stream(
     kind: str,
     budget: ExpansionBudget,
 ) -> int:
-    suffix = {
-        "gzip": ".gz",
-        "bzip2": ".bz2",
-        "xz": ".xz",
+    suffixes = {
+        "gzip": (".gz",),
+        "bzip2": (".bz2",),
+        "xz": (".xz",),
+        "lz4": (".lz4",),
+        "zstd": (".zstd", ".zst"),
     }[kind]
-    name = path.name[:-len(suffix)] if path.name.lower().endswith(suffix) else path.name + ".decompressed"
+    lowered_name = path.name.lower()
+    suffix = next((value for value in suffixes if lowered_name.endswith(value)), None)
+    name = path.name[:-len(suffix)] if suffix else path.name + ".decompressed"
     if not name or name in (".", ".."):
         name = "decompressed_payload.bin"
     destination.mkdir(parents=True, exist_ok=False)
     target = _target_path(destination, name)
-    opener = {"gzip": gzip.open, "bzip2": bz2.open, "xz": lzma.open}[kind]
     budget.reserve_member()
-    with opener(path, "rb") as source:
-        _copy_bounded(source, target, budget)
+
+    if kind in ("gzip", "bzip2", "xz"):
+        opener = {"gzip": gzip.open, "bzip2": bz2.open, "xz": lzma.open}[kind]
+        with opener(path, "rb") as source:
+            _copy_bounded(source, target, budget)
+    elif kind == "lz4":
+        try:
+            import lz4.frame
+        except ImportError as exc:
+            raise RuntimeError("LZ4 Frame payload found; install the optional lz4 package") from exc
+        with lz4.frame.open(path, mode="rb") as source:
+            _copy_bounded(source, target, budget)
+    elif kind == "zstd":
+        try:
+            import zstandard
+        except ImportError as exc:
+            raise RuntimeError("Zstandard payload found; install the optional zstandard package") from exc
+        with path.open("rb") as compressed:
+            with zstandard.ZstdDecompressor().stream_reader(compressed) as source:
+                _copy_bounded(source, target, budget)
+    else:
+        raise ValueError(f"Unsupported single-stream compression kind: {kind}")
     return 1
 
 
@@ -331,7 +358,7 @@ def _expand_archive(
         return _extract_zip(path, destination, budget)
     if kind == "tar":
         return _extract_tar(path, destination, budget)
-    if kind in ("gzip", "bzip2", "xz"):
+    if kind in ("gzip", "bzip2", "xz", "lz4", "zstd"):
         return _extract_single_stream(path, destination, kind, budget)
     if kind in ("7z", "rar"):
         if not seven_zip:
