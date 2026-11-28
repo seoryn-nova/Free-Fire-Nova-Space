@@ -496,6 +496,17 @@ internal static class Program
             PlayerAttributes attributes = new PlayerAttributes();
             attributes.Owner = player;
 
+            AssertNear(player.DamageZoneSpeedScale, 1.0f, "Player native DamageZoneSpeedScale constructor default");
+            player.DamageZoneSpeedScale = 0.65f;
+            AssertNear(player.DamageZoneSpeedScale, 0.65f, "Player DamageZoneSpeedScale storage");
+            player.DamageZoneSpeedScale = 1.0f;
+
+            attributes.SkillStreeBoySpeedScale = 0.8f;
+            AssertNear(attributes.GetCappedItemMovementSpeedScale(0.5f), 0.4f, "Item x StreetBoy multiplier");
+            AssertNear(attributes.GetCappedItemMovementSpeedScale(1.5f), 1.0f, "Item x StreetBoy cap at one");
+            AssertNear(attributes.GetCappedItemMovementSpeedScale(-0.5f), -0.4f, "Native Min does not add a lower clamp");
+            attributes.SkillStreeBoySpeedScale = 1.0f;
+
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Run), 3.25f, "Run");
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 1.9f, "Crouch");
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Creep), 0.8f, "Creep");
