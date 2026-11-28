@@ -580,7 +580,7 @@ def analyze_workspace(root: Path, output: Path, export_root: Optional[Path] = No
                "il2cpp_types": 0, "il2cpp_fields": 0, "il2cpp_methods": 0, "analysis_documents": 0}
     inventory = _first_named(export_root, {"object_inventory.jsonl"})
     if inventory: metrics["object_inventory_records"] = _add_object_inventory(graph, inventory, warnings)
-    snapshot = _first_named(root, {"unity_asset_snapshot.jsonl", "unity_asset_snapshot.json"})
+    snapshot = _first_named(root, {"unity_asset_snapshot.jsonl"}) or _first_named(root, {"unity_asset_snapshot.json"})
     if snapshot: metrics["unity_snapshot_assets"] = _add_unity_snapshot(graph, snapshot, warnings)
     if unity_project:
         um = _add_unity_project(graph, unity_project.resolve(), warnings, unresolved)
