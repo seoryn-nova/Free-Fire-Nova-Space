@@ -56,12 +56,12 @@ class ArchiveSafetyTests(unittest.TestCase):
 
     def test_7zip_preflight_rejects_symbolic_links(self):
         listing = (
-            "Path = sample.7z\\n"
-            "Type = 7z\\n\\n"
-            "Path = linked-file\\n"
-            "Size = 10\\n"
-            "Attributes = A_\\n"
-            "Symbolic Link = ../../outside.txt\\n"
+            "Path = sample.7z\n"
+            "Type = 7z\n\n"
+            "Path = linked-file\n"
+            "Size = 10\n"
+            "Attributes = A_\n"
+            "Symbolic Link = ../../outside.txt\n"
         )
         completed = SimpleNamespace(returncode=0, stdout=listing, stderr="")
         with tempfile.TemporaryDirectory() as tmp:
