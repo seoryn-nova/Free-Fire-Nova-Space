@@ -10,6 +10,9 @@ public class TssSdtDataTypeFactory
 
     // Native GetRandomValueIndex and LongSlot construction both access this
     // TssSdtDataTypeFactory static field at offset +0x8.
+    private static byte m_byte_xor_key;
+    private static short m_short_xor_key;
+    private static ushort m_ushort_xor_key;
     private static int m_int_xor_key;
     private static uint m_uint_xor_key;
     private static long m_long_xor_key;
@@ -27,6 +30,58 @@ public class TssSdtDataTypeFactory
             // Native RVA 0x1BEE048 returns m_int_xor_key directly. It does not
             // generate a random number or read System.Random internal state.
             return m_int_xor_key;
+        }
+    }
+
+    public static byte GetByteXORKey()
+    {
+        lock (s_sync)
+        {
+            if (m_byte_xor_key == 0)
+            {
+                // Native RVA 0x1BEE0B0 calls Random.Next(0, 255), upper bound exclusive.
+                m_byte_xor_key = (byte)new Random().Next(0, 255);
+            }
+
+            return m_byte_xor_key;
+        }
+    }
+
+    public static void SetByteXORKey(byte value)
+    {
+        lock (s_sync)
+        {
+            // Native RVA 0x1BEE190 directly assigns the factory byte key.
+            m_byte_xor_key = value;
+        }
+    }
+
+    public static short GetShortXORKey()
+    {
+        lock (s_sync)
+        {
+            if (m_short_xor_key == 0)
+            {
+                // Native RVA 0x1BEE1F4 calls Random.Next(0, 65535), then stores
+                // the low 16 bits and returns them sign-extended as Int16.
+                m_short_xor_key = unchecked((short)new Random().Next(0, 65535));
+            }
+
+            return m_short_xor_key;
+        }
+    }
+
+    public static ushort GetUshortXORKey()
+    {
+        lock (s_sync)
+        {
+            if (m_ushort_xor_key == 0)
+            {
+                // Native RVA 0x1BEE2D0 calls Random.Next(0, 65535) and stores UInt16.
+                m_ushort_xor_key = (ushort)new Random().Next(0, 65535);
+            }
+
+            return m_ushort_xor_key;
         }
     }
 
