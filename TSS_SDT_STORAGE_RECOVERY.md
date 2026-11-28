@@ -2,20 +2,25 @@
 
 **Target:** Unity IL2CPP, ARMv7 / ELF32  
 **Evidence:** decoded `libil2cpp.so`, `dump.cs`, and the matching IL2CPP types/fields/methods CSV export.  
-**Scope:** recovered protected `int`, `uint`, `long`, `ulong`, and movement-relevant `TssSdtSmallFloat` paths. This does not claim that every `TssSdt*` primitive is restored.
+**Scope:** recovered protected `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, and movement-relevant `TssSdtSmallFloat` paths. Float/double protected encoders remain separate work.
 
 ## 1. Factory keys and array contract
 
 | Native method | RVA | Recovered behaviour |
 |---|---:|---|
 | `GetValueArraySize()` | `0x1BEE040` | Returns 3. |
+
+| `GetByteXORKey()` | `0x1BEE0B0` | If `m_byte_xor_key == 0`, calls `System.Random.Next(0,255)`, stores the low byte and returns it. |
+| `SetByteXORKey(byte)` | `0x1BEE190` | Directly stores the supplied byte in `m_byte_xor_key`; it does not generate a random value. |
+| `GetShortXORKey()` | `0x1BEE1F4` | If the short key is zero, calls `Next(0,65535)`, stores the low 16 bits, then sign-extends the field as Int16. |
+| `GetUshortXORKey()` | `0x1BEE2D0` | If the ushort key is zero, calls `Next(0,65535)`, stores and returns the low 16 bits as UInt16. |
 | `GetRandomValueIndex()` | `0x1BEE048` | Returns cached `m_int_xor_key` directly; it does not generate a random value. |
 | `GetIntXORKey()` | `0x1BEE3A4` | If `m_int_xor_key == 0`, creates `System.Random`, calls `Next(0,65535)`, stores and returns the result. |
 | `GetUintXORKey()` | `0x1BEE478` | Same lazy generation pattern for separate `m_uint_xor_key`. |
 | `GetLongXORKey()` | `0x1BEE54C` | Same lazy generation pattern for `m_long_xor_key`, with the result sign-extended to 64 bits. |
 | `GetUlongXORKey()` | `0x1BEE628` | Same lazy generation pattern for separate `m_ulong_xor_key`, widened to unsigned 64-bit. |
 
-The `Next(0,65535)` upper bound is exclusive, so a generated key is in `0..65534`. Zero is also the uninitialised sentinel and is regenerated on a later call. The int, uint, long and ulong keys are separate cached values.
+The `Next` upper bounds are exclusive: Byte key uses `0..254`; Short, Ushort, Int, Uint, Long and Ulong use a `0..65534` generated integer before truncation/widening to their target type. Zero is also the uninitialised sentinel and is regenerated on a later call. The int, uint, long and ulong keys are separate cached values; Byte, Short and Ushort have their own fields too.
 
 ### Static fields recovered from matching metadata
 
@@ -23,6 +28,9 @@ The protected offsets decode with metadata page mask `0x1F1F1F1F`:
 
 | Type | Native field | Offset |
 |---|---|---:|
+| `TssSdtDataTypeFactory` | `m_byte_xor_key` | `+0x00` |
+| `TssSdtDataTypeFactory` | `m_short_xor_key` | `+0x02` |
+| `TssSdtDataTypeFactory` | `m_ushort_xor_key` | `+0x04` |
 | `TssSdtDataTypeFactory` | `m_int_xor_key` | `+0x08` |
 | `TssSdtDataTypeFactory` | `m_uint_xor_key` | `+0x0C` |
 | `TssSdtDataTypeFactory` | `m_long_xor_key` | `+0x10` |
@@ -32,17 +40,20 @@ The protected offsets decode with metadata page mask `0x1F1F1F1F`:
 
 ### Shared int-key index source
 
-The PC-relative loads in the int, uint and signed-long slot constructors resolve to GOT slot `0x0409915C`:
+The PC-relative loads in the byte, short, ushort, int, uint and signed-long slot constructors resolve to GOT slot `0x0409915C`:
 
 | Native routine | Load instruction | Effective GOT slot |
 |---|---:|---:|
 | `GetIntXORKey` | `0x1BEE3E0` | `0x0409915C` |
+| `TssSdtByteSlot::.ctor` | `0x1BEDFF0` | `0x0409915C` |
+| `TssSdtShortSlot::.ctor` | `0x1BF15E4` | `0x0409915C` |
+| `TssSdtUshortSlot::.ctor` | `0x1BF3468` | `0x0409915C` |
 | `GetUintXORKey` | `0x1BEE4B4` | `0x0409915C` |
 | `TssSdtIntSlot::.ctor` | `0x1BF04A0` | `0x0409915C` |
 | `TssSdtUintSlot::.ctor` | `0x1BF2328` | `0x0409915C` |
 | `TssSdtLongSlot::.ctor` | `0x1BF0D80` | `0x0409915C` |
 
-The GOT slot resolves to the `TssSdtDataTypeFactory` TypeInfo. The constructors follow its static-fields pointer at `+0x5C` and read `m_int_xor_key` at static offset `+0x8`. Thus IntSlot, UintSlot and LongSlot initialise their active index from:
+The GOT slot resolves to the `TssSdtDataTypeFactory` TypeInfo. The constructors follow its static-fields pointer at `+0x5C` and read `m_int_xor_key` at static offset `+0x8`. Thus ByteSlot, ShortSlot, UshortSlot, IntSlot, UintSlot and LongSlot initialise their active index from:
 
 ```csharp
 m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % 3;
@@ -56,7 +67,47 @@ The call at `0x1BF2C2C` targets PLT stub `0x57F0D0`, whose relocation resolves t
 
 **Reconstruction limit:** the source currently uses deterministic initial index zero for UlongSlot. This is a functional fallback, not a recovered equivalent of the native static source. The ulong data key and ring-buffer writes are separately restored.
 
-## 3. Restored protected 32-bit integer slots and wrappers
+## 3. Restored protected byte and 16-bit slots/wrappers
+
+### Byte
+
+| Native method | RVA | Recovered behaviour |
+|---|---:|---|
+| `TssSdtByteSlot::.ctor` | `0x1BEDF50` | Allocates `byte[3]`; initial index is shared int key modulo 3. |
+| `TssSdtByteSlot.NewSlot` | `0x1BED87C` | Allocates a fresh slot. |
+| `TssSdtByteSlot.GetValue/SetValue` | `0x1BED924` / `0x1BED9C4` | Reads/writes the active byte entry using the separate byte XOR key and ring rotation. |
+| `TssSdtByte.NewTssSdtByte` | `0x1BED7F0` | Creates wrapper and eagerly allocates ByteSlot. |
+| `TssSdtByte.GetValue/SetValue` | `0x1BED8E4` / `0x1BED97C` | Lazily allocate when needed, then delegate to slot methods. |
+| `TssSdtByte` implicit conversions | `0x1BEDA64`, `0x1BEDB60` | Null wrapper converts to zero; byte converts to a protected wrapper. |
+| `TssSdtByte` operators/overrides | `0x1BEDBEC`, `0x1BEDCC4`, `0x1BEDCCC`, `0x1BEDAA0`, `0x1BEDCF4`, `0x1BEDDB0`, `0x1BEDE88` | Increment, Equals, hash, equality, inequality, decrement and string conversion. |
+
+### Signed short
+
+| Native method | RVA | Recovered behaviour |
+|---|---:|---|
+| `TssSdtShortSlot::.ctor` | `0x1BF1544` | Allocates `short[3]`; initial index is shared int key modulo 3. |
+| `TssSdtShortSlot.NewSlot` | `0x1BF0E68` | Allocates a fresh slot. |
+| `TssSdtShortSlot.GetValue/SetValue` | `0x1BF0F10` / `0x1BF0FB0` | Reads/writes active Int16 entry with the separate signed short XOR key. |
+| `TssSdtShort.NewTssSdtShort` | `0x1BF0DDC` | Creates wrapper and eagerly allocates ShortSlot. |
+| `TssSdtShort.GetValue/SetValue` | `0x1BF0ED0` / `0x1BF0F68` | Lazily allocate when needed, then delegate to slot methods. |
+| `TssSdtShort` implicit conversions | `0x1BF1050`, `0x1BF114C` | Null wrapper converts to zero; short converts to protected wrapper. |
+| `TssSdtShort` operators/overrides | `0x1BF11D8`, `0x1BF11E0`, `0x1BF108C`, `0x1BF1208`, `0x1BF12C4`, `0x1BF13A0`, `0x1BF147C` | Equals, hash, equality, inequality, increment, decrement and string conversion. |
+
+The native short-key getter writes the low 16 bits of a non-negative `Random.Next` result to an Int16 field. Values with bit 15 set therefore become negative when the getter sign-extends the field; the C# cast is explicitly `unchecked((short)...)` to preserve those bits.
+
+### Unsigned ushort
+
+| Native method | RVA | Recovered behaviour |
+|---|---:|---|
+| `TssSdtUshortSlot::.ctor` | `0x1BF33C8` | Allocates `ushort[3]`; initial index is shared int key modulo 3. |
+| `TssSdtUshortSlot.NewSlot` | `0x1BF2CF0` | Allocates a fresh slot. |
+| `TssSdtUshortSlot.GetValue/SetValue` | `0x1BF2D98` / `0x1BF2E38` | Reads/writes active UInt16 entry with the separate ushort XOR key. |
+| `TssSdtUshort.NewTssSdtUshort` | `0x1BF2C64` | Creates wrapper and eagerly allocates UshortSlot. |
+| `TssSdtUshort.GetValue/SetValue` | `0x1BF2D58` / `0x1BF2DF0` | Lazily allocate when needed, then delegate to slot methods. |
+| `TssSdtUshort` implicit conversions | `0x1BF2ED8`, `0x1BF2FD4` | Null wrapper converts to unsigned zero; ushort converts to protected wrapper. |
+| `TssSdtUshort` operators/overrides | `0x1BF3060`, `0x1BF3068`, `0x1BF2F14`, `0x1BF3090`, `0x1BF314C`, `0x1BF3224`, `0x1BF3300` | Equals, hash, equality, inequality, increment, decrement and string conversion. |
+
+## 4. Restored protected 32-bit integer slots and wrappers
 
 ### Signed int
 
@@ -83,7 +134,7 @@ The call at `0x1BF2C2C` targets PLT stub `0x57F0D0`, whose relocation resolves t
 | `TssSdtUint` implicit conversions | `0x1BF1D9C`, `0x1BF1E98` | Null wrapper converts to unsigned zero; uint converts to protected wrapper. |
 | `TssSdtUint` overrides/operators | `0x1BF1F24`, `0x1BF1F2C`, `0x1BF1DD8`, `0x1BF1F54`, `0x1BF2010`, `0x1BF20E8`, `0x1BF21C0` | Equals, hash, equality, inequality, increment, decrement and string conversion. |
 
-## 4. Restored protected 64-bit integer slots and wrappers
+## 5. Restored protected 64-bit integer slots and wrappers
 
 ### Signed long
 
@@ -109,7 +160,7 @@ The call at `0x1BF2C2C` targets PLT stub `0x57F0D0`, whose relocation resolves t
 | `TssSdtUlong` implicit conversions | `0x1BF2628`, `0x1BF2738` | Null wrapper converts to unsigned long zero; ulong converts to protected wrapper. |
 | `TssSdtUlong` overrides/operators | `0x1BF27D4`, `0x1BF27DC`, `0x1BF266C`, `0x1BF2804`, `0x1BF28C8`, `0x1BF29B4`, `0x1BF2AA0` | Equals, hash, equality, inequality, increment, decrement and string conversion. |
 
-## 5. Movement small-float storage
+## 6. Movement small-float storage
 
 `TssSdtSmallFloat` uses `TssSdtLongSlot` to store a signed 64-bit fixed-point number:
 
@@ -120,7 +171,7 @@ The call at `0x1BF2C2C` targets PLT stub `0x57F0D0`, whose relocation resolves t
 
 The scale constant is `0x447A0000`, IEEE-754 `1000.0f`.
 
-## 6. Key initialisation call paths
+## 7. Key initialisation call paths
 
 Three native write paths that populate cached keys are established:
 
@@ -130,14 +181,23 @@ Three native write paths that populate cached keys are established:
 
 These paths prove how the keys can be initialised, not how frequently gameplay invokes them.
 
-## 7. Recovered native field layout
+## 8. Recovered native field layout
 
 | Type | Native field | Offset |
 |---|---|---:|
+| `TssSdtDataTypeFactory` | static `m_byte_xor_key` | `+0x00` |
+| `TssSdtDataTypeFactory` | static `m_short_xor_key` | `+0x02` |
+| `TssSdtDataTypeFactory` | static `m_ushort_xor_key` | `+0x04` |
 | `TssSdtDataTypeFactory` | static `m_int_xor_key` | `+0x08` |
 | `TssSdtDataTypeFactory` | static `m_uint_xor_key` | `+0x0C` |
 | `TssSdtDataTypeFactory` | static `m_long_xor_key` | `+0x10` |
 | `TssSdtDataTypeFactory` | static `m_ulong_xor_key` | `+0x18` |
+| `TssSdtByteSlot` | `byte[] m_value` / `byte m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
+| `TssSdtByte` | `TssSdtByteSlot m_slot` | `+0x08` |
+| `TssSdtShortSlot` | `short[] m_value` / `short m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
+| `TssSdtShort` | `TssSdtShortSlot m_slot` | `+0x08` |
+| `TssSdtUshortSlot` | `ushort[] m_value` / `ushort m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
+| `TssSdtUshort` | `TssSdtUshortSlot m_slot` | `+0x08` |
 | `TssSdtIntSlot` | `int[] m_value` / `int m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
 | `TssSdtInt` | `TssSdtIntSlot m_slot` | `+0x08` |
 | `TssSdtUintSlot` | `uint[] m_value` / `uint m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
@@ -149,9 +209,12 @@ These paths prove how the keys can be initialised, not how frequently gameplay i
 
 The C# reconstruction adds a lock around shared factory key fields as defensive synchronization; that lock is not claimed to exist in the native methods.
 
-## 8. Source restored on this branch
+## 9. Source restored on this branch
 
-- `TssSdtDataTypeFactory.cs` (int, uint, long and ulong key paths)
+- `TssSdtDataTypeFactory.cs` (byte, short, ushort, int, uint, long and ulong key paths)
+- `TssSdtByteSlot.cs`, `TssSdtByte.cs`
+- `TssSdtShortSlot.cs`, `TssSdtShort.cs`
+- `TssSdtUshortSlot.cs`, `TssSdtUshort.cs`
 - `TssSdtIntSlot.cs`, `TssSdtInt.cs`
 - `TssSdtUintSlot.cs`, `TssSdtUint.cs`
 - `TssSdtLongSlot.cs`, `TssSdtLong.cs`
@@ -160,28 +223,28 @@ The C# reconstruction adds a lock around shared factory key fields as defensive 
 
 Byte, short and ushort wrappers remain unrestored.
 
-## 9. Isolated smoke coverage
+## 10. Isolated smoke coverage
 
 The .NET 8 source harness includes checks for:
 
-- Three-entry array size and the shared int-key initial index source for IntSlot, UintSlot and LongSlot.
+- Three-entry array size and shared int-key initial index source for ByteSlot, ShortSlot, UshortSlot, IntSlot, UintSlot and LongSlot.
 - The unresolved UlongSlot initial-index source is explicitly represented by a zero fallback test; it is not asserted to equal the int key.
-- Int, uint, long and ulong key ranges, zero-sentinel caching, and separation of the key values.
-- IntSlot and UintSlot XOR round trips over signed/unsigned edges, including `int.MinValue`, `int.MaxValue` and `uint.MaxValue`.
+- Byte, short, ushort, int, uint, long and ulong key ranges, zero-sentinel caching, direct SetByteXORKey assignment, and separation of the key values.
+- Byte/Short/Ushort/Int/Uint slot round trips across signed/unsigned extrema, including `byte.MaxValue`, `short.MinValue`, `short.MaxValue`, `ushort.MaxValue`, `int.MinValue`, `int.MaxValue` and `uint.MaxValue`.
 - LongSlot round trips at `long.MinValue` and `long.MaxValue`.
 - UlongSlot round trips at `ulong.MaxValue`, high-bit boundaries and unsigned increment/decrement wraparound.
-- Wrapper conversions, null-to-zero conversion, equality, inequality, increment, decrement, hash codes and string conversion.
+- Byte/Short/Ushort/Int/Uint/Long/Ulong wrapper conversions, null-to-zero conversion, equality, inequality, increment, decrement, hash codes and string conversion.
 - SmallFloat fixed-point round trips and truncation toward zero.
 - The 12 recovered primary movement input selectors, Player/Skyboard/jet-pack data links and crouch scale aggregate.
 
 The harness targets .NET 8. It is not a Unity Editor build and does not prove runtime equivalence on Unity/Mono.
 
-## 10. Remaining verification gates
+## 11. Remaining verification gates
 
 1. Run the isolated smoke workflow and inspect its actual CI result. A successful smoke harness still does not replace a full Unity compile.
 2. Compile the project with Unity `2018.4.11f1`; capture and resolve the first importer/compiler errors.
 3. Verify that original scene MonoScript references and serialized component fields are restored before accepting a playable scene.
-4. Recover the UlongSlot constructor's separate static index owner, then continue with byte/short/ushort primitives only where needed by gameplay dependencies.
+4. Recover the UlongSlot constructor's separate static index owner at GOT slot `0x04099160`; the data XOR key is already separate and restored.
 5. This storage recovery is not evidence of a working online backend, matchmaking, Clash Squad or Lone Wolf session.
 
 **Next gate:** verify the full isolated source harness, then use the Unity 2018.4.11f1 editor to identify the next actual compile/integration blocker.
