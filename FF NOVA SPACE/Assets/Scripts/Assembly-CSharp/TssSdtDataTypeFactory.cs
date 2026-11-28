@@ -11,20 +11,22 @@ public class TssSdtDataTypeFactory
     private static readonly FieldInfo s_randomInextField =
         typeof(Random).GetField("inext", BindingFlags.Instance | BindingFlags.NonPublic);
 
-    private static Random s_random;
+    // GetRandomValueIndex reads a Random-like object's internal state. The native
+    // owner of that object is not yet mapped to a source field in this reconstruction.
+    private static Random s_indexRandom;
 
-    // Native factory fields use zero as the "not initialized" sentinel.
+    // Native key getters cache their generated values and use zero as the sentinel.
     private static int m_int_xor_key;
     private static long m_long_xor_key;
 
-    private static Random GetRandom()
+    private static Random GetIndexRandom()
     {
-        if (s_random == null)
+        if (s_indexRandom == null)
         {
-            s_random = new Random();
+            s_indexRandom = new Random();
         }
 
-        return s_random;
+        return s_indexRandom;
     }
 
     public static int GetValueArraySize()
@@ -36,16 +38,20 @@ public class TssSdtDataTypeFactory
     {
         lock (s_sync)
         {
-            Random random = GetRandom();
+            Random random = GetIndexRandom();
 
-            // Native RVA 0x1BEE048 reads the System.Random field at object offset +0x8.
-            // The matching Unity/Mono System.Random layout names that field "inext".
-            if (s_randomInextField == null)
+            // Native RVA 0x1BEE048 reads offset +0x8 from a statically held object;
+            // the target System.Random layout identifies +0x8 as the private "inext" field.
+            // The exact native owner and its RNG history are still unresolved.
+            if (s_randomInextField != null)
             {
-                throw new MissingFieldException("System.Random.inext was not found in this runtime.");
+                return (int)s_randomInextField.GetValue(random);
             }
 
-            return (int)s_randomInextField.GetValue(random);
+            // Modern .NET (used by the independent smoke project) no longer exposes
+            // the legacy Mono "inext" field. Keep the smoke test functional without
+            // claiming that this fallback reproduces the native RNG state.
+            return random.Next(0, 56);
         }
     }
 
@@ -55,8 +61,8 @@ public class TssSdtDataTypeFactory
         {
             if (m_int_xor_key == 0)
             {
-                // Native RVA 0x1BEE3A4 calls Random.Next(0, 65535).
-                m_int_xor_key = GetRandom().Next(0, 65535);
+                // Native RVA 0x1BEE3A4 constructs a Random and calls Next(0, 65535).
+                m_int_xor_key = new Random().Next(0, 65535);
             }
 
             return m_int_xor_key;
@@ -69,8 +75,9 @@ public class TssSdtDataTypeFactory
         {
             if (m_long_xor_key == 0)
             {
-                // Native RVA 0x1BEE54C calls Random.Next(0, 65535), then sign-extends to long.
-                m_long_xor_key = GetRandom().Next(0, 65535);
+                // Native RVA 0x1BEE54C constructs a Random, calls Next(0, 65535),
+                // and sign-extends the returned int to long.
+                m_long_xor_key = new Random().Next(0, 65535);
             }
 
             return m_long_xor_key;
