@@ -540,7 +540,7 @@ internal static class Program
 
             float expectedRunOnly = 0.4f * 0.3f * 0.2f * 0.1f * 0.95f;
             AssertNear(
-                attributes.GetVerifiedSharedMovementModifier(false, true, false, false, 1.0f, true, true),
+                attributes.GetVerifiedSharedMovementModifier(false, false, false, false, 1.0f, true, true),
                 expectedRunOnly,
                 "Run-only special key path without owner branch");
 
