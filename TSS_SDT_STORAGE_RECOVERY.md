@@ -2,7 +2,7 @@
 
 **Target:** Unity IL2CPP, ARMv7 / ELF32  
 **Evidence:** decoded `libil2cpp.so`, `dump.cs`, and IL2CPP type/field/method CSV exports from the Free Fire 1.62.2 analysis artifact.  
-**Scope:** verified protected integer and movement-relevant protected float storage. This is not a complete restoration of every `TssSdt*` type.
+**Scope:** verified protected 32-bit/64-bit integer storage and movement-relevant protected small-float storage. This is not a complete restoration of every `TssSdt*` type.
 
 ## Native behavior verified
 
@@ -26,7 +26,7 @@
 | `TssSdtLong` constructor / factory | `0x1BF04F4`, `0x1BF04FC` | Default constructor leaves slot null; `NewTssSdtLong()` eagerly allocates a fresh LongSlot. |
 | `TssSdtLong.GetValue/SetValue` | `0x1BF05F0`, `0x1BF0688` | Lazily allocate a slot if null, then delegate to LongSlot read/write. |
 | `TssSdtLong` implicit conversions | `0x1BF07A0`, `0x1BF08B0` | Wrapper-to-long maps null to zero; long-to-wrapper creates a wrapper and stores the value. |
-| `TssSdtLong` operators / overrides | `0x1BF009C`, `0x1BF00A4`, `0x1BF07E4`, `0x1BF097C`, `0x1BF0A40`, `0x1BF0B2C`, `0x1BF0C18` | Equality, inequality, increment, decrement, equality override, hash, and string formatting operate on the protected 64-bit value. |
+| `TssSdtLong` overrides / operators | `0x1BF094C`, `0x1BF0954`, `0x1BF07E4`, `0x1BF097C`, `0x1BF0A40`, `0x1BF0B2C`, `0x1BF0C18` | `Equals`, `GetHashCode`, equality, inequality, increment, decrement, and `ToString` operate on the protected 64-bit value. |
 | `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads `TssSdtDataTypeFactory.m_int_xor_key` from the shared static-fields block (`0x0409915C`, offset `+0x8`), calls the ARM signed divide/remainder helper at `0x7EEDB0`, and stores the remainder in `m_index` (`+0x18`). |
 | `TssSdtLongSlot.NewSlot(slot)` | `0x1BF0588` | Allocates and constructs a new slot; the input slot parameter is not read. |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` | Reads `m_value[m_index] ^ m_xor_key`. |
@@ -51,7 +51,7 @@ The PC-relative loads in all four relevant native routines resolve to the same G
 
 The GOT slot contains the `TssSdtDataTypeFactory` TypeInfo pointer. Each routine follows the class-info static-fields pointer at offset `+0x5C`, then reads the `m_int_xor_key` field at static offset `+0x8`. Thus both slot constructors use the same key source.
 
-The two constructors pass that key and the allocated array length (3) to the signed ARM divide/remainder helper. The call at `0x1BF0DA4` targets PLT stub `0x57F0D0`; its relocation target resolves to `0x7EEDB0`. That helper returns the quotient in `r0` and the remainder in `r1`; the constructors store `r1` as their active index at `+0x18) (LongSlot) or `+0x10` (IntSlot).
+The two constructors pass that key and the allocated array length (3) to the signed ARM divide/remainder helper. The call at `0x1BF0DA4` targets PLT stub `0x57F0D0`; its relocation target resolves to `0x7EEDB0`. That helper returns the quotient in `r0` and the remainder in `r1`; the constructors store `r1` as their active index at `+0x18` (LongSlot) or `+0x10` (IntSlot).
 
 This establishes the shared native contract:
 
@@ -97,13 +97,13 @@ The protected-field offsets decode with the metadata page mask `0x1F1F1F1F`:
 - `TssSdtLong.cs`
 - `TssSdtSmallFloat.cs`
 
-These declarations are in the global namespace, matching the recovered TypeDefs. The factory implementation remains limited to movement-relevant operations; byte/short/uint/ulong encoders and the other `TssSdt` wrapper types are not claimed as restored.
+These declarations are in the global namespace, matching the recovered TypeDefs. The factory implementation remains limited to the restored integer/long key paths; byte/short/uint/ulong encoders and the other `TssSdt` wrapper types are not claimed as restored.
 
 ## Isolated smoke coverage
 
 The .NET 8 smoke project includes checks for:
 
-- the three-entry array size, integer-slot initialization index, and long-slot fallback index;
+- the three-entry array size, IntSlot/LongSlot initialization indices, and shared-key modulo selection;
 - the zero sentinel before int-key generation and the protected-int initialization path;
 - IntSlot key XOR, ring-buffer rotation across positive/negative/extreme values, and wrapper conversions/operators;
 - LongSlot 64-bit XOR ring-buffer rotation across `long.MinValue`/`long.MaxValue`, plus `TssSdtLong` wrapper conversions/operators;
