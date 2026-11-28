@@ -661,11 +661,18 @@ class AssetStudioWindow(QMainWindow):
         if self.assetripper_check.isChecked() and not assetripper_url:
             QMessageBox.warning(self, "AssetRipper URL missing", "Enter the local AssetRipper URL.")
             return
+        if self.probe_check.isChecked() and self.assetripper_check.isChecked():
+            QMessageBox.warning(
+                self,
+                "Probe-only mode",
+                "Probe-only mode inventories signatures but does not export Unity objects. Disable AssetRipper for this run.",
+            )
+            return
         task = {
             "kind": "extract",
             "inputs": list(self.inputs),
             "output": output,
-            "copy_unparsed": self.preserve_check.isChecked(),
+            "copy_unparsed": self.preserve_check.isChecked() and not self.probe_check.isChecked(),
             "probe_only": self.probe_check.isChecked(),
             "il2cpp_root": Path(self.il2cpp_edit.text()).expanduser() if self.il2cpp_edit.text().strip() else None,
             "assetripper_url": assetripper_url,
