@@ -28,6 +28,8 @@ on:
       - "integrations/unity/Editor/FFNOVAAssetStudioBridge.cs"
       - "integrations/typescript/**"
       - ".github/workflows/ffnova-asset-studio-tests.yml"
+      - "tools/test_ffnova_desktop_app.py"
+      - "requirements-asset-studio-desktop.txt"
   workflow_dispatch:
 
 permissions:
