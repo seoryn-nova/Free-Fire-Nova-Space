@@ -78,7 +78,7 @@ public class TssSdtDouble
             return false;
         }
 
-        return left.GetValue().Equals(right.GetValue());
+        return left.GetValue() == right.GetValue();
     }
 
     public static bool operator !=(TssSdtDouble left, TssSdtDouble right)
