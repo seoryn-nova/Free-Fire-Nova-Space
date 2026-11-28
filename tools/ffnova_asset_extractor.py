@@ -18,6 +18,7 @@ import base64
 import collections
 import gc
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -453,7 +454,15 @@ def configure_assetbundle_decryption_key(key: str) -> bool:
     return True
 
 
-def maybe_attach_typetree_generator(env: Any, il2cpp_root: Optional[Path], warnings: list[str]) -> bool:
+_TYPE_TREE_GENERATOR_CACHE: dict[tuple[Any, ...], Any] = {}
+
+
+def maybe_attach_typetree_generator(
+    env: Any,
+    il2cpp_root: Optional[Path],
+    warnings: list[str],
+    unity_version: Optional[str] = None,
+) -> bool:
     if il2cpp_root is None:
         return False
     metadata_candidates = [
@@ -471,17 +480,20 @@ def maybe_attach_typetree_generator(env: Any, il2cpp_root: Optional[Path], warni
         warnings.append("IL2CPP typetree generator skipped: matching global-metadata.dat/libil2cpp.so not found")
         return False
     try:
-        import UnityPy  # type: ignore
         from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator  # type: ignore
-        version = "2018.4.11f1"
-        for item in env.objects:
-            try:
-                version = str(item.assets_file.unity_version)
-                break
-            except Exception:
-                continue
-        generator = TypeTreeGenerator(version)
-        generator.load_il2cpp(library.read_bytes(), metadata.read_bytes())
+        version = unity_version or "2018.4.11f1"
+        library_stat = library.stat()
+        metadata_stat = metadata.stat()
+        cache_key = (
+            version,
+            str(library.resolve()), library_stat.st_size, library_stat.st_mtime_ns,
+            str(metadata.resolve()), metadata_stat.st_size, metadata_stat.st_mtime_ns,
+        )
+        generator = _TYPE_TREE_GENERATOR_CACHE.get(cache_key)
+        if generator is None:
+            generator = TypeTreeGenerator(version)
+            generator.load_il2cpp(library.read_bytes(), metadata.read_bytes())
+            _TYPE_TREE_GENERATOR_CACHE[cache_key] = generator
         env.typetree_generator = generator
         return True
     except Exception as exc:
@@ -514,17 +526,23 @@ def process_container(
 
     try:
         env = UnityPy.load(str(unity_path))
-        if il2cpp_root is not None:
-            maybe_attach_typetree_generator(env, il2cpp_root, result.warnings)
-        objects = list(env.objects)
-        result.objects_seen = len(objects)
-        if not objects:
+        object_iterator = iter(env.objects)
+        first_object = next(object_iterator, None)
+        if first_object is None:
             result.status = "LOADED_NO_OBJECTS"
             result.warnings.append("UnityPy accepted the container but found no objects")
             return result
+        if il2cpp_root is not None:
+            unity_version = None
+            try:
+                unity_version = str(first_object.assets_file.unity_version)
+            except Exception:
+                pass
+            maybe_attach_typetree_generator(env, il2cpp_root, result.warnings, unity_version)
 
         relative_key = hashlib.sha256((source_label + "/" + relative).encode("utf-8")).hexdigest()[:12]
-        for index, obj in enumerate(objects):
+        for index, obj in enumerate(itertools.chain((first_object,), object_iterator)):
+            result.objects_seen += 1
             try:
                 object_type = str(obj.type.name)
             except Exception:
