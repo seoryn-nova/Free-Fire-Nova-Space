@@ -9,7 +9,7 @@
 | Native method | RVA | Recovered behavior |
 |---|---:|---|
 | `TssSdtDataTypeFactory.GetValueArraySize()` | `0x1BEE040` | Returns `3` |
-| `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Reads a 32-bit value at offset `+0x8` from a statically held object. The matching `System.Random` TypeDef 943 has the private field `inext` at `+0x8`; the exact managed owner and state history of the native object are not yet resolved. |
+| `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Reads a 32-bit value at offset `+0x8` from a class-static block. The referenced class-info pointer differs from the `TssSdtDataTypeFactory` pointer used by the XOR-key getters; its owner/type and field semantics remain unresolved. This is not evidence that the value is `System.Random.inext`. |
 | `TssSdtDataTypeFactory.GetIntXORKey()` | `0x1BEE3A4` | When its cached int key is zero, constructs a `System.Random`, calls `Next(0,65535)`, and stores the result; zero is the uninitialized sentinel. |
 | `TssSdtDataTypeFactory.GetLongXORKey()` | `0x1BEE54C` | When its cached long key is zero, constructs a `System.Random`, calls `Next(0,65535)`, sign-extends the result to 64-bit, and stores it; zero is the uninitialized sentinel. |
 | `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, reads the native random-state value at offset `+0x8` from a statically held object, then passes it and the array length to helper RVA `0x7EEDB0`. The helper returns the remainder, so `m_index = randomState % arrayLength`. |
@@ -30,9 +30,9 @@ The `Random.Next(int minValue, int maxValue)` calls resolve against TypeDef 943,
 - The long slot contains a three-entry array, a cached XOR key, and an active index.
 - Each write moves to the next ring-buffer entry and stores the XOR-encoded value there. Reads decode only the active entry.
 - The native int and long XOR-key paths each construct a `Random` only when their cache is zero. The C# reconstruction mirrors that construction pattern but cannot reproduce the original runtime's exact seeding sequence.
-- The current source reads `System.Random.inext` by reflection when that legacy field is exposed (the target Unity/Mono layout has it at `+0x8)). On modern .NET runtimes where the private field is absent, the smoke-test host falls back to a bounded random value; that fallback is a test compatibility path, not native-equivalent behavior.
-- The native owner and history of the `GetRandomValueIndex` random state are still unresolved. The C# source uses a separate local `Random` object as a placeholder; it does not claim to reproduce the original static object. The modulo step performed by the LongSlot constructor is verified from helper RVA `0x7EEDB0`.
-- The C# constructor uses `GetRandomValueIndex() % 3`, matching the verified native remainder operation. Only the source/identity/history of the state value remains a compatibility approximation.
+- The native `GetRandomValueIndex` source field has not yet been mapped. The C# source currently substitutes a value from a separate local `Random` instance; this is a functional placeholder only and is not claimed to reproduce the original static field or its range.
+- The native owner and history of the `GetRandomValueIndex` value are still unresolved. The C# source uses a separate local `Random` object as a placeholder; it does not claim to reproduce the original static field. The LongSlot constructor reads from a distinct class-static block, so using the factory getter in the C# constructor is also a compatibility approximation. The modulo step is verified from helper RVA `0x7EEDB0`.
+- The C# constructor uses `GetRandomValueIndex() % 3`, matching the verified native remainder operation. The returned value source is not yet mapped, and the native constructor references a separate static owner.
 - The original native `CollectSlot` is a no-op, so no object-pool reuse was introduced.
 
 ## Source restored in the Unity project
@@ -46,7 +46,7 @@ These declarations are in the global namespace, matching the recovered TypeDefs.
 ## Limits and next gate
 
 1. The source has not yet been compiled by Unity `2018.4.11f1`; this environment does not include the Unity Editor.
-2. The independent smoke test targets .NET 8. It can validate the fixed-point wrapper, model links, and movement selector slice, but its RNG compatibility fallback does not validate legacy Mono's private `inext` integration.
+2. The independent smoke test targets .NET 8. It can validate the fixed-point wrapper, model links, and movement selector slice, but it does not validate the unresolved native random-index source.
 3. The `Player`, `SkyboardData`, and `eoFJwfC` source models remain partial reconstructions. This work restores the protected small-float storage primitive and strengthens its movement smoke coverage; it does not complete `PlayerAttributes.GetSpeedByType` or player movement integration.
 4. Exact RNG seeding, the native owner of the random state, and initial slot selection are not yet claimed to match byte-for-byte.
 5. This is not evidence of a working online backend, matchmaking, Clash Squad, or Lone Wolf session.
