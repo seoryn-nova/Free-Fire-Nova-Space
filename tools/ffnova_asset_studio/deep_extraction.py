@@ -626,6 +626,16 @@ def run_from_inputs(
     if len(set(normalized)) != len(normalized):
         raise ValueError("The same input path was supplied more than once")
     _assert_safe_output(normalized, output)
+    if limit < 0:
+        raise ValueError("Container limit cannot be negative")
+    if max_depth < 0 or max_members <= 0 or max_expanded_bytes <= 0:
+        raise ValueError("Archive expansion limits are invalid")
+    if assetripper_timeout <= 0:
+        raise ValueError("AssetRipper timeout must be positive")
+    if assetripper_url and probe_only:
+        raise ValueError("AssetRipper export cannot run together with --probe-only")
+    if assetripper_url:
+        _validate_assetripper_url(assetripper_url)
 
     report = ExpansionReport(budget=ExpansionBudget(max_members, max_expanded_bytes), max_depth=max_depth)
     discovered_roots: list[Path] = [path for path in normalized if path.is_dir()]
