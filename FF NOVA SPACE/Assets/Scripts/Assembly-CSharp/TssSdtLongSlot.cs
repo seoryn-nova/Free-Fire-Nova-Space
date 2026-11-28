@@ -12,6 +12,9 @@ public class TssSdtLongSlot
     public TssSdtLongSlot()
     {
         m_value = new long[TssSdtDataTypeFactory.GetValueArraySize()];
+
+        // Functional approximation: native .ctor uses a separate indirect RNG helper
+        // with the array length. Its exact helper semantics are not yet restored.
         m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % m_value.Length;
     }
 
