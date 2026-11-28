@@ -61,9 +61,9 @@ internal static class Program
             Assert(emptyUshortSlot != null, "NewTssSdtUshort must eagerly create its UshortSlot.");
             Assert((int)ushortSlotIndexField.GetValue(emptyUshortSlot) == 0, "UshortSlot must use index zero before the shared int XOR key is initialized.");
 
-            TssSdtFloat emptyFloat = TssSdtFloat.NewTssDtfFloat();
+            TssSdtFloat emptyFloat = TssSdtFloat.NewTssSdtFloat();
             TssSdtFloatSlot emptyFloatSlot = (TssSdtFloatSlot)floatWrapperSlotField.GetValue(emptyFloat);
-            Assert(emptyFloatSlot != null, "NewTssDtfFloat must eagerly create its FloatSlot.");
+            Assert(emptyFloatSlot != null, "NewTssSdtFloat must eagerly create its FloatSlot.");
             Assert((int)floatSlotIndexField.GetValue(emptyFloatSlot) == 0, "FloatSlot must use index zero before the shared int XOR key is initialized.");
 
             TssSdtDouble emptyDouble = TssSdtDouble.NewTssSdtDouble();
@@ -386,6 +386,10 @@ internal static class Program
             Assert(protectedFloat.ToString() == (-123.5f).ToString(), "Protected float ToString failed.");
             TssSdtFloat nullFloat = null;
             Assert((float)nullFloat == 0.0f, "Null protected float must convert to zero.");
+            TssSdtFloat nanFloat = float.NaN;
+            Assert(!(nanFloat == nanFloat), "IEEE float NaN must compare unequal with ==.");
+            Assert(nanFloat != nanFloat, "IEEE float NaN must compare unequal with !=.");
+            Assert(nanFloat.Equals((object)nanFloat), "Float wrapper Equals(object) must preserve Single.Equals semantics.");
 
             double[] rawDoubleValues = {
                 0.0, -0.0, 1.25, -2.5, double.MaxValue, double.MinValue,
@@ -415,6 +419,10 @@ internal static class Program
             Assert(protectedDouble.ToString() == (-9876.125).ToString(), "Protected double ToString failed.");
             TssSdtDouble nullDouble = null;
             Assert((double)nullDouble == 0.0, "Null protected double must convert to zero.");
+            TssSdtDouble nanDouble = double.NaN;
+            Assert(!(nanDouble == nanDouble), "IEEE double NaN must compare unequal with ==.");
+            Assert(nanDouble != nanDouble, "IEEE double NaN must compare unequal with !=.");
+            Assert(nanDouble.Equals((object)nanDouble), "Double wrapper Equals(object) must preserve Double.Equals semantics.");
 
             TssSdtSmallFloat value = TssSdtSmallFloat.NewTssSdtSmallFloat();
             float[] values = { 1.25f, -2.5f, 0.125f, 7.75f, -8.875f, 0.0f, 12.5f };
