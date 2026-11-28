@@ -71,9 +71,9 @@ class AssetLinkAuditTests(unittest.TestCase):
             self._write_meta(package_script.with_name("PackageBehaviour.cs.meta"), "e" * 32)
 
             scene = (
-                "--- !u!114 &3\\nMonoBehaviour:\\n"
-                "  m_Script: {fileID: 11500000, guid: " + "e" * 32 + ", type: 3}\\n"
-                "  m_Builtin: {fileID: 10303, guid: 0000000000000000e000000000000000, type: 0}\\n"
+                "--- !u!114 &3\nMonoBehaviour:\n"
+                "  m_Script: {fileID: 11500000, guid: " + "e" * 32 + ", type: 3}\n"
+                "  m_Builtin: {fileID: 10303, guid: 0000000000000000e000000000000000, type: 0}\n"
             )
             (assets / "Scenes" / "PackageScene.unity").write_text(scene, encoding="utf-8")
 
@@ -91,22 +91,22 @@ class AssetLinkAuditTests(unittest.TestCase):
             root = Path(temp)
             assets = root / "Assets" / "Scenes"
             assets.mkdir(parents=True)
-            (assets / "A.unity").write_text("%YAML 1.1\\n", encoding="utf-8")
-            (assets / "B.unity").write_text("%YAML 1.1\\n", encoding="utf-8")
+            (assets / "A.unity").write_text("%YAML 1.1\n", encoding="utf-8")
+            (assets / "B.unity").write_text("%YAML 1.1\n", encoding="utf-8")
             self._write_meta(assets / "A.unity.meta", "1" * 32)
             self._write_meta(assets / "B.unity.meta", "2" * 32)
 
             settings = root / "ProjectSettings" / "EditorBuildSettings.asset"
             settings.parent.mkdir(parents=True)
             settings.write_text(
-                "EditorBuildSettings:\\n"
-                "  m_Scenes:\\n"
-                "  - enabled: 1\\n"
-                "    path: Assets/Scenes/A.unity\\n"
-                "    guid: " + "1" * 32 + "\\n"
-                "  - enabled: 0\\n"
-                "    path: Assets/Scenes/B.unity\\n"
-                "    guid: " + "f" * 32 + "\\n",
+                "EditorBuildSettings:\n"
+                "  m_Scenes:\n"
+                "  - enabled: 1\n"
+                "    path: Assets/Scenes/A.unity\n"
+                "    guid: " + "1" * 32 + "\n"
+                "  - enabled: 0\n"
+                "    path: Assets/Scenes/B.unity\n"
+                "    guid: " + "f" * 32 + "\n",
                 encoding="utf-8",
             )
 
