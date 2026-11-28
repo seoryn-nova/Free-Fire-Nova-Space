@@ -18,9 +18,12 @@ internal static class Program
 
             FieldInfo intWrapperSlotField = typeof(TssSdtInt).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo intSlotIndexField = typeof(TssSdtIntSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo uintWrapperSlotField = typeof(TssSdtUint).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo uintSlotIndexField = typeof(TssSdtUintSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo longWrapperSlotField = typeof(TssSdtLong).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert(intWrapperSlotField != null && intSlotIndexField != null &&
-                   longWrapperSlotField != null, "Protected integer/long fields were not found.");
+                   uintWrapperSlotField != null && uintSlotIndexField != null &&
+                   longWrapperSlotField != null, "Protected integer/unsigned/long fields were not found.");
 
             int randomIndexBeforeKeyGeneration = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndexBeforeKeyGeneration == 0, "Uninitialized native int key should read as zero.");
@@ -29,6 +32,11 @@ internal static class Program
             TssSdtIntSlot emptyIntSlot = (TssSdtIntSlot)intWrapperSlotField.GetValue(emptyInt);
             Assert(emptyIntSlot != null, "NewTssSdtInt must eagerly create its IntSlot.");
             Assert((int)intSlotIndexField.GetValue(emptyIntSlot) == 0, "IntSlot must use index zero before the int XOR key is initialized.");
+
+            TssSdtUint emptyUint = TssSdtUint.NewTssSdtUint();
+            TssSdtUintSlot emptyUintSlot = (TssSdtUintSlot)uintWrapperSlotField.GetValue(emptyUint);
+            Assert(emptyUintSlot != null, "NewTssSdtUint must eagerly create its UintSlot.");
+            Assert((int)uintSlotIndexField.GetValue(emptyUintSlot) == 0, "UintSlot must use index zero before the shared int XOR key is initialized.");
 
             TssSdtInt protectedInt = 123456789;
             Assert((int)protectedInt == 123456789, "Protected int implicit conversion round-trip failed.");
@@ -45,6 +53,10 @@ internal static class Program
             TssSdtIntSlot keyedIntSlot = new TssSdtIntSlot();
             int keyedIntSlotIndex = (int)intSlotIndexField.GetValue(keyedIntSlot);
             Assert(keyedIntSlotIndex == effectiveIntXorKey % 3, "IntSlot constructor must use the shared int XOR key modulo 3.");
+
+            TssSdtUintSlot keyedUintSlot = new TssSdtUintSlot();
+            int keyedUintSlotIndex = (int)uintSlotIndexField.GetValue(keyedUintSlot);
+            Assert(keyedUintSlotIndex == effectiveIntXorKey % 3, "UintSlot constructor must use the shared int XOR key modulo 3.");
 
             TssSdtLongSlot keyedLongSlot = new TssSdtLongSlot();
             int keyedLongSlotIndex = (int)longSlotIndexField.GetValue(keyedLongSlot);
@@ -73,6 +85,43 @@ internal static class Program
             Assert(protectedInt.ToString() == "123456789", "Protected int ToString failed.");
             TssSdtInt nullInt = null;
             Assert((int)nullInt == 0, "Null protected int must convert to zero.");
+
+            TssSdtUint protectedUint = 0xF1234567u;
+            Assert((uint)protectedUint == 0xF1234567u, "Protected uint implicit conversion round-trip failed.");
+            uint firstUintXorKey = TssSdtDataTypeFactory.GetUintXORKey();
+            Assert(firstUintXorKey <= 65534u, "Uint XOR key must be in [0, 65534].");
+            uint effectiveUintXorKey = TssSdtDataTypeFactory.GetUintXORKey();
+            Assert(effectiveUintXorKey <= 65534u, "Effective Uint XOR key must be in [0, 65534].");
+            if (firstUintXorKey != 0u)
+                Assert(effectiveUintXorKey == firstUintXorKey, "A nonzero Uint XOR key must be cached.");
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == effectiveIntXorKey,
+                   "Unsigned-key generation must not overwrite the shared int index key.");
+
+            TssSdtUintSlot rotatingUintSlot = new TssSdtUintSlot();
+            uint[] unsignedValues = { 0u, 1u, uint.MaxValue, 0xF1234567u, 0x80000000u, 0x7FFFFFFFu, 42u, 0u };
+            for (int i = 0; i < unsignedValues.Length; i++)
+            {
+                rotatingUintSlot.SetValue(unsignedValues[i]);
+                Assert(rotatingUintSlot.GetValue() == unsignedValues[i], "UintSlot ring-buffer round-trip failed at index " + i + ".");
+            }
+
+            TssSdtUint increasedUint = ++protectedUint;
+            Assert((uint)increasedUint == 0xF1234568u, "Protected uint increment failed.");
+            TssSdtUint decreasedUint = --increasedUint;
+            Assert((uint)decreasedUint == 0xF1234567u, "Protected uint decrement failed.");
+            Assert(protectedUint == decreasedUint, "Protected uint equality failed.");
+            Assert(!(protectedUint != decreasedUint), "Protected uint inequality failed.");
+            Assert(protectedUint.Equals((object)decreasedUint), "Protected uint Equals failed.");
+            Assert(protectedUint.GetHashCode() == 0xF1234567u.GetHashCode(), "Protected uint hash code failed.");
+            Assert(protectedUint.ToString() == "4045620583", "Protected uint ToString failed.");
+
+            TssSdtUint wrappingUint = uint.MaxValue;
+            TssSdtUint wrappedUint = ++wrappingUint;
+            Assert((uint)wrappedUint == 0u, "Protected uint increment must wrap modulo 2^32.");
+            TssSdtUint maxUintAgain = --wrappedUint;
+            Assert((uint)maxUintAgain == uint.MaxValue, "Protected uint decrement must wrap modulo 2^32.");
+            TssSdtUint nullUint = null;
+            Assert((uint)nullUint == 0u, "Null protected uint must convert to zero.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
@@ -173,7 +222,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected int/long wrappers and slots, shared index key, fixed-point small-float storage, model links, and 12 movement selectors.");
+            Console.WriteLine("PASS: protected int/uint/long wrappers and slots, XOR keys, fixed-point small-float storage, model links, and 12 movement selectors.");
             return 0;
         }
         catch (Exception exception)
