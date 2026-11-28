@@ -22,6 +22,7 @@ M_SCRIPT_RE = re.compile(
     re.IGNORECASE,
 )
 ZERO_GUIDS = {"00000000000000000000000000000000"}
+PLACEHOLDER_GUID = "0000000deadbeef15deadf00d0000000"
 SERIALIZED_EXTENSIONS = {
     ".unity", ".prefab", ".asset", ".mat", ".controller", ".anim",
     ".overridecontroller", ".physicmaterial", ".rendertexture",
@@ -93,6 +94,8 @@ def scan_serialized_references(
     script_total = 0
     script_unresolved = 0
     zero_guid_count = 0
+    placeholder_reference_count = 0
+    placeholder_script_count = 0
     unreadable_files: List[dict] = []
 
     for path in assets_root.rglob("*"):
@@ -122,7 +125,12 @@ def scan_serialized_references(
 
                         reference_kind = "m_Script" if script_guid == guid else "asset"
                         target = guid_index.get(guid)
-                        resolved = target is not None
+                        is_placeholder = guid == PLACEHOLDER_GUID
+                        if is_placeholder:
+                            placeholder_reference_count += 1
+                            if reference_kind == "m_Script":
+                                placeholder_script_count += 1
+                        resolved = target is not None and not is_placeholder
 
                         reference_counts[reference_kind] += 1
                         if reference_kind == "m_Script":
@@ -137,6 +145,7 @@ def scan_serialized_references(
                             "line": line_number,
                             "reference_kind": reference_kind,
                             "guid": guid,
+                            "placeholder": is_placeholder,
                             "resolved": resolved,
                             "target_path": target or "",
                         })
@@ -155,6 +164,8 @@ def scan_serialized_references(
         "script_references_resolved": script_total - script_unresolved,
         "script_references_unresolved": script_unresolved,
         "zero_guid_references_skipped": zero_guid_count,
+        "asset_ripper_placeholder_guid_references": placeholder_reference_count,
+        "asset_ripper_placeholder_script_references": placeholder_script_count,
         "guid_reference_counts_by_kind": dict(reference_counts),
         "unresolved_counts_by_kind": dict(unresolved_counts),
         "script_guids_resolved_to_cs": sum(
@@ -205,7 +216,7 @@ def audit_project(project_root: Path, output_dir: Optional[Path] = None) -> dict
         )
         fields = [
             "source_path", "line", "reference_kind", "guid",
-            "resolved", "target_path",
+            "placeholder", "resolved", "target_path",
         ]
         write_csv(output_dir / "serialized_guid_references.csv", references, fields)
         write_csv(
@@ -265,6 +276,10 @@ def main() -> int:
         summary["script_references_total"],
         summary["script_references_resolved"],
         summary["script_references_unresolved"],
+    ))
+    print("AssetRipper placeholder GUID refs: {} ({} m_Script)".format(
+        summary["asset_ripper_placeholder_guid_references"],
+        summary["asset_ripper_placeholder_script_references"],
     ))
     print("Duplicate GUIDs: {}".format(summary["duplicate_guid_count"]))
     print("Malformed .meta files: {}".format(summary["malformed_meta_count"]))
