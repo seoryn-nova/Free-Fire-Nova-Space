@@ -195,7 +195,7 @@ Native helpers `0x1BEE934` and `0x1BEEA54` convert between a double and its eigh
 
 Both FloatSlot and DoubleSlot constructors load the shared `TssSdtDataTypeFactory.m_int_xor_key` TypeInfo/GOT slot `0x0409915C`. Their SetValue paths call `GetByteXORKey()`; these slot types do not have separate float/double XOR keys.
 
-The native IEEE equality operators use floating-point comparisons. Consequently, `NaN == NaN` is false and `NaN != NaN` is true; the wrapper `Equals(object)` path follows the underlying `Single.Equals` / `Double.Equals` semantics.
+The native IEEE equality operators use floating-point comparisons. Consequently, `NaN == NaN` is false and `NaN != NaN` is true; the wrapper `Equals(object)` path follows the underlying `Single.Equals` / `Double.Equals` semantics. The source smoke vectors also include two distinct NaN payload patterns for each precision and compare the decoded raw bit patterns.
 
 ## 7. Movement small-float storage
 
@@ -280,7 +280,7 @@ The .NET 8 source harness includes checks for:
 - LongSlot round trips at `long.MinValue` and `long.MaxValue`.
 - UlongSlot round trips at `ulong.MaxValue`, high-bit boundaries and unsigned increment/decrement wraparound.
 - Byte/Short/Ushort/Int/Uint/Long/Ulong/Float/Double wrapper conversions, null-to-zero conversion, equality, inequality, increment, decrement, hash codes and string conversion.
-- Float/Double bit-preserving round trips for positive/negative zero, finite extrema, NaN and positive/negative infinity.
+- Float/Double bit-preserving round trips for positive/negative zero, finite extrema, positive/negative infinity, canonical NaN and distinct positive/negative NaN payloads.
 - SmallFloat fixed-point round trips and truncation toward zero.
 - The 12 recovered primary movement input selectors, Player/Skyboard/jet-pack data links, crouch scale aggregate, and SDT version string.
 

@@ -4,14 +4,23 @@ on:
   push:
     branches:
       - 'recovery/tss-random-state-fix-20261127'
+    paths:
+      - 'FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/**'
+      - 'tools/ffnova-movement-smoke/**'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ffnova-movement-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   movement-source-smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout source
         uses: actions/checkout@v4

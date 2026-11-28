@@ -369,7 +369,9 @@ internal static class Program
 
             float[] rawFloatValues = {
                 0.0f, -0.0f, 1.25f, -2.5f, float.MaxValue, float.MinValue,
-                float.PositiveInfinity, float.NegativeInfinity, float.NaN
+                float.PositiveInfinity, float.NegativeInfinity, float.NaN,
+                BitConverter.ToSingle(BitConverter.GetBytes(unchecked((int)0x7FC12345u)), 0),
+                BitConverter.ToSingle(BitConverter.GetBytes(unchecked((int)0xFFA54321u)), 0)
             };
             TssSdtFloatSlot rotatingFloatSlot = new TssSdtFloatSlot();
             for (int i = 0; i < rawFloatValues.Length; i++)
@@ -411,7 +413,9 @@ internal static class Program
 
             double[] rawDoubleValues = {
                 0.0, -0.0, 1.25, -2.5, double.MaxValue, double.MinValue,
-                double.PositiveInfinity, double.NegativeInfinity, double.NaN
+                double.PositiveInfinity, double.NegativeInfinity, double.NaN,
+                BitConverter.ToDouble(BitConverter.GetBytes(unchecked((long)0x7FF8123456789ABCUL)), 0),
+                BitConverter.ToDouble(BitConverter.GetBytes(unchecked((long)0xFFF923456789ABCDUL)), 0)
             };
             TssSdtDoubleSlot rotatingDoubleSlot = new TssSdtDoubleSlot();
             for (int i = 0; i < rawDoubleValues.Length; i++)
