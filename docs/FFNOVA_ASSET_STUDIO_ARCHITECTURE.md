@@ -1,47 +1,51 @@
-# FFNOVA Asset Studio — Evidence Engine
+# FFNOVA Asset Studio — Extraction and Audit Engine
 
 **Target:** Free Fire 1.62.2  
-**Studio version:** 0.2.0  
-**Design:** multi-language, plugin-oriented, evidence-first system reconstruction
+**Studio version:** 0.3.0  
+**Design:** multi-language, plugin-oriented, evidence-first asset extraction and audit
 
 ## Objective
 
-Asset Studio joins extracted game assets, Unity serialized references, IL2CPP symbol indexes and existing FFNOVA static-analysis reports. It converts these inputs into a provenance graph, ranks system candidates and emits isolated implementation contracts and recovery plans.
+Asset Studio is primarily an asset extraction workbench. Its main path inventories APK/OBB/cache inputs, expands nested archives, identifies Unity containers, exports supported Unity objects, preserves raw serialized payloads, and accounts for every failed, skipped or unknown source item.
 
-A matching asset name or decompiler signature is not proof of complete behavior. Unknown logic remains unresolved and is not silently replaced with guessed implementations.
+The evidence graph and analysis plugins are support systems for extraction quality: they map exported objects, references, GUIDs, container dependencies, output collisions and unresolved items. Gameplay-system reconstruction is not the purpose of this tool.
+
+An object count, successful parser return or matching name is not proof of complete asset coverage. Unknown payloads remain visible and raw-preserved where requested; they are not silently discarded or declared decoded.
 
 ## Language boundaries
 
 | Language | Responsibility |
 |---|---|
-| Python 3 | File ingestion, graph construction, evidence scoring, algorithm packs, reports, CLI and tests |
-| C# | Unity Editor bridge using AssetDatabase to export GUID/type/dependency snapshots |
-| TypeScript | Plugin contract for workbench/UI-side algorithms and integrations |
-| Existing C#/native code | Reconstructed gameplay modules after evidence and behavior tests exist |
+| Python 3 | APK/XAPK/OBB archive staging, file-signature probing, UnityPy parsing, raw preservation, object inventories, reports, audit algorithms and CLI |
+| C# | Unity Editor bridge streaming asset GUID/type/importer/subasset/dependency metadata as JSONL |
+| TypeScript | Workbench-side extraction coverage, raw-preservation, container-hotspot, path-collision and dependency-audit plugins |
+| External tools | AssetRipper independent Unity import/export; optional 7-Zip for 7z/RAR containers |
 
 The architecture scales through registered algorithm packs and composable pipelines rather than artificial volume from hundreds of thousands of duplicate functions.
 
-## Integrated tools
+## Integrated extraction tools
 
-- AssetRipper: Unity project reconstruction and asset-reference analysis.
-- UnityPy: container/object extraction used by the existing FFNOVA extractor.
-- Cpp2IL and Il2CppDumper: IL2CPP metadata, type and method evidence.
-- Ghidra: native disassembly and call-site verification.
-- Existing FFNOVA reports and tests: movement, damage, startup/network, scene streaming and Unity script/reference audits.
+- UnityPy: primary Python parser/exporter for Unity SerializedFiles and AssetBundles.
+- AssetRipper: independent Unity import/export pass via its localhost web API; exports primary content and a Unity project.
+- 7-Zip: optional archive adapter for 7z/RAR containers.
+- Unity Editor AssetDatabase: read-only project metadata snapshot, GUIDs, importers, subasset types, labels and dependencies.
+- Existing FFNOVA inventory reports: source signatures, SHA-256 hashes, Unity object IDs, split-container diagnostics and required config bundle statuses.
 
-External tools keep their own source and licenses. Asset Studio records provenance; it does not silently copy or relicense upstream code.
+Cpp2IL, Il2CppDumper and Ghidra may provide auxiliary metadata for objects requiring script/type-tree inspection, but they are not substitutes for actual asset decoding. External tools retain their original licenses and provenance.
 
-## Evidence pipeline
+## Extraction pipeline
 
-1. Ingest reports/object_inventory.jsonl from FFNOVA's extractor.
-2. Ingest the Unity snapshot exported by the Editor bridge.
-3. Index .meta GUIDs and parse serialized GUID/PPtr references across scenes, prefabs, materials and related YAML assets.
-4. Optionally ingest types.csv, fields.csv and methods.csv IL2CPP symbol indexes.
-5. Attach existing static-analysis documents as evidence sources.
-6. Build graph.json, unresolved-reference reports and system-candidate rankings.
-7. Run algorithm packs: orphan detection, evidence-graph PageRank, unresolved-reference health and evidence-diversity scoring.
-8. Generate per-system specifications and C# evidence contracts into a separate output folder.
-9. Verify every graph edge and generated evidence reference.
+1. Accept extracted directories or APK/XAPK/OBB files as repeatable input paths.
+2. Identify ZIP/TAR/GZIP/BZIP2/XZ/optional 7z/RAR containers by binary signature, not extension alone.
+3. Expand nested archives into temporary staging directories under depth, member-count and byte budgets; reject traversal and archive links.
+4. Probe all source payloads and generate SHA-256 inventory records.
+5. Feed Unity candidates to UnityPy, including complete split sequences.
+6. Export readable asset representations where supported and attempt separate raw serialized-object retention.
+7. Optionally load the combined roots into local AssetRipper and export primary content plus a Unity project for independent comparison.
+8. Write object-level, container-level and archive-level manifests; preserve non-exported inputs verbatim when --copy-unparsed is enabled.
+9. Run the extraction audit pack: type coverage, raw-payload coverage, status distribution, worst containers and output path collisions.
+10. Import the Unity Editor JSONL snapshot and connect project GUIDs/dependencies to exported-object provenance.
+11. Keep completeness status AUDIT_REQUIRED until source-to-output accounting and independent Unity import checks are reviewed.
 
 ## Run on Windows
 
@@ -53,11 +57,18 @@ Run only analysis:
 
     py -3 tools\ffnova_studio.py analyze --root . --unity-project ".\FF NOVA SPACE" --output .\FFNOVA_ASSET_STUDIO_OUTPUT\analysis
 
-Run tests:
+Run the full test set:
 
-    py -3 -m unittest tools.test_ffnova_asset_studio -v
+    py -3 -m compileall -q tools
+    py -3 -m unittest -v tools.test_ffnova_asset_studio tools.test_ffnova_deep_extraction
 
-Unity integration: open the Unity project and select **Tools → FFNOVA Asset Studio → Export Read-only Asset Snapshot**. The snapshot is written under Library/FFNOVAAssetStudio/. It does not alter project assets or scenes.
+Run deep extraction:
+
+    py -3 tools\\ffnova_studio.py extract --input "D:\\FF1622\\com.dts.freefireth" --input "D:\\FF1622\\bin\\Data" --output "E:\\FFNOVA_Extract" --copy-unparsed
+
+Add --assetripper-url "http://127.0.0.1:50815" only when AssetRipper is already running locally. See FFNOVA_ASSET_STUDIO_EXTRACTION_ENGINE.md for complete examples and output definitions.
+
+Unity integration: open the Unity project and select **Tools → FFNOVA Asset Studio → Export Read-only Asset Snapshot**. The bridge streams unity_asset_snapshot.jsonl and a summary under Library/FFNOVAAssetStudio/. It does not modify project assets or scenes.
 
 ## Output layout
 
@@ -84,11 +95,11 @@ Unity integration: open the Unity project and select **Tools → FFNOVA Asset St
 
 Exact generated directories depend on the evidence found in the supplied inputs.
 
-## Algorithm and confidence policy
+## Extraction algorithm policy
 
-Each candidate records matched terms, source nodes, evidence classes, a heuristic support score and unresolved questions. The score is a prioritization aid, not a probability. Distinct evidence types increase support; one file-name match does not prove a working system.
+The current extraction audit pack adds five Python and five TypeScript plugins. They measure exported-object coverage by serialized type, raw-payload retention, export-status distribution, incomplete-container hotspots, output-path collisions and observed reference/dependency fan-out.
 
-Generated C# files are evidence contracts only. BehaviorVerified remains false until behavior is independently reconstructed and validated. The generator does not emit fabricated damage, movement, authentication or packet-protocol implementations.
+The scores are counts and ratios derived from manifests; they do not claim that an unknown proprietary payload was decoded. A high ratio is not a completeness certificate. Duplicate functions and artificial algorithm counts are not acceptance criteria. Each new decoder needs real game samples, explicit bounds, a raw fallback, and golden-sample tests.
 
 ## Practical performance
 
@@ -101,12 +112,14 @@ The core uses streaming JSONL/CSV ingestion and skips Unity Library, temporary b
 - Duplicate or unresolved GUIDs are reported, not mass-rewritten.
 - External integrations retain upstream provenance.
 - No key brute forcing, third-party account access, anti-cheat evasion or production-server impersonation is part of this workbench.
-- Passing graph validation is not a Unity compile, Android build, device test or online-match test.
+- Passing graph validation is not a Unity import, an Android build, a device test or a proof of complete asset coverage.
+- Extraction summaries deliberately retain complete=false and completeness_status=AUDIT_REQUIRED until a separate audit proves source-to-output coverage.
 
-## Next extension points
+## Next extraction extension points
 
-1. Add a schema adapter for each new extractor/report format.
-2. Import verified native call graphs and method-body ranges with ELF/address provenance.
-3. Add binary-similarity, method-dependency-impact, object-cluster and test-gap algorithm packs.
-4. Add a desktop workbench that consumes the same versioned graph schema.
-5. Add per-system replay/fixture tests before generating executable gameplay behavior.
+1. Add format adapters only for payload signatures observed in the real 1.62.2 inventory.
+2. Add decoders for proprietary config and container formats using verified samples and golden fixtures.
+3. Add sub-object accounting and cross-engine object-level diffing between UnityPy and AssetRipper.
+4. Compare extracted assets against the Unity Editor's imported object inventory and dependency closure.
+5. Add a desktop workbench for browsing exports, decoder failures, raw fallbacks and coverage gaps.
+6. Add bounded parallel decoding only after memory and disk profiles are measured on the actual target APK/OBB.
