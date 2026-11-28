@@ -1,8 +1,8 @@
-# Free Fire 1.62.2 — Protected Integer and Movement Storage Recovery
+# Free Fire 1.62.2 — Protected Primitive and Movement Storage Recovery
 
 **Target:** Unity IL2CPP, ARMv7 / ELF32  
 **Evidence:** decoded `libil2cpp.so`, `dump.cs`, and the matching IL2CPP types/fields/methods CSV export.  
-**Scope:** recovered protected `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, and movement-relevant `TssSdtSmallFloat` paths. Float/double protected encoders remain separate work.
+**Scope:** recovered protected `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, IEEE-754 `float` and `double`, plus movement-relevant `TssSdtSmallFloat` storage.
 
 ## 1. Factory keys and array contract
 
@@ -264,7 +264,7 @@ The C# reconstruction adds a lock around shared factory key fields as defensive 
 - `TssSdtDoubleSlot.cs`, `TssSdtDouble.cs`
 - `TssSdtSmallFloat.cs`
 
-All seven integer wrappers and the IEEE-754 float/double wrappers are now represented in this source slice; the broader gameplay and scene dependencies remain partial.
+All seven integer wrappers, both IEEE-754 wrappers and the fixed-point SmallFloat storage slice are represented here; the broader gameplay and scene dependencies remain partial.
 
 ## 11. Isolated smoke coverage
 
