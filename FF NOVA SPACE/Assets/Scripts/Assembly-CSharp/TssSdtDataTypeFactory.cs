@@ -11,6 +11,7 @@ public class TssSdtDataTypeFactory
     // Native GetRandomValueIndex and LongSlot construction both access this
     // TssSdtDataTypeFactory static field at offset +0x8.
     private static int m_int_xor_key;
+    private static uint m_uint_xor_key;
     private static long m_long_xor_key;
 
     public static int GetValueArraySize()
@@ -39,6 +40,20 @@ public class TssSdtDataTypeFactory
             }
 
             return m_int_xor_key;
+        }
+    }
+
+    public static uint GetUintXORKey()
+    {
+        lock (s_sync)
+        {
+            if (m_uint_xor_key == 0)
+            {
+                // Native RVA 0x1BEE478 constructs a Random and calls Next(0, 65535).
+                m_uint_xor_key = (uint)new Random().Next(0, 65535);
+            }
+
+            return m_uint_xor_key;
         }
     }
 
