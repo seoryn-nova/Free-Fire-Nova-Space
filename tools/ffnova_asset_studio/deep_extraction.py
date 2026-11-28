@@ -494,6 +494,26 @@ def _validate_assetripper_url(base_url: str) -> str:
     return base_url.rstrip("/")
 
 
+class _LocalAssetRipperRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Prevent a local AssetRipper endpoint from redirecting local paths off-device."""
+
+    def __init__(self, base_url: str) -> None:
+        super().__init__()
+        self.allowed_netloc = urlsplit(base_url).netloc.casefold()
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        destination = urlsplit(newurl)
+        if (
+            destination.scheme != "http"
+            or destination.hostname not in {"127.0.0.1", "localhost", "::1"}
+            or destination.netloc.casefold() != self.allowed_netloc
+        ):
+            raise urllib.error.URLError(
+                "Refusing AssetRipper redirect outside the exact configured localhost endpoint"
+            )
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _assetripper_request(
     base_url: str,
     endpoint: str,
@@ -512,7 +532,8 @@ def _assetripper_request(
             method="POST",
         )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        opener = urllib.request.build_opener(_LocalAssetRipperRedirectHandler(base_url))
+        with opener.open(request, timeout=timeout) as response:
             return {
                 "endpoint": endpoint,
                 "http_status": int(response.status),
