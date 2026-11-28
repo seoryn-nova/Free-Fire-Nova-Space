@@ -4,12 +4,14 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 from tools.ffnova_asset_studio.deep_extraction import (
     ExpansionBudget,
     _archive_kind,
     _extract_zip,
     _safe_member_name,
+    _seven_zip_listing,
     _validate_assetripper_url,
     run_assetripper_api,
     run_from_inputs,
@@ -51,6 +53,23 @@ class ArchiveSafetyTests(unittest.TestCase):
             with zipfile.ZipFile(inner, "w") as archive:
                 archive.writestr("assets/data.txt", "hello")
             self.assertEqual(_archive_kind(inner), "zip")
+
+    def test_7zip_preflight_rejects_symbolic_links(self):
+        listing = (
+            "Path = sample.7z\\n"
+            "Type = 7z\\n\\n"
+            "Path = linked-file\\n"
+            "Size = 10\\n"
+            "Attributes = A_\\n"
+            "Symbolic Link = ../../outside.txt\\n"
+        )
+        completed = SimpleNamespace(returncode=0, stdout=listing, stderr="")
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "sample.7z"
+            archive.write_bytes(b"not parsed by 7z mock")
+            with patch("tools.ffnova_asset_studio.deep_extraction.subprocess.run", return_value=completed):
+                with self.assertRaises(ValueError):
+                    _seven_zip_listing("7z", archive, ExpansionBudget())
 
     def test_gzip_signature_is_detected(self):
         with tempfile.TemporaryDirectory() as tmp:
