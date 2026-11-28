@@ -39,12 +39,14 @@ The protected offsets decode with metadata page mask `0x1F1F1F1F`:
 
 ### Shared int-key index source
 
-The PC-relative loads in the Byte, Short, Ushort, Int, Uint and signed Long slot constructors resolve to GOT slot `0x0409915C`:
+The PC-relative loads in the Byte, Short, Ushort, Int, Uint, Float, Double and signed Long slot constructors resolve to GOT slot `0x0409915C`:
 
 | Native routine | Load instruction | Effective GOT slot |
 |---|---:|---:|
 | `GetIntXORKey` | `0x1BEE3E0` | `0x0409915C` |
 | `TssSdtByteSlot::.ctor` | `0x1BEDFF0` | `0x0409915C` |
+| `TssSdtFloatSlot::.ctor` | `0x1BEFC48` | `0x0409915C` |
+| `TssSdtDoubleSlot::.ctor` | `0x1BEF3F4` | `0x0409915C` |
 | `TssSdtShortSlot::.ctor` | `0x1BF15E4` | `0x0409915C` |
 | `TssSdtUshortSlot::.ctor` | `0x1BF3468` | `0x0409915C` |
 | `GetUintXORKey` | `0x1BEE4B4` | `0x0409915C` |
@@ -159,7 +161,43 @@ The native short-key getter writes the low 16 bits of a non-negative `Random.Nex
 | `TssSdtUlong` implicit conversions | `0x1BF2628`, `0x1BF2738` | Null wrapper converts to unsigned long zero; ulong converts to protected wrapper. |
 | `TssSdtUlong` overrides/operators | `0x1BF27D4`, `0x1BF27DC`, `0x1BF266C`, `0x1BF2804`, `0x1BF28C8`, `0x1BF29B4`, `0x1BF2AA0` | Equals, hash, equality, inequality, increment, decrement and string conversion. |
 
-## 6. Movement small-float storage
+## 6. Protected IEEE-754 float and double storage
+
+These wrappers are distinct from `TssSdtSmallFloat`. They preserve IEEE-754 bit patterns and do not scale values by 1000.
+
+### Single precision
+
+| Native method | RVA | Recovered behaviour |
+|---|---:|---|
+| `TssSdtFloatSlot::.ctor` | `0x1BEFBA8` | Allocates `uint[3]`; initial index uses shared `m_int_xor_key % 3`. |
+| `TssSdtFloatSlot.NewSlot` | `0x1BEF4DC` | Allocates a fresh slot. |
+| `TssSdtFloatSlot.GetValue/SetValue` | `0x1BEF584` / `0x1BEF620` | Decodes/encodes 32-bit IEEE-754 bits; all four bytes are XORed with the slot byte key. |
+| `TssSdtFloat.NewTssSdtFloat` | `0x1BEF450` | Creates wrapper and eagerly allocates FloatSlot. |
+| `TssSdtFloat.GetValue/SetValue` | `0x1BEF544` / `0x1BEF5D8` | Lazily allocate when needed, then delegate to slot methods. |
+| `TssSdtFloat` implicit conversions | `0x1BE6C78`, `0x1BEF788` | Null wrapper converts to positive zero; float converts to a protected wrapper. |
+| `TssSdtFloat` comparisons/operators | `0x1BEF814`, `0x1BEF81C`, `0x1BEF6B8`, `0x1BEF844`, `0x1BEF910`, `0x1BEF9F8`, `0x1BEFAE0` | Equals, hash, IEEE equality/inequality, increment, decrement and string conversion. |
+
+Native helpers `0x1BEE704` and `0x1BEE81C` convert between a float and its four-byte representation while XORing every byte with the same key. The source uses an explicit-layout union and equivalent repeated-byte XOR mask `key * 0x01010101`.
+
+### Double precision
+
+| Native method | RVA | Recovered behaviour |
+|---|---:|---|
+| `TssSdtDoubleSlot::.ctor` | `0x1BEF354` | Allocates `ulong[3]`; initial index uses shared `m_int_xor_key % 3`. |
+| `TssSdtDoubleSlot.NewSlot` | `0x1BEEC08` | Allocates a fresh slot. |
+| `TssSdtDoubleSlot.GetValue/SetValue` | `0x1BEECB0` / `0x1BEED5C` | Decodes/encodes 64-bit IEEE-754 bits; all eight bytes are XORed with the slot byte key. |
+| `TssSdtDouble.NewTssSdtDouble` | `0x1BEEB7C` | Creates wrapper and eagerly allocates DoubleSlot. |
+| `TssSdtDouble.GetValue/SetValue` | `0x1BEEC70` / `0x1BEED04` | Lazily allocate when needed, then delegate to slot methods. |
+| `TssSdtDouble` implicit conversions | `0x1BEEE00`, `0x1BEEF14` | Null wrapper converts to positive zero; double converts to a protected wrapper. |
+| `TssSdtDouble` comparisons/operators | `0x1BEEFB0`, `0x1BEEFB8`, `0x1BEEE44`, `0x1BEEFE0`, `0x1BEF0AC`, `0x1BEF19C`, `0x1BEF28C` | Equals, hash, IEEE equality/inequality, increment, decrement and string conversion. |
+
+Native helpers `0x1BEE934` and `0x1BEEA54` convert between a double and its eight-byte representation while XORing every byte with the same key. The source uses an explicit-layout union and repeated-byte XOR mask `key * 0x0101010101010101`.
+
+Both FloatSlot and DoubleSlot constructors load the shared `TssSdtDataTypeFactory.m_int_xor_key` TypeInfo/GOT slot `0x0409915C`. Their SetValue paths call `GetByteXORKey()`; these slot types do not have separate float/double XOR keys.
+
+The native IEEE equality operators use floating-point comparisons. Consequently, `NaN == NaN` is false and `NaN != NaN` is true; the wrapper `Equals(object)` path follows the underlying `Single.Equals` / `Double.Equals` semantics.
+
+## 7. Movement small-float storage
 
 `TssSdtSmallFloat` uses `TssSdtLongSlot` to store a signed 64-bit fixed-point number:
 
@@ -170,7 +208,7 @@ The native short-key getter writes the low 16 bits of a non-negative `Random.Nex
 
 The scale constant is `0x447A0000`, IEEE-754 `1000.0f`.
 
-## 7. Key initialisation call paths
+## 8. Key initialisation call paths
 
 Three native write paths that populate cached keys are established:
 
@@ -180,7 +218,7 @@ Three native write paths that populate cached keys are established:
 
 These paths prove how the keys can be initialised, not how frequently gameplay invokes them.
 
-## 8. Recovered native field layout
+## 9. Recovered native field layout
 
 | Type | Native field | Offset |
 |---|---|---:|
@@ -193,6 +231,10 @@ These paths prove how the keys can be initialised, not how frequently gameplay i
 | `TssSdtDataTypeFactory` | static `m_ulong_xor_key` | `+0x18` |
 | `TssSdtByteSlot` | `byte[] m_value` / `byte m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
 | `TssSdtByte` | `TssSdtByteSlot m_slot` | `+0x08` |
+| `TssSdtFloatSlot` | `uint[] m_value` / `byte m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
+| `TssSdtFloat` | `TssSdtFloatSlot m_slot` | `+0x08` |
+| `TssSdtDoubleSlot` | `ulong[] m_value` / `byte m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
+| `TssSdtDouble` | `TssSdtDoubleSlot m_slot` | `+0x08` |
 | `TssSdtShortSlot` | `short[] m_value` / `short m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
 | `TssSdtShort` | `TssSdtShortSlot m_slot` | `+0x08` |
 | `TssSdtUshortSlot` | `ushort[] m_value` / `ushort m_xor_key` / `int m_index` | `+0x08 / +0x0C / +0x10` |
@@ -208,7 +250,7 @@ These paths prove how the keys can be initialised, not how frequently gameplay i
 
 The C# reconstruction adds a lock around shared factory key fields as defensive synchronization; that lock is not claimed to exist in the native methods.
 
-## 9. Source restored on this branch
+## 10. Source restored on this branch
 
 - `TssSdtDataTypeFactory.cs` (byte, short, ushort, int, uint, long and ulong key paths)
 - `TssSdtByteSlot.cs`, `TssSdtByte.cs`
@@ -218,11 +260,13 @@ The C# reconstruction adds a lock around shared factory key fields as defensive 
 - `TssSdtUintSlot.cs`, `TssSdtUint.cs`
 - `TssSdtLongSlot.cs`, `TssSdtLong.cs`
 - `TssSdtUlongSlot.cs`, `TssSdtUlong.cs`
+- `TssSdtFloatSlot.cs`, `TssSdtFloat.cs`
+- `TssSdtDoubleSlot.cs`, `TssSdtDouble.cs`
 - `TssSdtSmallFloat.cs`
 
-Byte, short and ushort wrappers remain unrestored.
+All seven integer wrappers and the IEEE-754 float/double wrappers are now represented in this source slice; the broader gameplay and scene dependencies remain partial.
 
-## 10. Isolated smoke coverage
+## 11. Isolated smoke coverage
 
 The .NET 8 source harness includes checks for:
 
@@ -233,13 +277,14 @@ The .NET 8 source harness includes checks for:
 - Byte direct-key setter plus zero-sentinel key getters for byte/short/ushort and edge-value XOR round trips.
 - LongSlot round trips at `long.MinValue` and `long.MaxValue`.
 - UlongSlot round trips at `ulong.MaxValue`, high-bit boundaries and unsigned increment/decrement wraparound.
-- Byte/Short/Ushort/Int/Uint/Long/Ulong wrapper conversions, null-to-zero conversion, equality, inequality, increment, decrement, hash codes and string conversion.
+- Byte/Short/Ushort/Int/Uint/Long/Ulong/Float/Double wrapper conversions, null-to-zero conversion, equality, inequality, increment, decrement, hash codes and string conversion.
+- Float/Double bit-preserving round trips for positive/negative zero, finite extrema, NaN and positive/negative infinity.
 - SmallFloat fixed-point round trips and truncation toward zero.
 - The 12 recovered primary movement input selectors, Player/Skyboard/jet-pack data links and crouch scale aggregate.
 
 The harness targets .NET 8. It is not a Unity Editor build and does not prove runtime equivalence on Unity/Mono.
 
-## 11. Remaining verification gates
+## 12. Remaining verification gates
 
 1. Run the isolated smoke workflow and inspect its actual CI result. A successful smoke harness still does not replace a full Unity compile.
 2. Compile the project with Unity `2018.4.11f1`; capture and resolve the first importer/compiler errors.
