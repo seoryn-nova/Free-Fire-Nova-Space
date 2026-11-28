@@ -9,6 +9,12 @@
 
   <ItemGroup>
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtDataTypeFactory.cs" Link="Game/TssSdtDataTypeFactory.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtByteSlot.cs" Link="Game/TssSdtByteSlot.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtByte.cs" Link="Game/TssSdtByte.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtShortSlot.cs" Link="Game/TssSdtShortSlot.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtShort.cs" Link="Game/TssSdtShort.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtUshortSlot.cs" Link="Game/TssSdtUshortSlot.cs" />
+    <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtUshort.cs" Link="Game/TssSdtUshort.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtIntSlot.cs" Link="Game/TssSdtIntSlot.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtInt.cs" Link="Game/TssSdtInt.cs" />
     <Compile Include="../../FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/TssSdtUintSlot.cs" Link="Game/TssSdtUintSlot.cs" />
