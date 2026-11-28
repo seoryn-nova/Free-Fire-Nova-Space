@@ -99,6 +99,22 @@ def read_jsonl(path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                 errors.append({"file": str(path), "line": line_number, "error": str(exc)})
     return rows, errors
 
+def iter_jsonl_records(path: Path, warnings: list[dict[str, Any]]) -> Iterable[dict[str, Any]]:
+    """Yield records one at a time so large extraction manifests do not balloon RAM."""
+    with path.open("r", encoding="utf-8-sig", errors="replace") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            try:
+                value = json.loads(line)
+                if isinstance(value, dict):
+                    yield value
+                else:
+                    warnings.append({"file": str(path), "line": line_number, "error": "record is not an object"})
+            except json.JSONDecodeError as exc:
+                warnings.append({"file": str(path), "line": line_number, "error": str(exc)})
+
+
 def read_csv_rows(path: Path) -> list[dict[str, str]]:
     with path.open("r", encoding="utf-8-sig", newline="", errors="replace") as stream:
         return [dict(row) for row in csv.DictReader(stream)]
@@ -265,6 +281,30 @@ def _first_named(root: Path, names: set[str]) -> Optional[Path]:
             pass
     return next((path for path in candidates if path.is_file()), None)
 
+def write_graph_json(path: Path, graph: EvidenceGraph) -> None:
+    """Write nodes/edges incrementally; avoid a second full in-memory graph copy."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp")
+    try:
+        with temp.open("w", encoding="utf-8") as stream:
+            stream.write('{"schema_version":"1.0","target":')
+            json.dump(TARGET, stream, ensure_ascii=False)
+            stream.write(',"nodes":[\n')
+            for index, node in enumerate(sorted(graph.nodes.values(), key=lambda item: item.id)):
+                if index:
+                    stream.write(',\n')
+                json.dump(vars(node), stream, ensure_ascii=False, default=str)
+            stream.write('\n],"edges":[\n')
+            for index, edge in enumerate(sorted(graph.edges.values(), key=lambda item: item.id)):
+                if index:
+                    stream.write(',\n')
+                json.dump(vars(edge), stream, ensure_ascii=False, default=str)
+            stream.write('\n]}\n')
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def _symbol_value(row: dict[str, str], candidates: tuple[str, ...]) -> str:
     lowered = {k.casefold(): v for k, v in row.items()}
     for key in candidates:
@@ -273,9 +313,9 @@ def _symbol_value(row: dict[str, str], candidates: tuple[str, ...]) -> str:
     return ""
 
 def _add_object_inventory(graph: EvidenceGraph, path: Path, warnings: list[dict[str, Any]]) -> int:
-    rows, errors = read_jsonl(path)
-    warnings.extend(errors)
-    for row in rows:
+    count = 0
+    for row in iter_jsonl_records(path, warnings):
+        count += 1
         source, container = normalize_text(row.get("source") or "unknown"), normalize_text(row.get("container") or "unknown")
         index, path_id = normalize_text(row.get("object_index") or "0"), normalize_text(row.get("path_id") or "unknown")
         object_type, name = normalize_text(row.get("type") or "Unknown"), normalize_text(row.get("name") or "unnamed")
@@ -294,7 +334,7 @@ def _add_object_inventory(graph: EvidenceGraph, path: Path, warnings: list[dict[
             graph.add_node(file_id, "exported-file", normalize_text(exported),
                            exported_path=normalize_text(exported), object_id=object_id)
             graph.add_edge(object_id, file_id, "exported-as", .99, str(path))
-    return len(rows)
+    return count
 
 def _add_unity_snapshot(graph: EvidenceGraph, path: Path, warnings: list[dict[str, Any]]) -> int:
     try: payload = read_json(path)
@@ -428,29 +468,43 @@ def infer_system_candidates(graph: EvidenceGraph,
     docs = document_evidence or []
     candidates = []
     for system_id, rule in SYSTEM_RULES.items():
-        evidence, matched = [], set()
+        evidence: list[dict[str, Any]] = []
+        matched: set[str] = set()
+        source_kinds: set[str] = set()
+        raw_score = 0.0
+        evidence_count = 0
+
+        def record(item: dict[str, Any]) -> None:
+            nonlocal raw_score, evidence_count
+            raw_score += float(item["weight"])
+            evidence_count += 1
+            source_kinds.add(item["source_kind"])
+            # Keep detailed provenance bounded while scoring all discovered evidence.
+            if len(evidence) < 500:
+                evidence.append(item)
+
         for node in graph.nodes.values():
-            text = node.label + " " + normalize_text(node.attributes)
+            searchable = node.label + " " + normalize_text(node.attributes)
             for term, weight in rule["terms"].items():
-                if re.search(re.escape(term), text, re.I):
+                if re.search(re.escape(term), searchable, re.I):
                     matched.add(term.casefold())
-                    evidence.append({"node_id": node.id, "source_kind": node.kind, "source": node.label,
-                                     "matched_term": term, "weight": weight})
+                    record({"node_id": node.id, "source_kind": node.kind, "source": node.label,
+                            "matched_term": term, "weight": weight})
         for doc in docs:
-            if doc["system"] != system_id: continue
-            for term in doc["matches"].split(", "): matched.add(term.casefold())
-            evidence.append({"node_id": doc["node_id"], "source_kind": doc["source_kind"],
-                             "source": doc["source"], "matched_term": doc["matches"], "weight": .45})
-        raw = sum(item["weight"] for item in evidence)
-        source_kinds = {item["source_kind"] for item in evidence}
-        score = min(1., (1. - math.exp(-raw / 4.)) *
+            if doc["system"] != system_id:
+                continue
+            for term in doc["matches"].split(", "):
+                matched.add(term.casefold())
+            record({"node_id": doc["node_id"], "source_kind": doc["source_kind"],
+                    "source": doc["source"], "matched_term": doc["matches"], "weight": .45})
+        score = min(1., (1. - math.exp(-raw_score / 4.)) *
                     (.72 + min(.28, max(0, len(source_kinds) - 1) * .08)))
         candidates.append({"id": system_id, "title": rule["title"], "support_score": round(score, 4),
                            "confidence_semantics": "heuristic evidence score; not a probability or proof",
-                           "status": "candidate" if evidence else "no-evidence", "evidence_count": len(evidence),
-                           "matched_terms": sorted(matched),
+                           "status": "candidate" if evidence_count else "no-evidence",
+                           "evidence_count": evidence_count, "matched_terms": sorted(matched),
                            "evidence_sources": sorted({item["source"] for item in evidence}),
-                           "evidence": evidence[:500],
+                           "evidence": evidence,
                            "unresolved_questions": [
                                "Which source methods and serialized fields define the complete behavior?",
                                "Which dependencies are authoritative rather than client presentation?",
@@ -482,7 +536,7 @@ def analyze_workspace(root: Path, output: Path, export_root: Optional[Path] = No
     algorithms = _builtin_algorithms().run(AlgorithmContext(graph, candidates, output))
     issues = graph.validate()
     output.mkdir(parents=True, exist_ok=True)
-    atomic_json(output / "graph.json", graph.to_dict())
+    write_graph_json(output / "graph.json", graph)
     atomic_json(output / "system_candidates.json", candidates)
     atomic_json(output / "algorithms.json", algorithms)
     atomic_json(output / "unresolved_references.json", unresolved)
