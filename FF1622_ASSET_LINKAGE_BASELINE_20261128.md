@@ -160,3 +160,12 @@ The `level1.unity` blob SHA is `c62e05582439c0c468372dba67f8a5f0764e1844`; `leve
 
 **Interpretation:** build-scene path/GUID mapping appears intact in the small sample, but map-scene script identities are not restored in the committed `level1` and `level2` YAML. Do not replace their placeholder references until each original MonoScript identity and serialized field payload is resolved through the original APK/OBB SerializedFiles. The current repo has not yet passed a full scene-link audit.
 
+
+
+## 10. OBB import log comparison — 28 November 2026
+
+Two AssetStudio logs were compared by their 4,499 `[Info] Loading` paths each. One log lists 1,621 `sharedassetsN.assets` names plus 2,869 hash-named files; the backup log lists 2,069 sharedassets names plus 2,420 hashes. There are 1,621 common sharedassets IDs and 448 IDs that appear only in the backup log. Because these are filenames only, not file hashes or bytes, the difference is recorded as an unresolved naming/inventory discrepancy—not as proof that either extraction is complete.
+
+A separate AssetRipper import log recorded 5,096 missing `globalgamemanagers.assets` dependencies and 44 missing `sharedassets0.assets` dependencies (5,140 total) even though its processing phase finished. This supports the requirement to place APK Data and OBB Data under one parent and re-import them together before repairing the committed map-scene script links.
+
+Detailed report: `FF1622_OBB_ASSETSTUDIO_LOG_COMPARISON_20261128.md`. The raw input logs are historical; this comparison does not inspect file bytes or replace the need for a fresh combined AssetRipper export.
