@@ -249,13 +249,13 @@ def audit_editor_build_settings(project_root: Path) -> Tuple[dict, List[dict], L
     with settings_path.open("r", encoding="utf-8-sig", errors="replace") as handle:
         in_scenes = False
         for line in handle:
-            if re.match(r"^\\s*m_Scenes:\\s*$", line):
+            if re.match(r"^\s*m_Scenes:\s*$", line):
                 in_scenes = True
                 continue
             if not in_scenes:
                 continue
 
-            enabled_match = re.match(r"^\\s*-\\s*enabled:\\s*([01])\\s*$", line)
+            enabled_match = re.match(r"^\s*-\s*enabled:\s*([01])\s*$", line)
             if enabled_match:
                 flush_current()
                 current = {"enabled": int(enabled_match.group(1))}
@@ -264,12 +264,12 @@ def audit_editor_build_settings(project_root: Path) -> Tuple[dict, List[dict], L
             if current is None:
                 continue
 
-            path_match = re.match(r"^\\s*path:\\s*(.*?)\\s*$", line)
+            path_match = re.match(r"^\s*path:\s*(.*?)\s*$", line)
             if path_match:
                 current["path"] = path_match.group(1)
                 continue
 
-            guid_match = re.match(r"^\\s*guid:\\s*([0-9a-fA-F]{32})\\s*$", line)
+            guid_match = re.match(r"^\s*guid:\s*([0-9a-fA-F]{32})\s*$", line)
             if guid_match:
                 current["guid"] = guid_match.group(1).lower()
                 continue
