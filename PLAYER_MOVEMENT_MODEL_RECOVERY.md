@@ -6,7 +6,7 @@
 
 ## Scope
 
-This pass resolves the IL2CPP type and field relationships used by the primary movement-speed lookup. It does **not** implement the original `Player` class, the encrypted numeric-storage algorithm, the shared movement modifier tail, or any server-authoritative movement protocol.
+This pass resolves the IL2CPP type and field relationships used by the primary movement-speed lookup and restores the protected numeric-storage primitives used by its data. It does **not** implement the original `Player` class, the complete item/virtual-dispatch modifier tail, or any server-authoritative movement protocol.
 
 The original recovered declarations are obfuscated in places. Their TypeDef identities, field types, offsets and selected native method RVAs are used as the evidence. Clean names are not inferred from obfuscated identifiers unless the behavior is independently established.
 
@@ -16,7 +16,7 @@ The original recovered declarations are obfuscated in places. Their TypeDef iden
 |---|---:|---|---|
 | `SkyboardData` | 3165 | `COW` | `swimSurfingSpeed` at `+0x40` |
 | `eoFJwfC` | 3784 | `COW.GamePlay` | Four leading jet movement wrappers at `+0x10`, `+0x14`, `+0x18`, `+0x1C` |
-| `Player` | 4694 | `COW.GamePlay` | `SkyboardData` field at `+0x3D4`; `eoFJwfC` field at `+0x644` |
+| `Player` | 4694 | `COW.GamePlay` | `SkyboardData` field at `+0x3D4`; `eoFJwfC` field at `+0x644`; `DamageZoneSpeedScale` at `+0x2A8` |
 | `PlayerAttributes` | 4761 | `COW.GamePlay` | `GetSpeedByType` at native RVA `0xC2E350` |
 | `TssSdtLongSlot` | 14147 | global | `long[] m_value` at `+0x08`, `long m_xor_key` at `+0x10`, `int m_index` at `+0x18` |
 | `TssSdtSmallFloat` | 14162 | global | `TssSdtLongSlot m_slot` at `+0x08` |
@@ -36,7 +36,7 @@ The corresponding getters/setter resolve to direct accessors:
 | `Player.set_CurSkyboardData(SkyboardData)` | `0x8168DC` | stores `SkyboardData` |
 | `Player.get_CurrentJetPackData()` | `0x8759E0` | returns `eoFJwfC` |
 
-This confirms the owner links and native offsets. The `Player.cs` file in the reconstructed Unity project remains an AssetRipper dummy shell; these mappings do not make that shell a usable implementation.
+This confirms the owner links and native offsets. The current Unity `Player.cs` is a deliberately lightweight `MonoBehaviour` compatibility shell, not the original `Player : AttackableEntity` graph; these mappings do not make that shell a complete gameplay implementation.
 
 ### Skyboard movement value
 
@@ -59,14 +59,15 @@ A fifth `TssSdtSmallFloat` field exists at `+0x20`. It is not one of the four va
 
 When the current jet-pack data object is absent, the four jet selector branches fall back to a zero float. When present, the native method converts each selected wrapper using `TssSdtSmallFloat.op_Implicit(TssSdtSmallFloat)`.
 
-## Wrapped-float storage contract
+## Protected numeric storage restored for movement data
 
-The type metadata confirms:
+The following storage relationships and source implementations are now present on the recovery branch:
 
 - `TssSdtSmallFloat.m_slot` is a `TssSdtLongSlot` field at `+0x08`.
-- `TssSdtLongSlot.m_value` is a `long[]` at `+0x08`.
-- `TssSdtLongSlot.m_xor_key` is a `long` at `+0x10`.
-- `TssSdtLongSlot.m_index` is an `int` at `+0x18`.
+- `TssSdtLongSlot` contains `long[] m_value` at `+0x08`, `long m_xor_key` at `+0x10`, and `int m_index` at `+0x18`.
+- `TssSdtLongSlot` uses a three-entry ring. Writes XOR the signed 64-bit fixed-point integer with the cached long key; reads decode the active entry.
+- `TssSdtSmallFloat.SetValue` multiplies by `1000.0f`, converts to signed long (truncation toward zero), and writes through LongSlot. GetValue divides by `1000.0f`.
+- The corresponding `TssSdtDataTypeFactory`, `TssSdtLongSlot`, and `TssSdtSmallFloat` C# source files now exist in the Unity project.
 
 Selected native method RVAs:
 
@@ -79,9 +80,44 @@ Selected native method RVAs:
 | `TssSdtLongSlot.NewSlot(TssSdtLongSlot)` | `0x1BF0588` |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` |
 | `TssSdtLongSlot.SetValue(long)` | `0x1BF06E0` |
-| `TssSdtLongSlot.CollectSlot(TssSdtLongSlot)` | `0x1BF0DD0` |
 
-**Important limit:** the field layout and method addresses are verified, but the complete allocation, XOR encoding, indexing, collection/reuse and null-handling behavior of `TssSdtLongSlot` has not yet been reconstructed from native instructions. Do not replace it with a plain `float` field or invent an XOR algorithm. The C# types remain absent from the Unity source tree pending behavior recovery.
+This is a reconstructed source slice backed by native disassembly, not a claim that all `TssSdt*` wrappers or every gameplay data dependency are complete. The separate `UlongSlot` initial index uses another TypeInfo/static-fields source at GOT slot `0x04099160`; the declaring owner is still unresolved and its C# source currently uses a documented zero-index fallback.
+
+## Shared movement modifiers recovered after the selector
+
+The native method calls `Player.GetItemOnHand()` at RVA `0x810544` and performs an IL2CPP class-hierarchy test on the returned item before using its movement-specific virtual methods.
+
+The following virtual-table byte offsets are observed in the ARM call sequence. Their managed method names and the exact target item class are **not** recovered, so they are intentionally left as offsets rather than assigned invented names.
+
+| Item vtable byte offset | Observed use | Recovery status |
+|---:|---|---|
+| `+0x1F8` | Returns an integer subsequently used as a special-run speed-scale key | Return use observed; signature/name unresolved |
+| `+0x3D8` | Boolean gate for the item movement-speed stage | Boolean branch observed |
+| `+0x200` | Returns an item movement-speed multiplier when the preceding gate is true | Float result observed; signature/name unresolved |
+| `+0x3F8` | Boolean gate for a second auxiliary item effect | Boolean branch observed |
+| `+0x1D8` | Returns another integer subsequently passed to the special-run scale lookup | Return use observed; signature/name unresolved |
+
+When the item type check succeeds and the `+0x3D8` gate is enabled, the native code computes:
+
+```text
+itemStage = Mathf.Min(1.0f, itemSpeedScale * SkillStreetBoySpeedScale)
+```
+
+The `Mathf.Min` call resolves to native RVA `0x2917858`. `SkillStreetBoySpeedScale` is the recovered PlayerAttributes field at `+0x74`, with native constructor default `1.0f`.
+
+When the `+0x3F8` gate is enabled, the code obtains an additional float from `COW.GamePlay.ytMNhlw.cNipkE()` at RVA `0x1605DF4` and multiplies it into the item stage. The exact managed meaning of that obfuscated helper is not inferred here.
+
+The item class-hierarchy TypeInfo target and its runtime virtual method declarations remain open. The present source implements only the confirmed arithmetic as `PlayerAttributes.GetCappedItemMovementSpeedScale(float)`; it does **not** claim to perform the native item type test or virtual dispatch.
+
+The common Player path also reads other movement factors:
+
+- `Player.IsInShoal()` is observed at RVA `0x811050`. When the current Player exists and the shoal condition is true, the calculation uses `GameVarDef.ShoalSpeedScale` (static offset `+0x28`, recovered default `0.7f`).
+- `Player.DamageZoneSpeedScale` is read from Player offset `+0x2A8`. The Player native constructor at RVA `0x80D738` writes `1.0f` to this field.
+- Special-run scale lookups use negative keys including `-2`, `-3`, `-5`, `-6`, and `-7`. An observed Run-specific branch additionally uses `-8`, `-2`, and `-4`.
+- `GameFacade.IsFourSymbolsMode()` at RVA `0x11D1E20` gates a further lookup using key `-9`; a non-null owner branch uses key `-10`.
+- Dash and SwimmingDash selector branches separately use key `-1`.
+
+The exact predicate and selector conditions controlling every key are not completely mapped. These are observed call inputs, not a claim that every key applies to every selector.
 
 ## Movement selector boundary
 
@@ -121,4 +157,4 @@ The validator checks the six TypeDef identities, protected field-offset decoding
 
 ## Next recovery step
 
-Recover and test the native behavior of `TssSdtLongSlot.NewSlot`, `GetValue`, `SetValue` and `CollectSlot`, then reconstruct `TssSdtSmallFloat` around that verified storage contract. Only after that should the `SkyboardData`/`eoFJwfC` source declarations be wired into the Unity project. The larger `Player` class and the rest of the movement shared tail remain separate recovery tasks.
+The highest-value unresolved movement dependency is now the item hierarchy/virtual-dispatch contract: identify the exact item TypeInfo checked by the native method and map item virtual offsets `+0x1D8`, `+0x1F8`, `+0x200`, `+0x3D8`, and `+0x3F8` to real native signatures. Then reconstruct their predicates/results and integrate the verified common tail selector-by-selector. The original `Player : AttackableEntity` inheritance graph, serialized scene components, and server-authoritative movement synchronization remain separate recovery tasks.
