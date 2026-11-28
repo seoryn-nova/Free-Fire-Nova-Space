@@ -307,7 +307,21 @@ def _seven_zip_listing(executable: str, path: Path, budget: ExpansionBudget) -> 
             fields.get("Hard Link"),
             fields.get("Link"),
         )
-        if any(value for value in link_fields) or "symlink" in attributes.casefold() or "symbolic link" in attributes.casefold() or "hard link" in attributes.casefold():
+        unix_mode_text = fields.get("Unix Mode", "")
+        try:
+            is_unix_symlink = stat.S_ISLNK(int(unix_mode_text, 8))
+        except (TypeError, ValueError):
+            is_unix_symlink = False
+        attribute_tokens = attributes.casefold().split()
+        has_link_mode = any(token.startswith("lrwx") for token in attribute_tokens)
+        if (
+            any(value for value in link_fields)
+            or is_unix_symlink
+            or has_link_mode
+            or "symlink" in attributes.casefold()
+            or "symbolic link" in attributes.casefold()
+            or "hard link" in attributes.casefold()
+        ):
             raise ValueError(f"7-Zip link entry refused: {member_name!r}")
         if fields.get("Folder") == "+":
             continue
