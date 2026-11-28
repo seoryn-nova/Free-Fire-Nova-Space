@@ -507,6 +507,12 @@ internal static class Program
             AssertNear(attributes.GetCappedItemMovementSpeedScale(-0.5f), -0.4f, "Native Min does not add a lower clamp");
             attributes.SkillStreeBoySpeedScale = 1.0f;
 
+            AssertNear(attributes.GetSpecialRunSpeedScale(-999), -1.0f, "Special speed reserved key -999");
+            AssertNear(attributes.GetSpecialRunSpeedScale(-7), 1.0f, "Missing special speed key default");
+            attributes.SpecialRunSpeedScale[-7] = 0.65f;
+            AssertNear(attributes.GetSpecialRunSpeedScale(-7), 0.65f, "Stored special speed scale lookup");
+            attributes.SpecialRunSpeedScale.Remove(-7);
+
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Run), 3.25f, "Run");
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 1.9f, "Crouch");
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Creep), 0.8f, "Creep");
