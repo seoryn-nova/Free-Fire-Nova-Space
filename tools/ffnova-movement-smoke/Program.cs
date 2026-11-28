@@ -26,10 +26,22 @@ internal static class Program
                 "m_index",
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Assert(cursorField != null, "The native slot cursor field must exist.");
+            FieldInfo intKeyField = typeof(TssSdtDataTypeFactory).GetField(
+                "m_int_xor_key",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert(intKeyField != null, "The native integer XOR-key cache field must exist.");
+
+            // Zero is the native uninitialized sentinel. If Random.Next returns
+            // zero, the constructor's call may generate a new key; inspect the
+            // actual cached value after construction rather than reusing the
+            // earlier getter result.
+            int cachedIntKey = (int)intKeyField.GetValue(null);
+            Assert(cachedIntKey >= 0 && cachedIntKey <= 65534, "Cached int XOR key must be in [0, 65534].");
+
             int actualCursor = (int)cursorField.GetValue(cursorProbe);
             Assert(
-                actualCursor == intKey % slotCount,
-                "New slot cursor must equal the integer XOR key modulo the three-entry array.");
+                actualCursor == cachedIntKey % slotCount,
+                "New slot cursor must equal the cached integer XOR key modulo the three-entry array.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
