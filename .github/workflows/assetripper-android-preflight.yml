@@ -61,11 +61,21 @@ jobs:
           }
           "Windows staging destination: $staging" | Tee-Object -FilePath $log -Append
 
+      - name: Download historical combined APK+OBB AssetRipper import log
+        uses: actions/download-artifact@v4
+        with:
+          name: assetripper-recovered-il2cpp-import-log
+          run-id: 44785305499
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: ${{ runner.temp }}/ff1622-historical-import-log
+
       - name: Inventory APK and OBB Data, inspect signatures, and compute SHA-256
         shell: pwsh
         run: |
           $out = Join-Path $env:RUNNER_TEMP "ff1622-apk-obb-audit"
-          py -3 tools/audit_ff1622_obb_inputs.py --apk-data "com.dts.freefireth/assets/bin/Data" --obb-data "bin/Data" --sha256 --output-dir $out
+          $importLog = Join-Path $env:RUNNER_TEMP "ff1622-historical-import-log/assetripper-recovered-il2cpp.log"
+          py -3 tools/audit_ff1622_obb_inputs.py --apk-data "com.dts.freefireth/assets/bin/Data" --obb-data "bin/Data" --assetripper-log $importLog --sha256 --output-dir $out
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
