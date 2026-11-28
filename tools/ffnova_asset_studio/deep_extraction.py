@@ -30,11 +30,15 @@ from urllib.parse import urlsplit
 from typing import Any, BinaryIO, Iterable, Optional
 
 from tools.ffnova_asset_extractor import (
-    SKIP_DIRS,
     atomic_write_json,
     iter_files,
     run as run_unity_extractor,
 )
+
+ARCHIVE_SKIP_DIRS = {
+    ".git", "Library", "Temp", "Obj", "Build", "Builds",
+    "node_modules", "__pycache__", ".venv", "venv", "raw_unparsed",
+}
 
 MAX_ARCHIVE_DEPTH = 5
 MAX_ARCHIVE_MEMBERS = 250_000
@@ -371,7 +375,7 @@ def _iter_tree_files(root: Path) -> Iterable[Path]:
     for current, directories, filenames in os.walk(root, topdown=True, followlinks=False):
         directories[:] = sorted(
             name for name in directories
-            if name not in SKIP_DIRS and not (Path(current) / name).is_symlink()
+            if name not in ARCHIVE_SKIP_DIRS and not (Path(current) / name).is_symlink()
         )
         for filename in sorted(filenames):
             path = Path(current) / filename
