@@ -12,7 +12,9 @@ public class TssSdtLongSlot
     public TssSdtLongSlot()
     {
         m_value = new long[TssSdtDataTypeFactory.GetValueArraySize()];
-        m_index = TssSdtDataTypeFactory.GetRandomValueIndex() % m_value.Length;
+        // Native TssSdtLongSlot::.ctor reads m_int_xor_key directly. It does not
+        // call GetIntXORKey(), so an uninitialized zero key produces index zero.
+        m_index = TssSdtDataTypeFactory.GetCachedIntXORKey() % m_value.Length;
     }
 
     public static TssSdtLongSlot NewSlot(TssSdtLongSlot slot)

@@ -9,8 +9,9 @@ public class TssSdtDataTypeFactory
     private static readonly object s_sync = new object();
     private static Random s_random;
 
-    // The native method caches this byte and uses zero as its "not initialized" sentinel.
-    private static byte s_randomValueIndex;
+    // Native field m_byte_xor_key (static offset +0); zero is its uninitialized sentinel.
+    private static byte m_byte_xor_key;
+    private static int m_int_xor_key;
     private static long m_long_xor_key;
 
     private static Random GetRandom()
@@ -32,13 +33,38 @@ public class TssSdtDataTypeFactory
     {
         lock (s_sync)
         {
-            if (s_randomValueIndex == 0)
+            if (m_byte_xor_key == 0)
             {
                 // System.Random.Next uses an exclusive upper bound: 0 through 254.
-                s_randomValueIndex = (byte)GetRandom().Next(0, 255);
+                m_byte_xor_key = (byte)GetRandom().Next(0, 255);
             }
 
-            return s_randomValueIndex;
+            return m_byte_xor_key;
+        }
+    }
+
+    public static int GetIntXORKey()
+    {
+        lock (s_sync)
+        {
+            if (m_int_xor_key == 0)
+            {
+                // Native GetIntXORKey calls Random.Next(0, 65535) and
+                // caches the result in the independent m_int_xor_key field.
+                m_int_xor_key = GetRandom().Next(0, 65535);
+            }
+
+            return m_int_xor_key;
+        }
+    }
+
+    // The native LongSlot constructor reads this cached field directly. This
+    // accessor deliberately does not initialize the key.
+    internal static int GetCachedIntXORKey()
+    {
+        lock (s_sync)
+        {
+            return m_int_xor_key;
         }
     }
 

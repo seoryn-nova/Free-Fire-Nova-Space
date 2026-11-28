@@ -10,8 +10,9 @@
 |---|---:|---|
 | `TssSdtDataTypeFactory.GetValueArraySize()` | `0x1BEE040` | Returns `3` |
 | `TssSdtDataTypeFactory.GetRandomValueIndex()` | `0x1BEE048` | Lazily obtains a shared RNG, calls `System.Random.Next(0, 255)`, caches the result as a byte; zero is also the uninitialized sentinel |
+| `TssSdtDataTypeFactory.GetIntXORKey()` | `0x1BEE3A4` | Lazily obtains the shared RNG, calls `System.Random.Next(0, 65535)`, and caches the result in the independent 32-bit `m_int_xor_key` field at static offset +8; zero is the uninitialized sentinel |
 | `TssSdtDataTypeFactory.GetLongXORKey()` | `0x1BEE54C` | Lazily obtains the same RNG, calls `System.Random.Next(0, 65535)`, sign-extends the result into a cached 64-bit key; zero is the uninitialized sentinel |
-| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, then initializes `m_index` to `GetRandomValueIndex() % 3` |
+| `TssSdtLongSlot` constructor | `0x1BF0CE0` | Allocates a `long[3]`, directly reads the cached `m_int_xor_key` field, and stores its remainder modulo the array length in `m_index`; it does **not** call `GetIntXORKey()` itself |
 | `TssSdtLongSlot.NewSlot(slot)` | `0x1BF0588` | Allocates and constructs a new slot; the input slot parameter is not read |
 | `TssSdtLongSlot.GetValue()` | `0x1BF0630` | Reads `m_value[m_index] ^ m_xor_key` |
 | `TssSdtLongSlot.SetValue(long)` | `0x1BF06E0` | Refreshes the cached XOR key, advances the index by one with wraparound, stores `value ^ key`, then commits the new index |
@@ -25,10 +26,11 @@ The random calls resolve to `System.Random.Next(int minValue, int maxValue)` (Ty
 ## Reconstructed storage contract
 
 - The wrapper stores a signed 64-bit fixed-point integer with a scale of 1000.
-- Precision is therefore quantized to increments of `0.001` for finite values in the representable range.
-- The long slot contains a three-entry array, a cached XOR key, and an active index.
+- Precision is therefore quantized to increments of 0.001 for finite values in the representable range.
+- The long slot contains a three-entry array, a cached long XOR key, and an active index.
 - Each write moves to the next ring-buffer entry and stores the XOR-encoded value there. Reads decode only the active entry.
-- All slots share the factory's cached long XOR key and initial random index source. The random values protect the in-memory representation; they do not change the decoded numerical value.
+- The slot's initial cursor is derived from the independent cached integer XOR key: `m_int_xor_key % 3`. The constructor reads the field directly and therefore leaves the cursor at zero when that cache has not yet been populated. `GetIntXORKey()` initializes the cache lazily when called elsewhere.
+- `GetRandomValueIndex()` is a separate byte cache and is not the cursor source used by `TssSdtLongSlot::.ctor`. Long-value encoding uses the separate cached `m_long_xor_key`.
 - The original native `CollectSlot` is a no-op, so no object-pool reuse was introduced. The C# version adds a lock around the shared `Random` state to avoid concurrent corruption; this synchronization is a defensive implementation detail, not a claim about an original native lock.
 
 ## Source added to the Unity project
@@ -37,7 +39,7 @@ The random calls resolve to `System.Random.Next(int minValue, int maxValue)` (Ty
 - `TssSdtLongSlot.cs`
 - `TssSdtSmallFloat.cs`
 
-These declarations are in the global namespace, matching the recovered TypeDefs. The factory implementation is intentionally limited to the three methods required by the movement float wrapper; byte/short/int/uint/ulong encoders and the other TssSdt wrapper types are not claimed as restored.
+These declarations are in the global namespace, matching the recovered TypeDefs. The factory implementation restores the four methods used or independently verified in this movement-storage slice: GetValueArraySize, GetRandomValueIndex, GetIntXORKey, and GetLongXORKey. The short/ushort/uint/ulong encoders and the other TssSdt wrapper types are not claimed as restored.
 
 ## Limits and next gate
 
