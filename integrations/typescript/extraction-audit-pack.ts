@@ -52,7 +52,7 @@ const typeCoverage: AlgorithmPlugin = {
       };
     });
     return {
-      status: "ok",
+      status: items.some((item) => item.incomplete_objects > 0) ? "warning" : "ok",
       summary: "Unity object export coverage grouped by serialized type.",
       metrics: {
         object_types: items.length,
@@ -73,7 +73,7 @@ const rawPreservation: AlgorithmPlugin = {
     const missing = known.filter((node) => node.attributes?.raw_payload_preserved === false);
     const unknown = objects.filter((node) => node.attributes?.raw_payload_preserved === undefined);
     return {
-      status: missing.length ? "warning" : "ok",
+      status: missing.length || unknown.length ? "warning" : "ok",
       summary: "Raw payload status is tracked independently from converted previews.",
       metrics: {
         objects: objects.length,
@@ -124,7 +124,7 @@ const containerHotspots: AlgorithmPlugin = {
         coverage_ratio: item.total === 0 ? 0 : Number(((item.total - item.incomplete) / item.total).toFixed(6)),
       }));
     return {
-      status: "ok",
+      status: items.some((item) => item.incomplete > 0) ? "warning" : "ok",
       summary: "Containers with the largest incomplete extraction workload.",
       metrics: { containers: groups.size },
       items,
@@ -138,9 +138,10 @@ const outputPathCollisions: AlgorithmPlugin = {
   description: "Detects output paths claimed by more than one Unity object.",
   run({ graph }): AlgorithmResult {
     const owners = new Map<string, Set<string>>();
+    const nodesById = new Map(graph.nodes.map((node) => [node.id, node]));
     for (const edge of graph.edges) {
       if (edge.relation !== "exported-as") continue;
-      const target = graph.nodes.find((node) => node.id === edge.target);
+      const target = nodesById.get(edge.target);
       if (!target) continue;
       const ids = owners.get(target.label) ?? new Set<string>();
       ids.add(edge.source);
