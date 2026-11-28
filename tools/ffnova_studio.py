@@ -68,12 +68,38 @@ def build_parser() -> argparse.ArgumentParser:
     extract.add_argument("--max-depth", type=int, default=5)
     extract.add_argument("--max-members", type=int, default=250000)
     extract.add_argument("--max-expanded-gib", type=int, default=64)
+
+    compare = sub.add_parser("compare", help="Compare UnityPy and independent asset-export directories by SHA-256")
+    compare.add_argument("--unitypy-assets", type=Path, default=None,
+                         help="UnityPy exported assets directory")
+    compare.add_argument("--assetripper-primary", type=Path, default=None,
+                         help="AssetRipper PrimaryContent export directory")
+    compare.add_argument("--assetripper-unity-project", type=Path, default=None,
+                         help="AssetRipper Unity project or its Assets/ directory")
+    compare.add_argument("--output", type=Path, required=True,
+                         help="Directory for comparison report and streaming manifests")
     return parser
 
 
 def main() -> int:
     args = build_parser().parse_args()
     try:
+        if args.command == "compare":
+            from tools.ffnova_asset_studio.asset_comparison import compare_asset_roots
+
+            roots = {}
+            if args.unitypy_assets is not None:
+                roots["unitypy_assets"] = args.unitypy_assets
+            if args.assetripper_primary is not None:
+                roots["assetripper_primary"] = args.assetripper_primary
+            if args.assetripper_unity_project is not None:
+                roots["assetripper_unity_project"] = args.assetripper_unity_project
+            if len(roots) < 2:
+                raise ValueError("Supply at least two export directories to compare")
+            report_path = args.output.expanduser().resolve() / "asset_export_comparison.json"
+            result = compare_asset_roots(roots, report_path)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0 if result["status"] == "completed" else 3
         if args.command == "extract":
             from tools.ffnova_asset_studio.deep_extraction import run_from_inputs
 
