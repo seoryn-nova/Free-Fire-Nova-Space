@@ -79,3 +79,83 @@ This file records the branch, base SHA, source PR, imported files, evidence and 
 - No fresh AssetRipper import/export has run.
 - No new full-project GUID audit report has been generated yet.
 - No Unity 2018.4.11f1 import/compile, Android build, device test, online login, or match test is claimed.
+
+
+## Part B — Re-audit of stored APK/OBB and AssetRipper artifacts (28 Nov 2026)
+
+### B2 / B3 / B4 — Git-tree inventory and historical binary evidence
+**Status: Partially completed; file-byte SHA-256 and fresh local staging are still blocked.**
+
+Direct recursive Git tree reads (both `truncated=false`) reconfirmed:
+- OBB Data tree `bin`: 33,181 files, 1,795,730,091 bytes; 2,520 `sharedassets1.assets`–`sharedassets2520.assets`; 1,026 `.resource/.ress`; 26,906 32-hex-name files.
+- APK tree `com.dts.freefireth`: 766 files, 144,723,913 bytes; 21 files / 39,573,698 bytes in `assets/bin/Data`; 13 files under `lib/armeabi-v7a`.
+- Overlaying OBB `Data/` under APK `assets/bin/Data/` yields 33,947 total files and 1,940,454,004 bytes across the complete APK root plus OBB Data, with **zero file/path collisions**.
+- Critical APK inputs were present:
+  - `global-metadata.dat`: 15,392,528 bytes; Git blob SHA-1 `6fb5b7d2c16f4bdc001244767e72a67d2571950f`.
+  - `libil2cpp.so`: 68,578,004 bytes; Git blob SHA-1 `31bdb2b13925f13cfe0b09a57a31a73865c2e8c2`.
+  - `libunity.so`: 15,027,800 bytes; Git blob SHA-1 `b70384c0e9442a68e8533d09ec29c8400f39ba66`.
+- APK split parts exist:
+  - `globalgamemanagers.assets.split0`: 1,048,576 bytes; blob `2a546738e9563a71452c7d129f0ff5fbc40c80fe`.
+  - `globalgamemanagers.assets.split1`: 544,508 bytes; blob `9ddef97f714dc00256f76d2d87b8b50eb86427b4`.
+  - `sharedassets0.assets.split0`: 1,048,576 bytes; blob `4d9d532d58dcd1224508887573be80e54936dc4c`.
+  - `sharedassets0.assets.split1`: 26,484 bytes; blob `70995c878b35e77b2948f57573cc1180a9ec8779`.
+- All nine config names listed in the plan were checked against the complete APK and OBB Git trees and are absent from both. The `assets/android/gameassetbundles` directory is absent from those trees.
+
+**Hash limitation:** These are Git blob SHA-1 object identifiers, not file SHA-256 digests. No claim of byte-level SHA-256 verification is made yet. The workflow now calculates SHA-256 for the critical APK libraries, metadata and split payloads after it successfully creates the Windows staging root.
+
+### Recovered AssetRipper artifacts — historical evidence
+The following existing GitHub Actions artifacts were downloaded and inspected locally:
+
+1. Artifact `14651006954` (run `44780958608`), APK-only detection log:
+   - Input path was `source/com.dts.freefireth`, not the later combined APK+OBB Android root.
+   - AssetRipper found Android / IL2CPP and Unity 2018.4.11f1; the Cpp2IL binary initialization then failed with `GetMethodSpec: index 522130956 >= length 91178`.
+   - It logged 26,907 missing-dependency warnings: 26,906 32-character identifiers plus one `sharedassets38.assets` name. This log is from the APK-only attempt and must not be treated as the result of the later combined-root import.
+2. Artifact `14654286753` (run `44785305499`), combined-root import log:
+   - Android game structure and IL2CPP were recognized.
+   - Unity 2018.4.11f1 and metadata 24.1 were recognized.
+   - `Initialized Binary in 57ms`; `Processed 86752 OK`.
+   - No `Dependency ... wasn't found` lines or Import Warning/Error lines occur in this log.
+   - Import and processing completed, but the workflow explicitly did not export a Unity project.
+3. Artifact `14655419310` (run `44788758405`), Unity export diagnostics:
+   - AssetRipper exported 43,791 export items and completed the export.
+   - Log contains 44 invalid Script ID warnings: DrawCircle 37, COW.SceneHelper 4, DrawRectangle 2, NGUIDebugLabel 1.
+   - Log contains 13 MonoBehaviour layout mismatches: SceneGraphics 8, FrontEndClickEffect 4, InGameClickEffect 1.
+   - Two decompilation entries failed: `Spine/Unity/MeshGeneratorBuffers.cs` and `COW/GamePlay/hrVfLa-.cs`.
+   - The scene audit artifact reports 2,521 scenes; 26,772 `m_Script` references; 26,733 references resolved to C# metadata; zero placeholder GUID refs; 39 unknown references across three GUIDs (DrawCircle 34, COW.SceneHelper 4, DrawRectangle 1); 4,476 script .meta GUIDs; zero duplicate script GUIDs; zero unreadable scenes.
+   - The verification file records 4,842 C# files and 4.7 GB exported project data. Its "quality gate: pass" refers to the historical scene-audit gate, not a Unity import/compile or Android build.
+   - The scene Build Settings preflight in this artifact separately reports that the source `level1.unity.meta` sidecar was missing, so its metadata-only scene-build repair was not applied.
+4. Artifact `14655279557` (run `44789350477`) from the DummyDll override experiment was also inspected. It still reports 44 invalid Script IDs and 13 layout mismatches; the override experiment did not clear those diagnostic groups.
+
+### B6b / B7 — Staging and re-export automation prepared, not yet executed
+**Status: Waiting on GitHub Actions runner provisioning.**
+
+- Added a Windows `windows-latest` job to `.github/workflows/assetripper-android-preflight.yml` on the work branch. It uses the existing safe staging utility in hardlink mode, validates the three critical Android/IL2CPP paths, computes SHA-256 values, checks the four split files, and uploads reports.
+- The two audit workflows and the staging workflow have been triggered by branch pushes / PR updates. The latest attempts (including runs `46166728050`, `46166728051`, `46166728106`, and `46166728052`) finished with failure before any job step was recorded: `steps=[]`, `logs_url=null`. Re-running selected jobs resulted in the same runner-side outcome.
+- Consequently, actual Windows staging, file SHA-256 report generation, fresh AssetRipper import/export, and a new full-project GUID audit remain unverified. No test failure inside the audit scripts has been observed because the runner never started the steps.
+
+### C — Evidence-based repair path for three exported script identities
+**Status: Source mapping verified; export application and post-repair audit pending.**
+
+- The three unknown exported scene GUIDs map to existing source files and their original matching `.meta` GUIDs in the repository:
+  - `545ce5f9d7148e8d1b7dbaf6ce8e3e6b` → `DrawCircle.cs`.
+  - `4e1c2e531ee3bd710cb2a15b4ae8bc8d` → `COW/SceneHelper.cs`.
+  - `72b9f00c674b23367b6f7b59a204afa0` → `DrawRectangle.cs`.
+- The existing `tools/restore_missing_script_stubs.py` validates the exact source GUIDs and confirms the source files are empty AssetRipper shells before copying the source file and its matching `.meta` to a separate export. It refuses duplicate GUIDs, wrong paths, changed source declarations, partial destination files, and nested source/export roots.
+- Existing tests for this guarded utility passed in GitHub Actions run `44817172528` at commit `2ab9ab2ab44c862440ee27c68360bafbdb03fec4`; the verify-final-export job in that run was skipped, so the test pass does not mean the large export was repaired.
+- Updated `.github/workflows/restore-missing-script-stubs.yml` on this branch to target the 44788758405 exported-project artifact, apply only the guarded three-shell copy to the temporary download, and then require a second scene audit to report 2,521 scenes, zero placeholders, zero unknown scene script GUIDs, zero unreadable scenes and no duplicate script GUIDs.
+- The extra `NGUIDebugLabel` invalid Script ID and the three MonoBehaviour layout groups are deliberately **not** mapped or patched by this tool. They require original scriptTypes / PathID / serialized layout evidence.
+
+### Current gate summary
+- A1, A2: completed after direct verification.
+- A3: audit source/tests and baseline records ported individually from PR #35; CI execution remains blocked by runners.
+- A4: PR #30 reviewed as divergent; no bulk merge and no Spine files ported in this batch.
+- A5: execution log updated.
+- B1 / B3a / B4a: completed for Git tree path/count evidence.
+- B2: partial; critical Git object identities and historical SHA-256 evidence are not interchangeable, and fresh file-byte hashes are pending.
+- B3: partial; 9 configs absent from the uploaded APK/OBB trees. Historical APK-only warnings and later combined-root import logs are now distinguished.
+- B4b: split files confirmed by path and size only; split payload structure/concatenation and SHA-256 still need a successful Windows job.
+- B5: historical combined-root import log has no missing-dependency warnings; a fresh dependency audit is still required after new staging.
+- B6b / B7b: workflow prepared; actual runner execution blocked before steps.
+- C2 / C3: historical exported scene audit is available; current repository full-project audit has not yet run. Export shell repair workflow prepared but not executed.
+
+**Next:** restore and audit the three known script shells in the temporary historical export; obtain new Windows staging/hash output; repeat AssetRipper import/export using the combined APK+OBB root; then run the full GUID/MonoScript audit on that new export before changing any scene references.
