@@ -21,9 +21,12 @@ internal static class Program
             FieldInfo uintWrapperSlotField = typeof(TssSdtUint).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo uintSlotIndexField = typeof(TssSdtUintSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo longWrapperSlotField = typeof(TssSdtLong).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo ulongWrapperSlotField = typeof(TssSdtUlong).GetField("m_slot", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo ulongSlotIndexField = typeof(TssSdtUlongSlot).GetField("m_index", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert(intWrapperSlotField != null && intSlotIndexField != null &&
                    uintWrapperSlotField != null && uintSlotIndexField != null &&
-                   longWrapperSlotField != null, "Protected integer/unsigned/long fields were not found.");
+                   longWrapperSlotField != null && ulongWrapperSlotField != null &&
+                   ulongSlotIndexField != null, "Protected integer/unsigned/long fields were not found.");
 
             int randomIndexBeforeKeyGeneration = TssSdtDataTypeFactory.GetRandomValueIndex();
             Assert(randomIndexBeforeKeyGeneration == 0, "Uninitialized native int key should read as zero.");
@@ -37,6 +40,11 @@ internal static class Program
             TssSdtUintSlot emptyUintSlot = (TssSdtUintSlot)uintWrapperSlotField.GetValue(emptyUint);
             Assert(emptyUintSlot != null, "NewTssSdtUint must eagerly create its UintSlot.");
             Assert((int)uintSlotIndexField.GetValue(emptyUintSlot) == 0, "UintSlot must use index zero before the shared int XOR key is initialized.");
+
+            TssSdtUlong emptyUlong = TssSdtUlong.NewTssSdtUlong();
+            TssSdtUlongSlot emptyUlongSlot = (TssSdtUlongSlot)ulongWrapperSlotField.GetValue(emptyUlong);
+            Assert(emptyUlongSlot != null, "NewTssSdtUlong must eagerly create its UlongSlot.");
+            Assert((int)ulongSlotIndexField.GetValue(emptyUlongSlot) == 0, "UlongSlot must use index zero before the shared int XOR key is initialized.");
 
             TssSdtInt protectedInt = 123456789;
             Assert((int)protectedInt == 123456789, "Protected int implicit conversion round-trip failed.");
@@ -57,6 +65,10 @@ internal static class Program
             TssSdtUintSlot keyedUintSlot = new TssSdtUintSlot();
             int keyedUintSlotIndex = (int)uintSlotIndexField.GetValue(keyedUintSlot);
             Assert(keyedUintSlotIndex == effectiveIntXorKey % 3, "UintSlot constructor must use the shared int XOR key modulo 3.");
+
+            TssSdtUlongSlot keyedUlongSlot = new TssSdtUlongSlot();
+            int keyedUlongSlotIndex = (int)ulongSlotIndexField.GetValue(keyedUlongSlot);
+            Assert(keyedUlongSlotIndex == effectiveIntXorKey % 3, "UlongSlot constructor must use the shared int XOR key modulo 3.");
 
             TssSdtLongSlot keyedLongSlot = new TssSdtLongSlot();
             int keyedLongSlotIndex = (int)longSlotIndexField.GetValue(keyedLongSlot);
@@ -122,6 +134,47 @@ internal static class Program
             Assert((uint)maxUintAgain == uint.MaxValue, "Protected uint decrement must wrap modulo 2^32.");
             TssSdtUint nullUint = null;
             Assert((uint)nullUint == 0u, "Null protected uint must convert to zero.");
+
+            TssSdtUlong protectedUlong = 0xF123456789ABCDE0UL;
+            Assert((ulong)protectedUlong == 0xF123456789ABCDE0UL, "Protected ulong implicit conversion round-trip failed.");
+            ulong firstUlongXorKey = TssSdtDataTypeFactory.GetUlongXORKey();
+            Assert(firstUlongXorKey <= 65534UL, "Ulong XOR key must be in [0, 65534].");
+            ulong effectiveUlongXorKey = TssSdtDataTypeFactory.GetUlongXORKey();
+            Assert(effectiveUlongXorKey <= 65534UL, "Effective Ulong XOR key must be in [0, 65534].");
+            if (firstUlongXorKey != 0UL)
+                Assert(effectiveUlongXorKey == firstUlongXorKey, "A nonzero Ulong XOR key must be cached.");
+            Assert(TssSdtDataTypeFactory.GetRandomValueIndex() == effectiveIntXorKey,
+                   "Ulong-key generation must not overwrite the shared int index key.");
+
+            TssSdtUlongSlot rotatingUlongSlot = new TssSdtUlongSlot();
+            ulong[] unsignedLongValues = {
+                0UL, 1UL, ulong.MaxValue, 0xF123456789ABCDE0UL,
+                0x8000000000000000UL, 0x7FFFFFFFFFFFFFFFUL,
+                0x1122334455667788UL, 42UL
+            };
+            for (int i = 0; i < unsignedLongValues.Length; i++)
+            {
+                rotatingUlongSlot.SetValue(unsignedLongValues[i]);
+                Assert(rotatingUlongSlot.GetValue() == unsignedLongValues[i], "UlongSlot ring-buffer round-trip failed at index " + i + ".");
+            }
+
+            TssSdtUlong incrementedUlong = ++protectedUlong;
+            Assert((ulong)incrementedUlong == 0xF123456789ABCDE1UL, "Protected ulong increment failed.");
+            TssSdtUlong decrementedUlong = --incrementedUlong;
+            Assert((ulong)decrementedUlong == 0xF123456789ABCDE0UL, "Protected ulong decrement failed.");
+            Assert(protectedUlong == decrementedUlong, "Protected ulong equality failed.");
+            Assert(!(protectedUlong != decrementedUlong), "Protected ulong inequality failed.");
+            Assert(protectedUlong.Equals((object)decrementedUlong), "Protected ulong Equals failed.");
+            Assert(protectedUlong.GetHashCode() == (0xF123456789ABCDE0UL).GetHashCode(), "Protected ulong hash code failed.");
+            Assert(protectedUlong.ToString() == "17375808098319191520", "Protected ulong ToString failed.");
+
+            TssSdtUlong wrappingUlong = ulong.MaxValue;
+            TssSdtUlong wrappedUlong = ++wrappingUlong;
+            Assert((ulong)wrappedUlong == 0UL, "Protected ulong increment must wrap modulo 2^64.");
+            TssSdtUlong maxUlongAgain = --wrappedUlong;
+            Assert((ulong)maxUlongAgain == ulong.MaxValue, "Protected ulong decrement must wrap modulo 2^64.");
+            TssSdtUlong nullUlong = null;
+            Assert((ulong)nullUlong == 0UL, "Null protected ulong must convert to zero.");
 
             long xorKey = TssSdtDataTypeFactory.GetLongXORKey();
             Assert(xorKey >= 0 && xorKey <= 65534, "Long XOR key must be in [0, 65534].");
@@ -222,7 +275,7 @@ internal static class Program
             attributes.GetScaleMapByScaleType(4).SetScale("smoke", 0.5f);
             AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Crouch), 0.95f, "Crouch scale aggregate");
 
-            Console.WriteLine("PASS: protected int/uint/long wrappers and slots, XOR keys, fixed-point small-float storage, model links, and 12 movement selectors.");
+            Console.WriteLine("PASS: protected int/uint/long/ulong wrappers and slots, XOR keys, fixed-point small-float storage, model links, and 12 movement selectors.");
             return 0;
         }
         catch (Exception exception)
