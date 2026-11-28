@@ -1,0 +1,4 @@
+# Unity SerializedFile / AssetBundle parser and export helpers.
+UnityPy>=1.25.4,<2
+# Generates missing IL2CPP MonoBehaviour typetrees using global-metadata.dat + libil2cpp.so.
+TypeTreeGeneratorAPI==0.0.10
