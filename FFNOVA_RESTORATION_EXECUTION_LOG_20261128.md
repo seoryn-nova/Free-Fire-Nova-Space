@@ -265,3 +265,13 @@ The TssSdt report reconstructs the three-slot XOR storage contract from native A
 - Continue reviewing the 77 Spine runtime files as a candidate isolated source batch, with all existing .meta sidecars preserved and new support sidecars generated/recorded deliberately.
 - Review the 40 non-Spine source files separately against native metadata and their own audits/tests; do not treat them as part of Spine restoration.
 - Unity 2018.4.11f1 import/compile remains the first real integration gate before any Spine or game-system batch is marked complete.
+
+
+### Latest execution attempt — runner startup result
+Latest action runs for commit `5a231ad70a9c9e5e1649c38d5aee47f56951c0e5`:
+- `46168422912` — guarded script-shell restoration: `unit-tests` failed before steps; `verify-final-export` skipped.
+- `46168422921` — AssetRipper Android preflight: both `windows-staging` and `preflight` failed before steps.
+- `46168422922` — Unity scene script reference audit: failed before steps.
+- `46168423207` — Unity Asset Link Audit Tests: failed before steps.
+- `46168422928` — FF1622 Unity Asset Link Audit: failed before steps.
+- Every listed failed job reports `steps: null` and `logs_url: null`. This is not evidence of failing Python assertions, Windows hardlink creation, or AssetRipper execution; no command was started.
