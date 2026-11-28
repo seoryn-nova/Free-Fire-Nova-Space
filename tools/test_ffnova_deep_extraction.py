@@ -220,7 +220,7 @@ class DeepExtractionCliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             corrupt_apk = root / "corrupt.apk"
-            corrupt_apk.write_bytes(b"PK\\x03\\x04truncated")
+            corrupt_apk.write_bytes(b"PK\x03\x04truncated")
             obb_directory = root / "obb-data"
             obb_directory.mkdir()
             (obb_directory / "main.bundle").write_bytes(b"UnityFS")
