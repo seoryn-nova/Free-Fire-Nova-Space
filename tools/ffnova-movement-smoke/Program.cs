@@ -16,7 +16,7 @@ internal static class Program
             PlayerAttributes attributes = new PlayerAttributes();
             attributes.Owner = player;
 
-            VerifyMovementInputSelectors(attributes);
+            VerifyMovementInputSelectors(attributes, player);
             VerifyScaleMapAndCrouchAggregation(attributes);
 
             Console.WriteLine("PASS: TssSdt storage, movement data links, 12 base selectors, and scale-map aggregation.");
@@ -140,7 +140,7 @@ internal static class Program
         return player;
     }
 
-    private static void VerifyMovementInputSelectors(PlayerAttributes attributes)
+    private static void VerifyMovementInputSelectors(PlayerAttributes attributes, Player player)
     {
         AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.Run),
             3.25f, "Run base input");
@@ -167,7 +167,7 @@ internal static class Program
         AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.JetFlyVDash),
             13.75f, "JetFlyVDash base input");
 
-        attributes.Owner.CurSkyboardData.swimSurfingSpeed = 0.0f;
+        player.CurSkyboardData.swimSurfingSpeed = 0.0f;
         AssertNear(attributes.GetBaseMovementSpeedInput(PlayerAttributes.MovementSpeedType.SwimmingSurf),
             2.9f, "SwimmingSurf fallback");
 
