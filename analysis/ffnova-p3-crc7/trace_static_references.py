@@ -21,15 +21,12 @@ with lib.open('rb') as f:
     for sec in elf.iter_sections():
         if not hasattr(sec,'iter_relocations'): continue
         symtab=elf.get_section(sec['sh_link']) if sec['sh_link'] else None
+        symbols=list(symtab.iter_symbols()) if symtab is not None else []
         for rel in sec.iter_relocations():
             off=int(rel['r_offset'])
             if 0x0404F000 <= off <= 0x04081580:
                 sym_index=int(rel['r_info_sym'])
-                sym_name=''
-                if symtab is not None:
-                    symbols=list(symtab.iter_symbols())
-                    if sym_index < len(symbols):
-                        sym_name=symbols[sym_index].name
+                sym_name=symbols[sym_index].name if sym_index < len(symbols) else ''
                 relocs.append({'section':sec.name,'offset':hex(off),'type':int(rel['r_info_type']),'sym_index':sym_index,'symbol':sym_name,'addend':int(rel['r_addend']) if 'r_addend' in rel.entry else None})
 
 def va_to_off(va,n=4):
