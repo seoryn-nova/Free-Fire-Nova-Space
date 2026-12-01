@@ -24,6 +24,8 @@ jobs:
             /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
             /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
           sparse-checkout-cone-mode: false
+      - name: Install ELF parser
+        run: python3 -m pip install --disable-pip-version-check pyelftools
       - name: Verify pinned objects and locate CRC7 table blob
         run: |
           mkdir -p crc7-table
@@ -66,7 +68,7 @@ jobs:
                   candidates.append({
                       "polynomial":hex(poly),
                       "file_offset":hex(pos),
-                      "section":"unknown until ELF section mapping",
+                      "section":"unknown",
                       "first16":table[:16].hex(),
                       "last16":table[-16:].hex(),
                       "table_hex":table.hex()
@@ -84,7 +86,6 @@ jobs:
                       off=int(item["file_offset"],16)
                       if start <= off < start+len(blob):
                           item["section"]=sec.name
-                  # include an aligned/word-expanded representation check
                   for poly in range(1,128):
                       table=crc7_table(poly)
                       expanded=b"".join(bytes([b,0,0,0]) for b in table)
@@ -102,7 +103,7 @@ jobs:
               "binary_git_blob_sha":expected[str(lib)][0],
               "candidate_polynomial_tables_found":candidates,
               "expanded_u32_table_hits":section_hits,
-              "search_note":"Searches every 7-bit polynomial with MSB-first CRC-7 table generation. A direct hit proves the full 256-byte lookup table."
+              "search_note":"Searches all 7-bit polynomials with MSB-first CRC-7 table generation. A direct hit proves the full 256-byte lookup table."
           }
           Path("crc7-table/crc7_table_search.json").write_text(
               json.dumps(report,indent=2),encoding="utf-8"
@@ -110,17 +111,23 @@ jobs:
           if candidates:
               for idx,item in enumerate(candidates):
                   Path(f"crc7-table/crc7_table_{idx:02d}.bin").write_bytes(bytes.fromhex(item["table_hex"]))
-          Path("crc7-table/README.md").write_text(
-              "# CRC7 Table Search\n\n"
-              f"- Candidate direct table hits: {len(candidates)}\n"
-              f"- Expanded uint32 table hits: {len(section_hits)}\n"
-              + ("\n".join(
-                  f"- Polynomial {x['polynomial']} at {x['file_offset']} in {x['section']}"
-                  for x in candidates
-              ) if candidates else "\nNo direct contiguous match found; inspect initializer handle / static-data mapping next.")
-              + "\n",
-              encoding="utf-8"
-          )
+          lines=[
+              "# CRC7 Table Search",
+              "",
+              f"- Direct lookup-table hits: {len(candidates)}",
+              f"- Expanded uint32 hits: {len(section_hits)}"
+          ]
+          lines += [
+              f"- Polynomial {x['polynomial']} at {x['file_offset']} in {x['section']}"
+              for x in candidates
+          ]
+          lines += [
+              f"- Expanded polynomial {x['polynomial']} at {x['file_offset']} in {x['section']}"
+              for x in section_hits
+          ]
+          if not candidates and not section_hits:
+              lines.append("- No direct table match; resolve InitializeArray field-handle pointer next.")
+          Path("crc7-table/README.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
           print(Path("crc7-table/README.md").read_text())
           print(json.dumps(report,indent=2))
           PY
