@@ -13,6 +13,8 @@ typedefs_off=0x09F597C
 typedefs_size=1448500
 fieldrefs_off=0x0E317F4
 fieldrefs_size=2144
+testkey_blob_offset=0x0074C1BF
+testkey_blob_length=16
 usage_pairs_off=0x0BE2934
 usage_pairs_size=2420416
 fielddef_stride=12
@@ -63,6 +65,10 @@ for owner in owners:
         field_info={'global_field_index':global_field_index,'local_field_index':local,'field_name':getstr(name_i),'field_type_index':type_i,'field_token':hex(token)}
     owner_results.append({'owner':owner,'resolved_field':field_info})
 
+testkey_blob=b[testkey_blob_offset:testkey_blob_offset+testkey_blob_length]
+if len(testkey_blob)!=16: raise SystemExit('TestKey blob is truncated')
+if testkey_blob[:8]!=bytes.fromhex('01 02 03 04 05 06 07 08'): raise SystemExit('TestKey blob prefix mismatch with types.cs field dump')
+
 report={
  'target':'Free Fire 1.62.2',
  'metadata_git_blob_sha1':expected,
@@ -72,10 +78,12 @@ report={
  },
  'metadata_usage_pair':pair,
  'field_ref':{'index':fieldref_index,'type_index':fieldref_type_index,'local_field_index':local_field_index},
+ 'resolved_testkey_blob':{'field_name':'$field-2CC429832452134629F1F6D296EC8AEFB4E4D8A9','field_type':'_ArrayType_16','metadata_offset':hex(testkey_blob_offset),'length':testkey_blob_length,'bytes_hex':testkey_blob.hex(' '),'bytes_list':list(testkey_blob)},
  'matching_type_definitions':owner_results,
  'interpretation':'FieldInfo usage index resolves through Il2CppFieldRef (typeIndex + local field index), not directly through FieldDefinition index.'
 }
 Path('fieldhandle-resolution').mkdir(exist_ok=True)
 Path('fieldhandle-resolution/fieldhandle_resolution.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+Path('fieldhandle-resolution/TestKey.bin').write_bytes(testkey_blob)
 Path('fieldhandle-resolution/README.md').write_text('# RuntimeFieldHandle → FieldRef → FieldDefinition resolution\n\n'+json.dumps(report,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(report,indent=2))
