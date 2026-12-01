@@ -53,6 +53,32 @@ internal static class Program
         Require(TEACore.GetEncryptedLength(14) == 24, "length(14)");
         Require(TEACore.GetEncryptedLength(15) == 32, "length(15)");
         Require(TEACore.GetEncryptedLength(22) == 32, "length(22)");
+        byte[] payload = System.Text.Encoding.ASCII.GetBytes("FFNOVA");
+        byte[] expectedEnvelope = Hex("07 A9 BC 3B FD D3 B5 36 B6 D9 95 52 35 F1 33 EC");
+        byte[] envelope = TEACore.Encrypt(payload, key);
+        Require(ToHex(envelope) == ToHex(expectedEnvelope), "padded TEA envelope reference vector");
+        byte[] envelopeOutput = new byte[32];
+        Require(TEACore.TryDecrypt(envelope, envelopeOutput, out int envelopeBytes, key), "padded envelope decrypt");
+        Require(envelopeBytes == payload.Length, "padded envelope output length");
+        Require(ToHex(envelopeOutput.AsSpan(0, envelopeBytes).ToArray()) == ToHex(payload), "padded envelope plaintext");
+
+        for (int length = 0; length <= 512; length++)
+        {
+            byte[] source = new byte[length];
+            rng.NextBytes(source);
+            byte[] encryptedEnvelope = TEACore.Encrypt(source, key);
+            Require(encryptedEnvelope.Length == TEACore.GetEncryptedLength(length), "envelope length at " + length);
+            byte[] destination = new byte[length];
+            Require(TEACore.TryDecrypt(encryptedEnvelope, destination, out int written, key), "envelope decrypt at " + length);
+            Require(written == length, "envelope written length at " + length);
+            for (int i = 0; i < length; i++) Require(source[i] == destination[i], "envelope roundtrip at " + length + ", index " + i);
+        }
+
+        byte[] damaged = (byte[])envelope.Clone();
+        damaged[damaged.Length - 1] ^= 0x80;
+        Require(!TEACore.TryDecrypt(damaged, new byte[32], out _, key), "invalid zero trailer must fail");
+        Require(!TEACore.TryDecrypt(new byte[8], new byte[32], out _, key), "short ciphertext must fail");
+        Require(!TEACore.TryDecrypt(new byte[17], new byte[32], out _, key), "non-block-multiple ciphertext must fail");
 
         Console.WriteLine("PASS: default 16-byte TestKey");
         Console.WriteLine("PASS: TEA A32 16-round known-answer vector = 3D90C7906709054F");
