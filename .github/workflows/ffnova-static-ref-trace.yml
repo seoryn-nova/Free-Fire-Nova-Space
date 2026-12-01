@@ -14,8 +14,10 @@ permissions:
 jobs:
   trace:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
+      - name: Trace revision marker
+        run: echo "static-reference-trace-v2"
       - uses: actions/checkout@v4
         with:
           ref: ffnova-native-audit-20261201
