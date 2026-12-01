@@ -1,0 +1,167 @@
+name: FFNOVA CRC7 Runtime Array Resolver
+
+on:
+  push:
+    branches:
+      - ffnova-native-audit-20261201
+    paths:
+      - .github/workflows/ffnova-crc7-runtime-array.yml
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-static-array:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
+            /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+          sparse-checkout-cone-mode: false
+      - name: Install ARM ELF tooling
+        run: python3 -m pip install --disable-pip-version-check pyelftools capstone
+      - name: Resolve UDPChecksum static array handle and initializer
+        run: |
+          mkdir -p crc7-runtime
+          python3 - <<'PY'
+          import json, struct, subprocess
+          from pathlib import Path
+          from elftools.elf.elffile import ELFFile
+          from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM, CS_MODE_LITTLE_ENDIAN
+
+          lib=Path("com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so")
+          meta=Path("com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat")
+          expected={
+              str(lib):("31bdb2b13925f13cfe0b09a57a31a73865c2e8c2",68578004),
+              str(meta):("6fb5b7d2c16f4bdc001244767e72a67d2571950f",15392528)
+          }
+          for p,(sha,size) in expected.items():
+              if Path(p).stat().st_size!=size: raise SystemExit("size mismatch: "+p)
+              got=subprocess.check_output(["git","hash-object",p],text=True).strip()
+              if got!=sha: raise SystemExit("blob mismatch: "+p)
+
+          raw=lib.read_bytes()
+          with lib.open("rb") as f:
+              elf=ELFFile(f)
+              segs=[]
+              for seg in elf.iter_segments():
+                  if seg["p_type"]=="PT_LOAD":
+                      segs.append({
+                          "vaddr":int(seg["p_vaddr"]),
+                          "offset":int(seg["p_offset"]),
+                          "filesz":int(seg["p_filesz"]),
+                          "flags":int(seg["p_flags"])
+                      })
+
+          def va_to_off(va, size=4):
+              for s in segs:
+                  if s["vaddr"]<=va and va+size<=s["vaddr"]+s["filesz"]:
+                      return s["offset"]+(va-s["vaddr"])
+              return None
+
+          def read_bytes_va(va,n):
+              off=va_to_off(va,n)
+              return None if off is None else raw[off:off+n]
+
+          def read_u32_va(va):
+              b=read_bytes_va(va,4)
+              return None if b is None else struct.unpack("<I",b)[0]
+
+          literal_va=0x01E75770
+          literal=read_u32_va(literal_va)
+          got_slot=None if literal is None else (0x01E7573C+literal)
+          slot_value=None if got_slot is None else read_u32_va(got_slot)
+          pointee_value=None if slot_value is None else read_u32_va(slot_value)
+
+          chain={
+              "literal_address":hex(literal_va),
+              "literal_value":None if literal is None else hex(literal),
+              "pc_relative_got_slot":None if got_slot is None else hex(got_slot),
+              "got_slot_value":None if slot_value is None else hex(slot_value),
+              "first_u32_at_slot_value":None if pointee_value is None else hex(pointee_value)
+          }
+
+          pool={}
+          for va in range(0x01E75758,0x01E75780,4):
+              val=read_u32_va(va)
+              pool[hex(va)]=None if val is None else hex(val)
+
+          target_start=0x0255E900
+          target_end=0x0255EB20
+          off=va_to_off(target_start,target_end-target_start)
+          if off is None:
+              runtime_asm="Target range not mapped"
+          else:
+              md=Cs(CS_ARCH_ARM,CS_MODE_ARM|CS_MODE_LITTLE_ENDIAN)
+              md.skipdata=True
+              ins=list(md.disasm(raw[off:off+(target_end-target_start)],target_start))
+              runtime_asm="\n".join(
+                  f"{i.address:08X}: {i.mnemonic:8s} {i.op_str}".rstrip()
+                  for i in ins
+              )+"\n"
+              Path("crc7-runtime/RuntimeArrayInitializer.arm.asm").write_text(runtime_asm,encoding="utf-8")
+
+          def make_table(poly=0x09):
+              arr=[]
+              for value in range(256):
+                  crc=0
+                  for bit in range(7,-1,-1):
+                      feedback=((crc>>6)^(value>>bit))&1
+                      crc=(crc<<1)&0x7f
+                      if feedback: crc^=poly
+                  arr.append(crc)
+              return bytes(arr)
+
+          table=make_table()
+          table_search={}
+          for p in (lib,meta):
+              blob=p.read_bytes()
+              variants={
+                  "raw":table,
+                  "reversed":table[::-1],
+                  "u32_le":b"".join(bytes([b,0,0,0]) for b in table),
+                  "u32_be":b"".join(bytes([0,0,0,b]) for b in table),
+                  "two_byte_aligned":b"".join(bytes([b,0]) for b in table)
+              }
+              found={}
+              for label,needle in variants.items():
+                  pos=blob.find(needle)
+                  found[label]=None if pos<0 else hex(pos)
+              table_search[str(p)]=found
+
+          report={
+              "target":"Free Fire 1.62.2",
+              "input_git_blob_sha":{k:v[0] for k,v in expected.items()},
+              "udpchecksum_static_constructor":{
+                  "rva":"0x01E756E0",
+                  "array_length":256,
+                  "runtimehelpers_initializearray_call":"0x0255E9F0",
+                  "literal_chain":chain,
+                  "literal_pool_words":pool
+              },
+              "table_search_poly_0x09":table_search,
+              "initializer_runtime_disassembly_range":[hex(target_start),hex(target_end)],
+              "note":"A null table search does not disprove polynomial 0x09; static data may be referenced indirectly through runtime metadata."
+          }
+          Path("crc7-runtime/resolve_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          Path("crc7-runtime/README.md").write_text(
+              "# CRC7 static-array resolution\n\n"
+              "The native static constructor allocates a 256-byte array and passes a field-handle reference to a runtime array initializer. "
+              "This report resolves the literal/GOT chain and disassembles the initializer call target for the next tracing pass.\n\n"
+              + json.dumps(report,indent=2) + "\n",
+              encoding="utf-8"
+          )
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-crc7-runtime-array
+          path: crc7-runtime/
+          if-no-files-found: error
+          retention-days: 7
