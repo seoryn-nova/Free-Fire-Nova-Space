@@ -58,6 +58,7 @@ jobs:
               ("String.IsNullOrEmpty",0x0279F988,0x0279F9A8),
               ("Debugger.Log_WithColor",0x01358150,0x013582C0),
               ("NetworkCryptologyUtil.TeaEncrypt_Len",0x019BBA48,0x019BBB00),
+              ("UDPParameters.StaticConstructor",0x01E772CC,0x01E77468),
               ("UDPSession.UpdateSessionKey",0x01E7A34C,0x01E7A428)
           ]
 
