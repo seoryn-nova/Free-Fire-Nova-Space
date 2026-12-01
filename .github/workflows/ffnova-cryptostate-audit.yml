@@ -1,0 +1,114 @@
+name: FFNOVA Crypto State and Session Key Trace
+
+on:
+  push:
+    branches:
+      - ffnova-native-audit-20261201
+    paths:
+      - .github/workflows/ffnova-cryptostate-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  crypto-state:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
+            /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+          sparse-checkout-cone-mode: false
+      - name: Install ARM disassembly tooling
+        run: python3 -m pip install --disable-pip-version-check pyelftools capstone
+      - name: Verify binary and disassemble crypto/session methods
+        run: |
+          mkdir -p crypto-state
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          from elftools.elf.elffile import ELFFile
+          from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM, CS_MODE_LITTLE_ENDIAN
+
+          lib=Path("com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so")
+          meta=Path("com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat")
+          expected={
+              str(lib):("31bdb2b13925f13cfe0b09a57a31a73865c2e8c2",68578004),
+              str(meta):("6fb5b7d2c16f4bdc001244767e72a67d2571950f",15392528)
+          }
+          for p,(sha,size) in expected.items():
+              if Path(p).stat().st_size!=size:
+                  raise SystemExit("Size mismatch: "+p)
+              got=subprocess.check_output(["git","hash-object",p],text=True).strip()
+              if got!=sha:
+                  raise SystemExit("Git blob SHA mismatch: "+p)
+
+          targets=[
+              ("NetworkCryptologyUtil.StaticConstructor",0x019BCAE8,0x019BCBC4),
+              ("TeaEncTempBuffer.Constructor",0x01E6FC6C,0x01E6FD1C),
+              ("TeaDecTempBuffer.Constructor",0x01E6FBAC,0x01E6FC6C),
+              ("C2S_LongTimeNoSee_Req.Constructor",0x01F4AE10,0x01F4AE94),
+              ("C2S_LongTimeNoSee_Req.Serialize",0x01F4AE94,0x01F4AEA0),
+              ("String.Concat",0x02795C5C,0x02795DC0),
+              ("String.IsNullOrEmpty",0x0279F988,0x0279F9A8),
+              ("Debugger.Log_WithColor",0x01358150,0x013582C0),
+              ("NetworkCryptologyUtil.TeaEncrypt_Len",0x019BBA48,0x019BBB00),
+              ("UDPSession.UpdateSessionKey",0x01E7A34C,0x01E7A428)
+          ]
+
+          with lib.open("rb") as f:
+              elf=ELFFile(f)
+              if elf.elfclass!=32 or not elf.little_endian or elf.header["e_machine"]!="EM_ARM":
+                  raise SystemExit("Unexpected ELF target")
+              segments=[]
+              for seg in elf.iter_segments():
+                  if seg["p_type"]=="PT_LOAD":
+                      segments.append({
+                          "vaddr":int(seg["p_vaddr"]),
+                          "offset":int(seg["p_offset"]),
+                          "filesz":int(seg["p_filesz"]),
+                          "flags":int(seg["p_flags"])
+                      })
+
+          data=lib.read_bytes()
+          md=Cs(CS_ARCH_ARM,CS_MODE_ARM|CS_MODE_LITTLE_ENDIAN)
+          md.skipdata=True
+          out=Path("crypto-state")
+          report=[]
+          for name,start,end in targets:
+              seg=next((s for s in segments if (s["flags"]&1) and s["vaddr"]<=start and end<=s["vaddr"]+s["filesz"]),None)
+              if seg is None:
+                  report.append({"name":name,"rva":hex(start),"status":"unmapped"})
+                  continue
+              offset=seg["offset"]+start-seg["vaddr"]
+              ins=list(md.disasm(data[offset:offset+(end-start)],start))
+              safe="".join(c if c.isalnum() else "_" for c in name)
+              text="\n".join(f"{i.address:08X}: {i.mnemonic:8s} {i.op_str}".rstrip() for i in ins)+"\n"
+              (out/(safe+".arm.asm")).write_text(text,encoding="utf-8")
+              decoded=[i for i in ins if i.id!=0]
+              report.append({
+                  "name":name,"rva_start":hex(start),"rva_end":hex(end),
+                  "bytes":end-start,"decoded_instructions":len(decoded),
+                  "assembly":safe+".arm.asm","status":"mapped"
+              })
+
+          (out/"crypto_state_summary.json").write_text(json.dumps({
+              "target":"Free Fire 1.62.2",
+              "input_git_blob_sha":{k:v[0] for k,v in expected.items()},
+              "method_count":len(targets),
+              "mapped_count":sum(x["status"]=="mapped" for x in report),
+              "methods":report
+          },indent=2),encoding="utf-8")
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-crypto-state-audit
+          path: crypto-state/
+          if-no-files-found: error
+          retention-days: 7
