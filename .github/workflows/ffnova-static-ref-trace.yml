@@ -8,6 +8,7 @@ on:
       - .github/workflows/ffnova-static-ref-trace.yml
       - analysis/ffnova-p3-crc7/trace_static_references.py
       - analysis/ffnova-p3-crc7/trace_networkcryptology_testkey.py
+      - analysis/ffnova-p3-crc7/disassemble_initializearray_helpers.py
 
 permissions:
   contents: read
@@ -29,11 +30,20 @@ jobs:
             /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
             /analysis/ffnova-p3-crc7/trace_static_references.py
             /analysis/ffnova-p3-crc7/trace_networkcryptology_testkey.py
+            /analysis/ffnova-p3-crc7/disassemble_initializearray_helpers.py
           sparse-checkout-cone-mode: false
       - name: Install ELF parser
         run: python3 -m pip install --disable-pip-version-check pyelftools capstone
       - name: Trace NetworkCryptologyUtil.TestKey field handle
         run: python3 analysis/ffnova-p3-crc7/trace_networkcryptology_testkey.py
+      - name: Disassemble RuntimeHelpers.InitializeArray internals
+        run: python3 analysis/ffnova-p3-crc7/disassemble_initializearray_helpers.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-initializearray-helper-disassembly
+          path: initializearray-helpers/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: ffnova-networkcryptology-testkey-trace
