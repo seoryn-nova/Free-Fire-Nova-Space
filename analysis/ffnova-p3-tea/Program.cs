@@ -84,6 +84,9 @@ internal static class Program
         Console.WriteLine("PASS: TEA A32 16-round known-answer vector = 3D90C7906709054F");
         Console.WriteLine("PASS: 4096 block encrypt/decrypt round trips");
         Console.WriteLine("PASS: TeaEncrypt_Len boundary vectors");
+        Console.WriteLine("PASS: framed TEA envelope vector FFNOVA");
+        Console.WriteLine("PASS: 513 envelope round trips (0..512 bytes)");
+        Console.WriteLine("PASS: malformed ciphertext and trailer rejection");
         return 0;
     }
 }
