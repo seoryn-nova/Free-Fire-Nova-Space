@@ -32,8 +32,8 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Install ELF parser
         run: python3 -m pip install --disable-pip-version-check pyelftools
-      - name: Resolve static reference slots and relocations
-        run: python3 analysis/ffnova-p3-crc7/trace_static_references.py
+      - name: Trace NetworkCryptologyUtil.TestKey field handle
+        run: python3 analysis/ffnova-p3-crc7/trace_networkcryptology_testkey.py
       - uses: actions/upload-artifact@v4
         with:
           name: ffnova-networkcryptology-testkey-trace
