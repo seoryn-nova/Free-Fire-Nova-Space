@@ -6,6 +6,7 @@ on:
       - ffnova-native-audit-20261201
     paths:
       - .github/workflows/ffnova-cryptostate-audit.yml
+      - analysis/ffnova-p3-crc7/trace_static_references.py
 
 permissions:
   contents: read
@@ -23,6 +24,7 @@ jobs:
           sparse-checkout: |
             /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
             /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+            /analysis/ffnova-p3-crc7/trace_static_references.py
           sparse-checkout-cone-mode: false
       - name: Install ARM disassembly tooling
         run: python3 -m pip install --disable-pip-version-check pyelftools capstone
@@ -107,6 +109,14 @@ jobs:
           },indent=2),encoding="utf-8")
           print(json.dumps(report,indent=2))
           PY
+      - name: Resolve UDPParameters and NetworkCryptologyUtil static references
+        run: python3 analysis/ffnova-p3-crc7/trace_static_references.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-static-reference-trace
+          path: secret-key-trace-v2/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: ffnova-crypto-state-audit
