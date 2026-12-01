@@ -1,17 +1,22 @@
 name: FFNOVA Native RVA Audit
+
 on:
   push:
     branches:
       - ffnova-native-audit-20261201
     paths:
       - .github/workflows/ffnova-native-audit.yml
+
 permissions:
   contents: read
+
 jobs:
-  audit:
+  native-rva-audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout only the pinned 1.62.2 binaries
+        uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 1
@@ -20,7 +25,355 @@ jobs:
             /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
             /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
           sparse-checkout-cone-mode: false
-      - name: Verify binaries
+
+      - name: Install disassembly dependencies
+        run: python3 -m pip install --disable-pip-version-check pyelftools capstone
+
+      - name: Verify binaries and disassemble protocol-critical methods
+        shell: bash
         run: |
-          sha256sum com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
-          sha256sum com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+          mkdir -p native-audit
+          python3 - <<'PY'
+          import csv
+          import hashlib
+          import json
+          import struct
+          import subprocess
+          from pathlib import Path
+
+          from elftools.elf.elffile import ELFFile
+          from capstone import (
+              Cs, CS_ARCH_ARM, CS_MODE_ARM, CS_MODE_THUMB,
+              CS_MODE_LITTLE_ENDIAN
+          )
+
+          lib_path = Path("com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so")
+          meta_path = Path("com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat")
+
+          expected = {
+              str(lib_path): {
+                  "git_blob_sha": "31bdb2b13925f13cfe0b09a57a31a73865c2e8c2",
+                  "size": 68578004
+              },
+              str(meta_path): {
+                  "git_blob_sha": "6fb5b7d2c16f4bdc001244767e72a67d2571950f",
+                  "size": 15392528
+              }
+          }
+
+          for path_text, info in expected.items():
+              path = Path(path_text)
+              if not path.is_file():
+                  raise SystemExit("Missing binary: " + path_text)
+              actual_size = path.stat().st_size
+              if actual_size != info["size"]:
+                  raise SystemExit(
+                      "Size mismatch for " + path_text + ": expected "
+                      + str(info["size"]) + ", got " + str(actual_size)
+                  )
+              actual_blob = subprocess.check_output(
+                  ["git", "hash-object", path_text], text=True
+              ).strip()
+              if actual_blob.lower() != info["git_blob_sha"].lower():
+                  raise SystemExit(
+                      "Git blob SHA mismatch for " + path_text
+                      + ": expected " + info["git_blob_sha"]
+                      + ", got " + actual_blob
+                  )
+
+          meta_head = meta_path.read_bytes()[:8]
+          if len(meta_head) != 8:
+              raise SystemExit("Metadata header is truncated")
+          metadata_magic, metadata_version = struct.unpack("<II", meta_head)
+          if metadata_magic != 0xFAB11BAF:
+              raise SystemExit(
+                  "Unexpected IL2CPP metadata magic: 0x"
+                  + format(metadata_magic, "08X")
+              )
+
+          targets = [
+              ("ServiceConnectionHandler.Connect", 0x01051E14, 0x01052104),
+              ("ServiceConnectionHandler.OnDisconnected", 0x01052A58, 0x01052DDC),
+              ("ServiceConnectionHandler.OnServerConfirmed", 0x01052DDC, 0x01052FAC),
+              ("ServiceConnectionHandler.Send", 0x01052FB4, 0x01053038),
+              ("LobbyServiceConnectionHandler.OnMsgCustomRoom", 0x016108E0, 0x01615404),
+              ("LobbyServiceConnectionHandler.OnMsgMatchMaking", 0x0161E7CC, 0x0161F9D0),
+              ("LobbyServiceConnectionHandler.OnMsgMatchMakingSussNtf", 0x0161F9D8, 0x016207E0),
+              ("LobbyServiceConnectionHandler.OnMsgMatchMakingStartNtf", 0x016207E0, 0x01620920),
+              ("LobbyServiceConnectionHandler.OnMsgReconnection", 0x01622EC0, 0x016233A4),
+              ("TCPSession.CreateAes", 0x01E6C230, 0x01E6C894),
+              ("TCPSession.Send", 0x01E665F0, 0x01E66868),
+              ("TCPSession.OnConnect", 0x01E6CD6C, 0x01E6D3D0),
+              ("TCPSession.OnRecvDataThread", 0x01E6DAD8, 0x01E6EA24),
+              ("TCPSession.Encrypt", 0x01E6C894, 0x01E6CC34),
+              ("TCPSession.Decrypt", 0x01E6F80C, 0x01E6FBAC),
+              ("TCPMsgPacket.Unserialize", 0x01E6BB20, 0x01E6BC20),
+              ("TCPMsgPacket.Serialize", 0x01E6BC20, 0x01E6BD40),
+              ("UDPMsgPacket.Unserialize", 0x01E764E0, 0x01E769A0),
+              ("UDPMsgPacket.Serialize", 0x01E76BF4, 0x01E77150),
+              ("UDPSession.UpdateSessionKey", 0x01E7A34C, 0x01E7A428),
+              ("UDPSession.Send", 0x01E7A9C8, 0x01E7ACA4),
+              ("UDPSession.OnRecvDataThreadNoSleep", 0x01E7BB7C, 0x01E7DA50),
+              ("UDPSession.OnRecvDataThread", 0x01E7DAD4, 0x01E7FB20),
+              ("UDPSession.OnSendDataThread", 0x01E7FB20, 0x01E80B14),
+              ("UDPReliableTracking.PacketRecv", 0x01E78EAC, 0x01E78FC0),
+              ("UDPReliableTracking.HandleAck", 0x01E785E0, 0x01E78BE8),
+              ("UDPReliableTracking.ApplyReliableInfo", 0x01E78FE0, 0x01E793C8),
+              ("UDPReliableTracking.GenAckBits", 0x01E793E0, 0x01E79628),
+              ("MatchGameClient.Send", 0x019B69A4, 0x019B6EDC),
+              ("MatchGameClient.HandleRecvPacket", 0x019B7308, 0x019B7668),
+              ("NetworkMessageDispatcher.GetCmdType", 0x019B7668, 0x019B7720),
+              ("NetworkMessageDispatcher.Invoke", 0x019B7720, 0x019B8148),
+              ("UDPClientMessageBase.UnSerializeMessage", 0x01E75788, 0x01E759D4),
+              ("UDPClientMessageBase.WriteString", 0x01E759D4, 0x01E75AFC),
+              ("UDPClientMessageBase.ReadString", 0x01E65794, 0x01E658F0),
+          ]
+
+          with lib_path.open("rb") as f:
+              elf = ELFFile(f)
+              if elf.elfclass != 32 or not elf.little_endian:
+                  raise SystemExit("libil2cpp.so is not a 32-bit little-endian ELF")
+              if elf.header["e_machine"] != "EM_ARM":
+                  raise SystemExit(
+                      "Unexpected ELF machine: " + str(elf.header["e_machine"])
+                  )
+
+              segments = []
+              for seg in elf.iter_segments():
+                  if seg["p_type"] == "PT_LOAD":
+                      segments.append({
+                          "vaddr": int(seg["p_vaddr"]),
+                          "offset": int(seg["p_offset"]),
+                          "filesz": int(seg["p_filesz"]),
+                          "memsz": int(seg["p_memsz"]),
+                          "flags": int(seg["p_flags"]),
+                          "align": int(seg["p_align"])
+                      })
+
+              if not segments:
+                  raise SystemExit("No PT_LOAD segments found")
+
+              image_base = min(
+                  s["vaddr"] - (s["vaddr"] % max(s["align"], 1))
+                  for s in segments
+              )
+
+              elf_info = {
+                  "class": elf.elfclass,
+                  "endianness": "little",
+                  "machine": elf.header["e_machine"],
+                  "entry": int(elf.header["e_entry"]),
+                  "image_base": image_base,
+                  "load_segments": segments,
+                  "sections": [
+                      {
+                          "name": sec.name,
+                          "addr": int(sec["sh_addr"]),
+                          "offset": int(sec["sh_offset"]),
+                          "size": int(sec["sh_size"])
+                      }
+                      for sec in elf.iter_sections()
+                      if sec.name in (".text", ".rodata", ".data", ".got", ".plt")
+                  ]
+              }
+
+          lib_bytes = lib_path.read_bytes()
+          out_dir = Path("native-audit")
+          summary = []
+
+          for name, rva_start, rva_end in targets:
+              length = rva_end - rva_start
+              if length <= 0:
+                  summary.append({
+                      "name": name,
+                      "rva_start": hex(rva_start),
+                      "rva_end": hex(rva_end),
+                      "status": "invalid_range"
+                  })
+                  continue
+
+              chosen = None
+              candidates = [
+                  ("direct_vaddr", rva_start),
+                  ("rva_plus_image_base", rva_start + image_base),
+                  ("rva_minus_image_base", rva_start - image_base)
+              ]
+
+              for mapping_name, va in candidates:
+                  if va < 0:
+                      continue
+                  end_va = va + length
+                  for seg in segments:
+                      executable = bool(seg["flags"] & 1)
+                      seg_start = seg["vaddr"]
+                      seg_end = seg_start + seg["filesz"]
+                      if executable and seg_start <= va and end_va <= seg_end:
+                          chosen = (
+                              mapping_name,
+                              va,
+                              seg["offset"] + (va - seg_start)
+                          )
+                          break
+                  if chosen:
+                      break
+
+              if not chosen:
+                  summary.append({
+                      "name": name,
+                      "rva_start": hex(rva_start),
+                      "rva_end": hex(rva_end),
+                      "bytes": length,
+                      "status": "not_mapped_to_executable_load_segment"
+                  })
+                  continue
+
+              mapping_name, va, file_offset = chosen
+              code = lib_bytes[file_offset:file_offset + length]
+              if len(code) != length:
+                  summary.append({
+                      "name": name,
+                      "status": "truncated_file_range"
+                  })
+                  continue
+
+              safe_name = "".join(
+                  c if c.isalnum() else "_" for c in name
+              )
+              result = {
+                  "name": name,
+                  "rva_start": hex(rva_start),
+                  "rva_end": hex(rva_end),
+                  "va_used": hex(va),
+                  "file_offset": hex(file_offset),
+                  "mapping": mapping_name,
+                  "bytes": length,
+                  "modes": {}
+              }
+
+              for mode_name, mode in (
+                  ("thumb2", CS_MODE_THUMB),
+                  ("arm", CS_MODE_ARM)
+              ):
+                  md = Cs(
+                      CS_ARCH_ARM,
+                      mode | CS_MODE_LITTLE_ENDIAN
+                  )
+                  md.skipdata = True
+                  instructions = list(md.disasm(code, va))
+                  decoded = [ins for ins in instructions if ins.id != 0]
+                  lines = [
+                      format(ins.address, "08X") + ": "
+                      + ins.mnemonic.ljust(8) + " " + ins.op_str
+                      for ins in instructions
+                  ]
+                  asm_path = out_dir / (safe_name + "." + mode_name + ".asm")
+                  asm_path.write_text(
+                      "\n".join(lines) + "\n",
+                      encoding="utf-8"
+                  )
+                  result["modes"][mode_name] = {
+                      "instruction_records": len(instructions),
+                      "decoded_instructions": len(decoded),
+                      "decoded_bytes": sum(ins.size for ins in decoded),
+                      "data_bytes": sum(
+                          ins.size for ins in instructions if ins.id == 0
+                      ),
+                      "assembly_file": str(asm_path)
+                  }
+
+              summary.append(result)
+
+          (out_dir / "native_audit_summary.json").write_text(
+              json.dumps({
+                  "target_version": "Free Fire 1.62.2",
+                  "source_ref": "main",
+                  "binary_git_blob_sha": expected,
+                  "metadata_magic": hex(metadata_magic),
+                  "metadata_version": metadata_version,
+                  "elf": elf_info,
+                  "target_method_count": len(targets),
+                  "mapped_method_count": sum(
+                      1 for item in summary if item.get("mapping")
+                  ),
+                  "methods": summary,
+                  "limitations": [
+                      "RVA-to-ELF mapping is tested against executable PT_LOAD segments.",
+                      "ARM and Thumb-2 decodings are both emitted; the correct mode must be selected using instruction flow and function boundaries.",
+                      "Disassembly is not yet a semantic reconstruction of the methods.",
+                      "No source or binary file is modified by this workflow."
+                  ]
+              }, indent=2),
+              encoding="utf-8"
+          )
+
+          with (out_dir / "native_audit_methods.csv").open(
+              "w", newline="", encoding="utf-8"
+          ) as f:
+              writer = csv.DictWriter(
+                  f,
+                  fieldnames=[
+                      "name", "rva_start", "rva_end", "mapping",
+                      "va_used", "file_offset", "bytes", "status"
+                  ]
+              )
+              writer.writeheader()
+              for item in summary:
+                  writer.writerow({
+                      "name": item.get("name"),
+                      "rva_start": item.get("rva_start"),
+                      "rva_end": item.get("rva_end"),
+                      "mapping": item.get("mapping", ""),
+                      "va_used": item.get("va_used", ""),
+                      "file_offset": item.get("file_offset", ""),
+                      "bytes": item.get("bytes", ""),
+                      "status": item.get("status", "mapped" if item.get("mapping") else "")
+                  })
+
+          mapped = sum(1 for item in summary if item.get("mapping"))
+          md = [
+              "# FFNOVA Native RVA Audit",
+              "",
+              "- Target: Free Fire 1.62.2",
+              "- ELF: " + str(elf_info["machine"]) + " / "
+                + str(elf_info["class"]) + "-bit / little-endian",
+              "- IL2CPP metadata version: " + str(metadata_version),
+              "- Candidate methods: " + str(len(targets)),
+              "- RVA ranges mapped to executable segments: " + str(mapped),
+              "- Git blob SHA verification: passed for both binaries",
+              "",
+              "## Mapping results",
+              "",
+              "| Method | RVA start | RVA end | Mapping |",
+              "|---|---:|---:|---|"
+          ]
+          for item in summary:
+              md.append(
+                  "| " + item.get("name", "") + " | "
+                  + item.get("rva_start", "") + " | "
+                  + item.get("rva_end", "") + " | "
+                  + item.get("mapping", item.get("status", "")) + " |"
+              )
+          md += [
+              "",
+              "## Interpretation limits",
+              "",
+              "- Both ARM and Thumb-2 instruction decodings are emitted.",
+              "- The correct instruction-set mode must be confirmed from control flow and neighboring methods.",
+              "- The assembly files are analysis inputs, not recovered C# source.",
+              "- No repository source or game binary is modified."
+          ]
+          (out_dir / "native_audit_summary.md").write_text(
+              "\n".join(md) + "\n",
+              encoding="utf-8"
+          )
+
+          print("\n".join(md))
+          PY
+
+      - name: Upload native analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-native-rva-audit
+          path: native-audit/
+          if-no-files-found: error
+          retention-days: 7
