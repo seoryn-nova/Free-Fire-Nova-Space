@@ -1,0 +1,175 @@
+name: Package FFNOVA Unity Project 1.62.2
+
+on:
+  push:
+    branches:
+      - chatgpt/unity-project-package-20261201
+    paths:
+      - .github/workflows/package-ffnova-unity-project.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package-unity-project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout exact current Unity project source
+        uses: actions/checkout@v4
+        with:
+          ref: 427c5cffad2ca641f2a4624a64f8017cd9ba365a
+          path: source
+          fetch-depth: 1
+          lfs: false
+          sparse-checkout: |
+            FF NOVA SPACE/Assets
+            FF NOVA SPACE/Packages
+            FF NOVA SPACE/ProjectSettings
+          sparse-checkout-cone-mode: false
+
+      - name: Validate and package Assets, Packages, ProjectSettings
+        env:
+          SOURCE_COMMIT: 427c5cffad2ca641f2a4624a64f8017cd9ba365a
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, zipfile
+
+          source = Path('source/FF NOVA SPACE')
+          required = [source/'Assets', source/'Packages', source/'ProjectSettings']
+          for p in required:
+              if not p.is_dir():
+                  raise SystemExit(f'MISSING_REQUIRED_FOLDER: {p}')
+          version_file = source/'ProjectSettings/ProjectVersion.txt'
+          manifest_file = source/'Packages/manifest.json'
+          for p in (version_file, manifest_file):
+              if not p.is_file():
+                  raise SystemExit(f'MISSING_REQUIRED_FILE: {p}')
+          version_text = version_file.read_text(encoding='utf-8').strip()
+          if '2018.4.11f1' not in version_text:
+              raise SystemExit(f'Unexpected Unity editor version: {version_text}')
+
+          scenes = list((source/'Assets/Scenes').rglob('*.unity'))
+          scripts = list((source/'Assets').rglob('*.cs'))
+          if not scenes:
+              raise SystemExit('No Unity scenes found under Assets/Scenes')
+
+          outdir = Path(os.environ['RUNNER_TEMP'])/'ffnova-unity-package'
+          outdir.mkdir(parents=True, exist_ok=True)
+          archive = outdir/'FFNOVA_Unity_Project_1.62.2.zip'
+          readme = (
+              'FFNOVA Unity Project - Free Fire 1.62.2\n'
+              'Unity Editor version: 2018.4.11f1\n'
+              'Source repository: seoryn-nova/Free-Fire-Nova-Space\n'
+              f'Source commit: {os.environ[\"SOURCE_COMMIT\"]}\n'
+              'Included folders: Assets, Packages, ProjectSettings.\n'
+              'Library, Temp, Obj and IDE caches are intentionally excluded; Unity regenerates them.\n'
+              'This archive is the reconstructed Unity source project, not a ready-to-play online build.\n'
+              'The FFNOVA backend/protocol package is separate and still requires client integration.\n'
+          )
+          root_name = 'FFNOVA_Unity_Project_1.62.2'
+          file_count = 0
+          raw_bytes = 0
+          with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=1, allowZip64=True) as z:
+              z.writestr(root_name+'/README_AR.txt', readme)
+              for folder in ('Assets', 'Packages', 'ProjectSettings'):
+                  base = source/folder
+                  for p in sorted(base.rglob('*')):
+                      if p.is_file():
+                          rel = p.relative_to(source).as_posix()
+                          z.write(p, root_name+'/'+rel)
+                          file_count += 1
+                          raw_bytes += p.stat().st_size
+          with zipfile.ZipFile(archive, 'r') as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f'ZIP_CRC_FAILURE: {bad}')
+              archive_entries = len(z.infolist())
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          part_dir = outdir/'parts'
+          part_dir.mkdir()
+          part_size = 300*1024*1024
+          parts = []
+          with archive.open('rb') as src:
+              index = 1
+              while True:
+                  data = src.read(part_size)
+                  if not data:
+                      break
+                  part = part_dir/f'FFNOVA_Unity_Project_1.62.2.part{index:02d}'
+                  part.write_bytes(data)
+                  parts.append({
+                      'index': index,
+                      'file': part.name,
+                      'bytes': part.stat().st_size,
+                      'sha256': hashlib.sha256(data).hexdigest(),
+                  })
+                  index += 1
+          if len(parts) > 4:
+              raise SystemExit(f'Expected at most 4 parts, found {len(parts)}')
+          manifest = {
+              'project': root_name,
+              'unity_editor': version_text,
+              'source_repository': 'seoryn-nova/Free-Fire-Nova-Space',
+              'source_commit': os.environ['SOURCE_COMMIT'],
+              'included_folders': ['Assets', 'Packages', 'ProjectSettings'],
+              'excluded_generated_folders': ['Library', 'Temp', 'Obj', '.vs'],
+              'source_file_count': file_count,
+              'source_bytes': raw_bytes,
+              'scene_count': len(scenes),
+              'csharp_file_count': len(scripts),
+              'archive_bytes': archive.stat().st_size,
+              'archive_sha256': digest,
+              'archive_entries': archive_entries,
+              'parts': parts,
+          }
+          (outdir/'MANIFEST.json').write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf-8')
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Upload project part 01
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-unity-project-part-01
+          path: ${{ runner.temp }}/ffnova-unity-package/parts/FFNOVA_Unity_Project_1.62.2.part01
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload project part 02
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-unity-project-part-02
+          path: ${{ runner.temp }}/ffnova-unity-package/parts/FFNOVA_Unity_Project_1.62.2.part02
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload project part 03
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-unity-project-part-03
+          path: ${{ runner.temp }}/ffnova-unity-package/parts/FFNOVA_Unity_Project_1.62.2.part03
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload project part 04
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-unity-project-part-04
+          path: ${{ runner.temp }}/ffnova-unity-package/parts/FFNOVA_Unity_Project_1.62.2.part04
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload project manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-unity-project-manifest
+          path: ${{ runner.temp }}/ffnova-unity-package/MANIFEST.json
+          if-no-files-found: error
+          retention-days: 14
