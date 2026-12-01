@@ -1,0 +1,134 @@
+name: FFNOVA Protocol Detail Audit
+
+on:
+  push:
+    branches:
+      - ffnova-native-audit-20261201
+    paths:
+      - .github/workflows/ffnova-native-protocol-v2.yml
+
+permissions:
+  contents: read
+
+jobs:
+  protocol-detail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
+            /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+          sparse-checkout-cone-mode: false
+      - name: Install Python disassembly dependencies
+        run: python3 -m pip install --disable-pip-version-check pyelftools capstone
+      - name: Verify inputs and disassemble additional protocol methods
+        run: |
+          mkdir -p protocol-v2
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          from elftools.elf.elffile import ELFFile
+          from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM, CS_MODE_LITTLE_ENDIAN
+
+          lib = Path("com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so")
+          meta = Path("com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat")
+          expected = {
+              str(lib): ("31bdb2b13925f13cfe0b09a57a31a73865c2e8c2", 68578004),
+              str(meta): ("6fb5b7d2c16f4bdc001244767e72a67d2571950f", 15392528),
+          }
+          for p, (sha, size) in expected.items():
+              if Path(p).stat().st_size != size:
+                  raise SystemExit("Size mismatch: " + p)
+              got = subprocess.check_output(["git","hash-object",p], text=True).strip()
+              if got.lower() != sha.lower():
+                  raise SystemExit("Git blob SHA mismatch: " + p + " " + got)
+
+          targets = [
+              ("NetworkCryptologyUtil.TeaDecrypt",0x019BADE8,0x019BB6EC),
+              ("NetworkCryptologyUtil.TeaDecryptECB",0x019BB6EC,0x019BBA40),
+              ("NetworkCryptologyUtil.TeaEncrypt_Len",0x019BBA48,0x019BBB00),
+              ("NetworkCryptologyUtil.TeaEncrypt",0x019BBB00,0x019BC638),
+              ("NetworkCryptologyUtil.TeaEncryptECB",0x019BC638,0x019BC940),
+              ("NetworkCryptologyUtil.StaticConstructor",0x019BCAE8,0x019BCBC4),
+              ("UDPMsgPacket.IsReliableStatic",0x01E769A0,0x01E769D8),
+              ("UDPMsgPacket.IsReliableInstance",0x01E77160,0x01E77210),
+              ("UDPMsgPacket.IsVarPacket",0x01E77210,0x01E7722C),
+              ("UDPReliableTracking.Update",0x01E77598,0x01E783B0),
+              ("UDPReliableTracking.CheckAck",0x01E78534,0x01E785A4),
+              ("UDPReliableTracking.AckSent",0x01E78BE8,0x01E78EAC),
+              ("UDPSession.Resend",0x01E7B554,0x01E7B828),
+              ("TCPSession.OnSendDataThread",0x01E6EA24,0x01E6F218),
+              ("UDPSession.OnKeepAliveThread",0x01E80B14,0x01E80FB8),
+          ]
+
+          with lib.open("rb") as f:
+              elf = ELFFile(f)
+              if elf.elfclass != 32 or not elf.little_endian or elf.header["e_machine"] != "EM_ARM":
+                  raise SystemExit("Unexpected libil2cpp ELF target")
+              segments = []
+              for seg in elf.iter_segments():
+                  if seg["p_type"] == "PT_LOAD":
+                      segments.append({
+                          "vaddr": int(seg["p_vaddr"]),
+                          "offset": int(seg["p_offset"]),
+                          "filesz": int(seg["p_filesz"]),
+                          "flags": int(seg["p_flags"])
+                      })
+
+          data = lib.read_bytes()
+          md = Cs(CS_ARCH_ARM, CS_MODE_ARM | CS_MODE_LITTLE_ENDIAN)
+          md.skipdata = True
+          summary = []
+          out = Path("protocol-v2")
+          for name, start, end in targets:
+              length = end - start
+              match = None
+              for seg in segments:
+                  if (seg["flags"] & 1) and seg["vaddr"] <= start and end <= seg["vaddr"] + seg["filesz"]:
+                      match = seg
+                      break
+              if match is None:
+                  summary.append({"name":name,"start":hex(start),"end":hex(end),"status":"unmapped"})
+                  continue
+              off = match["offset"] + start - match["vaddr"]
+              code = data[off:off+length]
+              ins = list(md.disasm(code,start))
+              safe = "".join(c if c.isalnum() else "_" for c in name)
+              asm = "\n".join(
+                  f"{i.address:08X}: {i.mnemonic:8s} {i.op_str}".rstrip()
+                  for i in ins
+              ) + "\n"
+              (out/(safe+".arm.asm")).write_text(asm,encoding="utf-8")
+              decoded = [i for i in ins if i.id != 0]
+              summary.append({
+                  "name":name,"start":hex(start),"end":hex(end),
+                  "file_offset":hex(off),"bytes":length,
+                  "decoded_instructions":len(decoded),
+                  "decoded_bytes":sum(i.size for i in decoded),
+                  "data_bytes":sum(i.size for i in ins if i.id == 0),
+                  "assembly":safe+".arm.asm","status":"mapped"
+              })
+
+          report = {
+              "target":"Free Fire 1.62.2",
+              "metadata_version":24,
+              "binary_git_blob_sha":expected,
+              "instruction_set":"ARM A32 little-endian",
+              "method_count":len(targets),
+              "mapped_count":sum(x.get("status")=="mapped" for x in summary),
+              "methods":summary
+          }
+          (out/"protocol_detail_summary.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-protocol-detail-v2
+          path: protocol-v2/
+          if-no-files-found: error
+          retention-days: 7
