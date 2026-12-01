@@ -1,0 +1,163 @@
+name: FFNOVA CRC7 and Session Handshake Audit
+
+on:
+  push:
+    branches:
+      - ffnova-native-audit-20261201
+    paths:
+      - .github/workflows/ffnova-crc-session-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  crc-session-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout pinned 1.62.2 native binaries
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
+            /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+          sparse-checkout-cone-mode: false
+
+      - name: Install disassembly dependencies
+        run: python3 -m pip install --disable-pip-version-check pyelftools capstone
+
+      - name: Verify exact inputs and disassemble CRC7/session code
+        run: |
+          mkdir -p crc-session-audit
+          python3 - <<'PY'
+          import hashlib, json, subprocess, struct
+          from pathlib import Path
+          from elftools.elf.elffile import ELFFile
+          from capstone import Cs, CS_ARCH_ARM, CS_MODE_ARM, CS_MODE_LITTLE_ENDIAN
+
+          lib = Path("com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so")
+          meta = Path("com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat")
+          expected = {
+              str(lib): ("31bdb2b13925f13cfe0b09a57a31a73865c2e8c2", 68578004),
+              str(meta): ("6fb5b7d2c16f4bdc001244767e72a67d2571950f", 15392528),
+          }
+          for p, (sha, size) in expected.items():
+              if Path(p).stat().st_size != size:
+                  raise SystemExit("Size mismatch: " + p)
+              got = subprocess.check_output(["git", "hash-object", p], text=True).strip()
+              if got.lower() != sha.lower():
+                  raise SystemExit("Git blob SHA mismatch: " + p + " " + got)
+
+          meta_magic, meta_version = struct.unpack("<II", meta.read_bytes()[:8])
+          if meta_magic != 0xFAB11BAF:
+              raise SystemExit("Invalid IL2CPP metadata magic")
+
+          targets = [
+              ("UDPChecksum.CRC7_byte",0x01E753F8,0x01E754C4),
+              ("UDPChecksum.CRC7_ushort",0x01E754C4,0x01E75554),
+              ("UDPChecksum.CRC7_array",0x01E75554,0x01E755FC),
+              ("UDPChecksum.CRC7_count_offset",0x01E755FC,0x01E756E0),
+              ("UDPChecksum.StaticConstructor",0x01E756E0,0x01E75778),
+              ("UDPSession.UpdateSessionKey",0x01E7A34C,0x01E7A428),
+              ("UDPSession.CreateAndConnectSocket",0x01E79AB8,0x01E7A08C),
+              ("UDPSession.CheckReconnect",0x01E7A0C0,0x01E7A260),
+              ("UDPSession.OnConnect",0x01E7A428,0x01E7A890),
+              ("UDPSession.Send",0x01E7A9C8,0x01E7ACA4),
+              ("UDPSession.UpdateKeepAlive",0x01E7ACA4,0x01E7AF20),
+              ("UDPSession.OnUpdate",0x01E7AF20,0x01E7B554),
+              ("UDPSession.Resend",0x01E7B554,0x01E7B828),
+              ("UDPSession.OnClose",0x01E7B828,0x01E7BA0C),
+              ("UDPMsgPacket.Unserialize",0x01E764E0,0x01E769A0),
+              ("UDPMsgPacket.Serialize",0x01E76BF4,0x01E77150),
+              ("TCPSession.CreateAes",0x01E6C230,0x01E6C894),
+          ]
+
+          with lib.open("rb") as f:
+              elf = ELFFile(f)
+              if elf.elfclass != 32 or not elf.little_endian or elf.header["e_machine"] != "EM_ARM":
+                  raise SystemExit("Unexpected ELF target")
+              segments = []
+              for seg in elf.iter_segments():
+                  if seg["p_type"] == "PT_LOAD":
+                      segments.append({
+                          "vaddr": int(seg["p_vaddr"]),
+                          "offset": int(seg["p_offset"]),
+                          "filesz": int(seg["p_filesz"]),
+                          "flags": int(seg["p_flags"])
+                      })
+
+          data = lib.read_bytes()
+          md = Cs(CS_ARCH_ARM, CS_MODE_ARM | CS_MODE_LITTLE_ENDIAN)
+          md.skipdata = True
+          out = Path("crc-session-audit")
+          rows=[]
+          for name, start, end in targets:
+              length=end-start
+              segmatch=None
+              for seg in segments:
+                  if (seg["flags"] & 1) and seg["vaddr"] <= start and end <= seg["vaddr"]+seg["filesz"]:
+                      segmatch=seg
+                      break
+              if not segmatch:
+                  rows.append({"name":name,"start":hex(start),"end":hex(end),"status":"unmapped"})
+                  continue
+              off=segmatch["offset"]+start-segmatch["vaddr"]
+              code=data[off:off+length]
+              ins=list(md.disasm(code,start))
+              safe="".join(c if c.isalnum() else "_" for c in name)
+              asm="\n".join(
+                  f"{i.address:08X}: {i.mnemonic:8s} {i.op_str}".rstrip()
+                  for i in ins
+              )+"\n"
+              (out/(safe+".arm.asm")).write_text(asm,encoding="utf-8")
+              dec=[i for i in ins if i.id!=0]
+              rows.append({
+                  "name":name,"start":hex(start),"end":hex(end),
+                  "file_offset":hex(off),"bytes":length,
+                  "instruction_records":len(ins),
+                  "decoded_instructions":len(dec),
+                  "decoded_bytes":sum(i.size for i in dec),
+                  "data_bytes":sum(i.size for i in ins if i.id==0),
+                  "assembly_file":safe+".arm.asm","status":"mapped"
+              })
+
+          report={
+              "target":"Free Fire 1.62.2",
+              "metadata":{"version":meta_version,"magic":hex(meta_magic)},
+              "input_git_blob_sha":expected,
+              "instruction_set":"ARM A32 little endian",
+              "method_count":len(targets),
+              "mapped_count":sum(x["status"]=="mapped" for x in rows),
+              "methods":rows
+          }
+          (out/"crc_session_summary.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          mdlines=[
+              "# FFNOVA CRC7 / Session Audit",
+              "",
+              "- Target: Free Fire 1.62.2",
+              "- Metadata version: "+str(meta_version),
+              "- Methods: "+str(len(targets)),
+              "- Mapped executable ranges: "+str(report["mapped_count"]),
+              "",
+              "| Method | RVA | Bytes | Decoded |",
+              "|---|---:|---:|---:|"
+          ]
+          for x in rows:
+              mdlines.append(
+                  "| "+x["name"]+" | "+x["start"]+"–"+x["end"]+" | "
+                  +str(x.get("bytes",""))+" | "+str(x.get("decoded_instructions",""))+" |"
+              )
+          (out/"README.md").write_text("\n".join(mdlines)+"\n",encoding="utf-8")
+          print("\n".join(mdlines))
+          PY
+
+      - name: Upload CRC and session analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-crc-session-audit
+          path: crc-session-audit/
+          if-no-files-found: error
+          retention-days: 7
