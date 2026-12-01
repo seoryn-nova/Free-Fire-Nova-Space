@@ -11,6 +11,7 @@ on:
       - analysis/ffnova-p3-crc7/disassemble_initializearray_helpers.py
       - analysis/ffnova-p3-crc7/dump_metadata_header.py
       - analysis/ffnova-p3-crc7/scan_metadata_usage_relocations.py
+      - analysis/ffnova-p3-crc7/resolve_testkey_field_handle.py
 
 permissions:
   contents: read
@@ -35,6 +36,7 @@ jobs:
             /analysis/ffnova-p3-crc7/disassemble_initializearray_helpers.py
             /analysis/ffnova-p3-crc7/dump_metadata_header.py
             /analysis/ffnova-p3-crc7/scan_metadata_usage_relocations.py
+            /analysis/ffnova-p3-crc7/resolve_testkey_field_handle.py
           sparse-checkout-cone-mode: false
       - name: Install ELF parser
         run: python3 -m pip install --disable-pip-version-check pyelftools capstone
@@ -46,6 +48,14 @@ jobs:
         run: python3 analysis/ffnova-p3-crc7/dump_metadata_header.py
       - name: Trace metadata usage pointer relocations
         run: python3 analysis/ffnova-p3-crc7/scan_metadata_usage_relocations.py
+      - name: Resolve exact TestKey FieldInfo metadata index
+        run: python3 analysis/ffnova-p3-crc7/resolve_testkey_field_handle.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-testkey-fieldhandle-resolution
+          path: fieldhandle-resolution/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: ffnova-metadata-usage-relocations
