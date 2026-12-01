@@ -7,6 +7,7 @@ on:
     paths:
       - .github/workflows/ffnova-static-ref-trace.yml
       - analysis/ffnova-p3-crc7/trace_static_references.py
+      - analysis/ffnova-p3-crc7/trace_networkcryptology_testkey.py
 
 permissions:
   contents: read
@@ -27,6 +28,7 @@ jobs:
             /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
             /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
             /analysis/ffnova-p3-crc7/trace_static_references.py
+            /analysis/ffnova-p3-crc7/trace_networkcryptology_testkey.py
           sparse-checkout-cone-mode: false
       - name: Install ELF parser
         run: python3 -m pip install --disable-pip-version-check pyelftools
@@ -34,7 +36,7 @@ jobs:
         run: python3 analysis/ffnova-p3-crc7/trace_static_references.py
       - uses: actions/upload-artifact@v4
         with:
-          name: ffnova-static-reference-trace
-          path: secret-key-trace-v2/
+          name: ffnova-networkcryptology-testkey-trace
+          path: testkey-extraction/
           if-no-files-found: error
           retention-days: 7
