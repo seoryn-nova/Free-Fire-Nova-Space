@@ -10,6 +10,7 @@ on:
       - analysis/ffnova-p3-crc7/trace_networkcryptology_testkey.py
       - analysis/ffnova-p3-crc7/disassemble_initializearray_helpers.py
       - analysis/ffnova-p3-crc7/dump_metadata_header.py
+      - analysis/ffnova-p3-crc7/scan_metadata_usage_relocations.py
 
 permissions:
   contents: read
@@ -33,6 +34,7 @@ jobs:
             /analysis/ffnova-p3-crc7/trace_networkcryptology_testkey.py
             /analysis/ffnova-p3-crc7/disassemble_initializearray_helpers.py
             /analysis/ffnova-p3-crc7/dump_metadata_header.py
+            /analysis/ffnova-p3-crc7/scan_metadata_usage_relocations.py
           sparse-checkout-cone-mode: false
       - name: Install ELF parser
         run: python3 -m pip install --disable-pip-version-check pyelftools capstone
@@ -42,6 +44,14 @@ jobs:
         run: python3 analysis/ffnova-p3-crc7/disassemble_initializearray_helpers.py
       - name: Dump IL2CPP metadata table header
         run: python3 analysis/ffnova-p3-crc7/dump_metadata_header.py
+      - name: Trace metadata usage pointer relocations
+        run: python3 analysis/ffnova-p3-crc7/scan_metadata_usage_relocations.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-metadata-usage-relocations
+          path: metadata-usage-relocations/
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: ffnova-metadata-header-map
