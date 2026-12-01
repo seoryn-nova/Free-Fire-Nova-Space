@@ -1,0 +1,38 @@
+name: FFNOVA Static Reference and TEA Key Field Trace
+
+on:
+  push:
+    branches:
+      - ffnova-native-audit-20261201
+    paths:
+      - .github/workflows/ffnova-static-ref-trace.yml
+      - analysis/ffnova-p3-crc7/trace_static_references.py
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ffnova-native-audit-20261201
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
+            /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+            /analysis/ffnova-p3-crc7/trace_static_references.py
+          sparse-checkout-cone-mode: false
+      - name: Install ELF parser
+        run: python3 -m pip install --disable-pip-version-check pyelftools
+      - name: Resolve static reference slots and relocations
+        run: python3 analysis/ffnova-p3-crc7/trace_static_references.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-static-reference-trace
+          path: secret-key-trace-v2/
+          if-no-files-found: error
+          retention-days: 7
