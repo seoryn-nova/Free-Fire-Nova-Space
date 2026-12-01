@@ -1,0 +1,299 @@
+name: FFNOVA CRC7 Source Export and Verification
+on:
+  push:
+    branches:
+      - ffnova-native-audit-20261201
+    paths:
+      - .github/workflows/ffnova-crc7-export-impl.yml
+permissions:
+  contents: read
+jobs:
+  export-crc7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact 1.62.2 metadata
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+          sparse-checkout-cone-mode: false
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Extract exact CRC7 table, generate C# codec and run exhaustive checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p crc7-export/src crc7-export/tests
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+
+          metadata = Path("com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat")
+          expected_sha = "6fb5b7d2c16f4bdc001244767e72a67d2571950f"
+          expected_size = 15392528
+          if metadata.stat().st_size != expected_size:
+              raise SystemExit("Metadata size mismatch")
+          actual_sha = subprocess.check_output(["git", "hash-object", str(metadata)], text=True).strip()
+          if actual_sha != expected_sha:
+              raise SystemExit("Metadata Git blob SHA mismatch: " + actual_sha)
+
+          blob = metadata.read_bytes()
+          table_offset = 0x74C1CF
+          table = blob[table_offset:table_offset + 256]
+          if len(table) != 256:
+              raise SystemExit("CRC7 table range is truncated")
+
+          def generated_table(poly=0x09):
+              values = []
+              for value in range(256):
+                  crc = 0
+                  for bit in range(7, -1, -1):
+                      feedback = ((crc >> 6) ^ (value >> bit)) & 1
+                      crc = (crc << 1) & 0x7F
+                      if feedback:
+                          crc ^= poly
+                  values.append(crc)
+              return bytes(values)
+
+          if table != generated_table():
+              raise SystemExit("Exact metadata table does not match CRC7 polynomial 0x09")
+
+          table_rows = []
+          for i in range(0, 256, 16):
+              table_rows.append("            " + ", ".join("0x%02X" % b for b in table[i:i+16]) + ",")
+
+          source = """// Exact CRC7 lookup table recovered from Free Fire 1.62.2 global-metadata.dat.
+// Metadata Git blob SHA-1: %s
+// Table file offset: 0x74C1CF; 256 bytes; polynomial: 0x09.
+using System;
+
+namespace GCommon
+{
+    internal static class UDPChecksum
+    {
+        private static readonly byte[] crc7tab = new byte[]
+        {
+%s
+        };
+
+        // Matches the original native lookup expression:
+        // crc7tab[(byte)(v ^ (crcIn << 1))]
+        public static byte CRC7(byte crcIn, byte v)
+        {
+            return crc7tab[v ^ (crcIn << 1)];
+        }
+
+        // The original implementation processes the low byte, then the high byte.
+        public static byte CRC7(byte crcIn, ushort v)
+        {
+            crcIn = CRC7(crcIn, (byte)(v & 0xFF));
+            return CRC7(crcIn, (byte)(v >> 8));
+        }
+
+        public static byte CRC7(byte crcIn, byte[] buf)
+        {
+            if (buf == null) throw new ArgumentNullException(nameof(buf));
+            return CRC7(crcIn, buf, buf.Length, 0);
+        }
+
+        // Count is the number of bytes; offset is the first byte to process.
+        public static byte CRC7(byte crcIn, byte[] buf, int Count, int offset = 0)
+        {
+            if (buf == null) throw new ArgumentNullException(nameof(buf));
+            if (Count < 0) throw new ArgumentOutOfRangeException(nameof(Count));
+            if (offset < 0 || offset > buf.Length) throw new ArgumentOutOfRangeException(nameof(offset));
+            if (Count > buf.Length - offset) throw new ArgumentException("Count and offset exceed the buffer.");
+
+            int end = offset + Count;
+            for (int i = offset; i < end; i++)
+                crcIn = CRC7(crcIn, buf[i]);
+            return crcIn;
+        }
+
+        // CRC input order recovered from UDPMsgPacket.Serialize.
+        // Pass the serialized payload buffer after any encryption/transformation.
+        public static byte CalculatePacketCRC7(
+            byte sendOption, ushort cmd, ushort sequenceId, ushort orderId,
+            byte flags, ushort length, byte[] serializedPayload)
+        {
+            if (serializedPayload == null) throw new ArgumentNullException(nameof(serializedPayload));
+            if (length > serializedPayload.Length)
+                throw new ArgumentException("The payload is shorter than the serialized Length.");
+
+            byte crc = 0;
+            crc = CRC7(crc, sendOption);
+            crc = CRC7(crc, cmd);
+
+            bool hasReliableHeader =
+                cmd != 2 &&
+                (sendOption == 1 || sendOption == 2 || sendOption == 5);
+
+            if (hasReliableHeader)
+            {
+                crc = CRC7(crc, sequenceId);
+                crc = CRC7(crc, orderId);
+            }
+
+            crc = CRC7(crc, flags);
+            crc = CRC7(crc, length);
+            crc = CRC7(crc, serializedPayload, length, 0);
+            return crc;
+        }
+
+        public static int GetSerializedHeaderSize(byte sendOption, ushort cmd)
+        {
+            if (cmd != 2 &&
+                (sendOption == 1 || sendOption == 2 || sendOption == 5))
+                return 12;
+            return 8;
+        }
+    }
+}
+""" % (expected_sha, "\n".join(table_rows))
+
+          Path("crc7-export/src/UDPChecksum.cs").write_text(source, encoding="utf-8")
+          Path("crc7-export/crc7_table.bin").write_bytes(table)
+          Path("crc7-export/crc7_table.json").write_text(json.dumps({
+              "target": "Free Fire 1.62.2",
+              "metadata_git_blob_sha1": expected_sha,
+              "metadata_file_offset": "0x74C1CF",
+              "table_length": len(table),
+              "polynomial": "0x09",
+              "first_16": table[:16].hex(),
+              "last_16": table[-16:].hex(),
+              "table_sha256": hashlib.sha256(table).hexdigest(),
+              "exact_match_to_generated_polynomial_0x09": True
+          }, indent=2), encoding="utf-8")
+
+          csproj = """<Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net8.0</TargetFramework>
+              <ImplicitUsings>disable</ImplicitUsings>
+              <Nullable>disable</Nullable>
+            </PropertyGroup>
+            <ItemGroup>
+              <Compile Include="../src/UDPChecksum.cs" Link="UDPChecksum.cs" />
+            </ItemGroup>
+          </Project>
+          """
+          Path("crc7-export/tests/CRC7Verification.csproj").write_text(csproj, encoding="utf-8")
+
+          program = """using System;
+          using System.Text;
+          using GCommon;
+
+          internal static class Program
+          {
+              private static byte BitwiseReference(byte crc, byte value)
+              {
+                  crc = (byte)(crc & 0x7F);
+                  for (int bit = 7; bit >= 0; bit--)
+                  {
+                      int feedback = ((crc >> 6) ^ (value >> bit)) & 1;
+                      crc = (byte)((crc << 1) & 0x7F);
+                      if (feedback != 0) crc ^= 0x09;
+                  }
+                  return crc;
+              }
+
+              private static void Require(bool condition, string message)
+              {
+                  if (!condition) throw new Exception(message);
+              }
+
+              private static int Main()
+              {
+                  for (int crc = 0; crc < 128; crc++)
+                  {
+                      for (int value = 0; value < 256; value++)
+                      {
+                          byte expected = BitwiseReference((byte)crc, (byte)value);
+                          byte actual = UDPChecksum.CRC7((byte)crc, (byte)value);
+                          Require(actual == expected, "CRC step mismatch at seed=" + crc + ", value=" + value);
+                      }
+                  }
+
+                  Require(UDPChecksum.CRC7(0, (byte)0x00) == 0x00, "zero vector");
+                  Require(UDPChecksum.CRC7(0, (byte)0x01) == 0x09, "single-byte vector");
+                  Require(UDPChecksum.CRC7(0, (byte)0xFF) == 0x79, "0xFF vector");
+                  Require(UDPChecksum.CRC7(0, (ushort)0x1234) == 0x6C, "ushort LE vector");
+
+                  byte[] text = Encoding.ASCII.GetBytes("FFNOVA");
+                  Require(UDPChecksum.CRC7(0, text) == 0x0E, "FFNOVA payload vector");
+
+                  byte[] slice = Encoding.ASCII.GetBytes("xFFNOVAy");
+                  Require(UDPChecksum.CRC7(0, slice, 6, 1) == UDPChecksum.CRC7(0, text), "Count/offset overload");
+
+                  byte reliable = UDPChecksum.CalculatePacketCRC7(
+                      5, 0x1234, 0xABCD, 0x0102, 0x03, 6, text);
+                  Require(reliable == 0x58, "reliable packet vector");
+                  Require(UDPChecksum.GetSerializedHeaderSize(5, 0x1234) == 12, "reliable header size");
+                  Require(UDPChecksum.GetSerializedHeaderSize(5, 2) == 8, "ACK header exception");
+
+                  byte[] abc = Encoding.ASCII.GetBytes("abc");
+                  byte nonReliable = UDPChecksum.CalculatePacketCRC7(
+                      4, 0x1234, 0, 0, 0, 3, abc);
+                  Require(nonReliable == 0x40, "non-reliable packet vector");
+                  Require(UDPChecksum.GetSerializedHeaderSize(4, 0x1234) == 8, "non-reliable header size");
+
+                  Console.WriteLine("PASS: 32768 exhaustive CRC byte cases");
+                  Console.WriteLine("PASS: ushort little-endian, payload, offset/count");
+                  Console.WriteLine("PASS: reliable packet CRC7 = 0x58");
+                  Console.WriteLine("PASS: non-reliable packet CRC7 = 0x40");
+                  Console.WriteLine("PASS: command 2 ACK header size = 8");
+                  return 0;
+              }
+          }
+          """
+          Path("crc7-export/tests/Program.cs").write_text(program, encoding="utf-8")
+
+          vectors = {
+              "single_byte": {"input_hex": "01", "seed": 0, "crc7": "0x09"},
+              "ushort_little_endian": {"input_value": "0x1234", "byte_order": "34 12", "seed": 0, "crc7": "0x6C"},
+              "payload_ascii": {"input": "FFNOVA", "seed": 0, "crc7": "0x0E"},
+              "reliable_packet": {
+                  "send_option": 5, "cmd": "0x1234", "sequence_id": "0xABCD",
+                  "order_id": "0x0102", "flags": "0x03", "length": 6,
+                  "payload_ascii": "FFNOVA", "crc7": "0x58"
+              },
+              "non_reliable_packet": {
+                  "send_option": 4, "cmd": "0x1234", "flags": "0x00",
+                  "length": 3, "payload_ascii": "abc", "crc7": "0x40"
+              }
+          }
+          Path("crc7-export/test_vectors.json").write_text(json.dumps(vectors, indent=2), encoding="utf-8")
+
+          readme = """# FFNOVA CRC7 implementation export
+
+          Target: Free Fire 1.62.2.
+
+          The 256-byte lookup table was sliced from the exact global-metadata.dat object at byte offset 0x74C1CF, after verifying its Git blob SHA-1 and comparing all 256 bytes with a generated CRC-7 table for polynomial 0x09.
+
+          src/UDPChecksum.cs preserves the original GCommon.UDPChecksum overloads and adds the packet checksum routine reconstructed from UDPMsgPacket.Serialize.
+
+          Packet checksum sequence: SendOption, little-endian Cmd, little-endian SequenceID and OrderID when the reliable-header predicate is true, Flags, little-endian Length, then serialized payload bytes. MsgKey and checksum byte are excluded. Pass the payload buffer after any encryption/transformation applied by the caller.
+
+          The test console compares lookup results against an independent bitwise reference for every 7-bit CRC state and byte value, then checks deterministic packet vectors.
+
+          This standalone source package is not copied into the Unity project. Session-key derivation and ZIP transformation remain unresolved.
+          """
+          Path("crc7-export/README.md").write_text(readme, encoding="utf-8")
+          print("Verified exact 256-byte CRC7 table at offset 0x74C1CF, polynomial 0x09")
+          PY
+
+          dotnet run --project crc7-export/tests/CRC7Verification.csproj --configuration Release
+          zip -r FFNOVA_P3_CRC7_Implementation.zip crc7-export >/dev/null
+      - name: Upload standalone implementation package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-p3-crc7-implementation
+          path: FFNOVA_P3_CRC7_Implementation.zip
+          if-no-files-found: error
+          retention-days: 7
