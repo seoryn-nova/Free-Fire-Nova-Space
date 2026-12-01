@@ -60,11 +60,12 @@ jobs:
           outdir = Path(os.environ['RUNNER_TEMP'])/'ffnova-unity-package'
           outdir.mkdir(parents=True, exist_ok=True)
           archive = outdir/'FFNOVA_Unity_Project_1.62.2.zip'
+          source_commit = os.environ['SOURCE_COMMIT']
           readme = (
               'FFNOVA Unity Project - Free Fire 1.62.2\n'
               'Unity Editor version: 2018.4.11f1\n'
               'Source repository: seoryn-nova/Free-Fire-Nova-Space\n'
-              f'Source commit: {os.environ[\"SOURCE_COMMIT\"]}\n'
+              f'Source commit: {source_commit}\n'
               'Included folders: Assets, Packages, ProjectSettings.\n'
               'Library, Temp, Obj and IDE caches are intentionally excluded; Unity regenerates them.\n'
               'This archive is the reconstructed Unity source project, not a ready-to-play online build.\n'
