@@ -111,6 +111,8 @@ namespace FFNOVA.Protocol
             byte[] ciphertext = new byte[outputLength];
             Span<byte> previousPlain = stackalloc byte[BlockSize];
             Span<byte> previousCipher = stackalloc byte[BlockSize];
+            previousPlain.Clear();
+            previousCipher.Clear();
             Span<byte> blockInput = stackalloc byte[BlockSize];
             Span<byte> blockEncrypted = stackalloc byte[BlockSize];
 
@@ -148,6 +150,8 @@ namespace FFNOVA.Protocol
             byte[] framed = new byte[ciphertext.Length];
             Span<byte> previousPlain = stackalloc byte[BlockSize];
             Span<byte> previousCipher = stackalloc byte[BlockSize];
+            previousPlain.Clear();
+            previousCipher.Clear();
             Span<byte> blockInput = stackalloc byte[BlockSize];
             Span<byte> blockDecrypted = stackalloc byte[BlockSize];
 
