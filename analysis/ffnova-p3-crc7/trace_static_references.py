@@ -26,8 +26,10 @@ with lib.open('rb') as f:
             if 0x0404F000 <= off <= 0x04081580:
                 sym_index=int(rel['r_info_sym'])
                 sym_name=''
-                if symtab is not None and sym_index < len(symtab):
-                    sym_name=symtab.get_symbol(sym_index).name
+                if symtab is not None:
+                    symbols=list(symtab.iter_symbols())
+                    if sym_index < len(symbols):
+                        sym_name=symbols[sym_index].name
                 relocs.append({'section':sec.name,'offset':hex(off),'type':int(rel['r_info_type']),'sym_index':sym_index,'symbol':sym_name,'addend':int(rel['r_addend']) if 'r_addend' in rel.entry else None})
 
 def va_to_off(va,n=4):
