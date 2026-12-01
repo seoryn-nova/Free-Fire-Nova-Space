@@ -1,0 +1,89 @@
+name: FFNOVA P3 CRC7 Source Compile and Export
+on:
+  push:
+    branches:
+      - ffnova-native-audit-20261201
+    paths:
+      - .github/workflows/ffnova-crc7-compile.yml
+      - analysis/ffnova-p3-crc7/**
+permissions:
+  contents: read
+jobs:
+  verify-and-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated analysis branch and exact metadata
+        uses: actions/checkout@v4
+        with:
+          ref: ffnova-native-audit-20261201
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+            /analysis/ffnova-p3-crc7
+          sparse-checkout-cone-mode: false
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compile and run exhaustive verification
+        run: dotnet run --project analysis/ffnova-p3-crc7/CRC7Verification.csproj --configuration Release
+      - name: Extract exact lookup table and create package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p crc7-export
+          python3 - <<'PY'
+          import hashlib, json, subprocess
+          from pathlib import Path
+          p = Path('com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat')
+          expected = '6fb5b7d2c16f4bdc001244767e72a67d2571950f'
+          if p.stat().st_size != 15392528:
+              raise SystemExit('Metadata size mismatch')
+          actual = subprocess.check_output(['git','hash-object',str(p)], text=True).strip()
+          if actual != expected:
+              raise SystemExit('Metadata Git blob SHA mismatch: '+actual)
+          data = p.read_bytes()
+          table = data[0x74C1CF:0x74C1CF+256]
+          if len(table) != 256:
+              raise SystemExit('CRC7 table range truncated')
+          Path('crc7-export/crc7_table.bin').write_bytes(table)
+          Path('crc7-export/crc7_table.json').write_text(json.dumps({
+              'target':'Free Fire 1.62.2',
+              'metadata_git_blob_sha1':expected,
+              'metadata_offset':'0x74C1CF',
+              'length':len(table),
+              'polynomial':'0x09',
+              'table_sha256':hashlib.sha256(table).hexdigest(),
+              'exact_metadata_table':True
+          }, indent=2), encoding='utf-8')
+          for name in ('UDPChecksum.cs','CRC7Verification.csproj','Program.cs'):
+              src = Path('analysis/ffnova-p3-crc7')/name
+              (Path('crc7-export')/name).write_bytes(src.read_bytes())
+          print('Exported exact 256-byte table and verified source package')
+          PY
+          cat > crc7-export/README.md <<'EOF'
+          # FFNOVA P3 CRC7 implementation
+
+          Target: Free Fire 1.62.2.
+
+          UDPChecksum.cs reconstructs the original GCommon.UDPChecksum overloads from the native ARM routines and the exact 256-byte lookup table extracted from global-metadata.dat.
+
+          The table is at metadata offset 0x74C1CF and matches the MSB-first CRC-7 table for polynomial 0x09 byte-for-byte.
+
+          CalculatePacketCRC7 follows the CRC update sequence observed in UDPMsgPacket.Serialize. The payload argument must be the serialized payload buffer after any encryption/transformation. MsgKey and the CRC field are excluded.
+
+          The .NET verification program compares all 32768 valid CRC-state/byte combinations with an independent bitwise implementation and tests reliable/non-reliable packet vectors.
+
+          The source is an analysis deliverable and has not been integrated into the Unity game project.
+          EOF
+          cd crc7-export
+          zip -r ../FFNOVA_P3_CRC7_Implementation.zip . >/dev/null
+      - name: Upload implementation and exact table
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-p3-crc7-implementation
+          path: FFNOVA_P3_CRC7_Implementation.zip
+          if-no-files-found: error
+          retention-days: 7
