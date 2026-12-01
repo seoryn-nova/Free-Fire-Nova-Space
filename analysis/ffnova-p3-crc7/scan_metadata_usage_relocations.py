@@ -13,6 +13,10 @@ with lib.open('rb') as f:
     bss=elf.get_section_by_name('.bss')
     bss_start=int(bss['sh_addr']); bss_end=bss_start+int(bss['sh_size'])
     sections=[]
+    segs=[]
+    for seg in elf.iter_segments():
+        if seg['p_type']=='PT_LOAD':
+            segs.append({'vaddr':int(seg['p_vaddr']),'offset':int(seg['p_offset']),'filesz':int(seg['p_filesz'])})
     for sec in elf.iter_sections():
         if sec.name in ('.data','.got','.got.plt','.bss','.data.rel.ro','.data.rel.ro.local','.rel.dyn'):
             sections.append({'name':sec.name,'addr':hex(int(sec['sh_addr'])),'offset':hex(int(sec['sh_offset'])),'size':int(sec['sh_size'])})
