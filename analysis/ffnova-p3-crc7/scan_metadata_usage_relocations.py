@@ -6,6 +6,7 @@ lib=Path('com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so')
 expected='31bdb2b13925f13cfe0b09a57a31a73865c2e8c2'
 if lib.stat().st_size!=68578004: raise SystemExit('lib size mismatch')
 actual=subprocess.check_output(['git','hash-object',str(lib)],text=True).strip()
+libdata=lib.read_bytes()
 if actual!=expected: raise SystemExit('lib SHA mismatch: '+actual)
 with lib.open('rb') as f:
     elf=ELFFile(f)
@@ -25,7 +26,15 @@ with lib.open('rb') as f:
         for rel in sec.iter_relocations():
             off=int(rel['r_offset']); typ=int(rel['r_info_type']); idx=int(rel['r_info_sym'])
             sym=syms[idx].name if idx<len(syms) else ''
-            add=int(rel['r_addend']) if 'r_addend' in rel.entry else None
+            if 'r_addend' in rel.entry:
+                add=int(rel['r_addend'])
+            else:
+                add_off=None
+                for seg in segs:
+                    if seg['vaddr']<=off and off+4<=seg['vaddr']+seg['filesz']:
+                        add_off=seg['offset']+off-seg['vaddr']
+                        break
+                add=struct.unpack_from('<I',libdata,add_off)[0] if add_off is not None else None
             row={'reloc_section':sec.name,'r_offset':hex(off),'type':typ,'sym':sym,'addend':None if add is None else hex(add)}
             all_relocs.append(row)
             if add is not None and bss_start<=add<bss_end:
