@@ -1,0 +1,45 @@
+name: FFNOVA Native TEA Core Verification
+
+on:
+  push:
+    branches:
+      - ffnova-native-audit-20261201
+    paths:
+      - .github/workflows/ffnova-tea-core-verify.yml
+      - analysis/ffnova-p3-tea/**
+
+permissions:
+  contents: read
+
+jobs:
+  tea-core-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ffnova-native-audit-20261201
+          fetch-depth: 1
+          sparse-checkout: |
+            /analysis/ffnova-p3-tea
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run native TEA verification
+        run: dotnet run --project analysis/ffnova-p3-tea/TEACore.Tests.csproj --configuration Release
+      - name: Package standalone TEA core
+        run: |
+          mkdir -p package
+          cp analysis/ffnova-p3-tea/TEACore.cs package/
+          cp analysis/ffnova-p3-tea/README.md package/
+          cp analysis/ffnova-p3-tea/TEACore.Tests.csproj package/
+          cp analysis/ffnova-p3-tea/Program.cs package/
+          cd package
+          zip -r ../FFNOVA_P3_TEA_Core.zip . >/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-p3-tea-core
+          path: FFNOVA_P3_TEA_Core.zip
+          if-no-files-found: error
+          retention-days: 7
