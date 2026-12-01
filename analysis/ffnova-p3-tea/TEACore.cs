@@ -91,6 +91,91 @@ namespace FFNOVA.Protocol
             BinaryPrimitives.WriteUInt32LittleEndian(output.Slice(4, 4), v1);
         }
 
+
+        /// <summary>
+        /// Reconstructed outer Free Fire 1.62.2 TEA envelope.
+        /// The native wrapper forms: PadLen(1) + Pad(0..7) + Salt(2) + Body + Zero(7).
+        /// In this build the wrapper writes zero bytes for Pad/Salt/Zero and writes PadLen directly.
+        /// </summary>
+        public static byte[] Encrypt(ReadOnlySpan<byte> plaintext, ReadOnlySpan<byte> key)
+        {
+            if (key.Length != KeySize) throw new ArgumentException("TEA key must be exactly 16 bytes.", nameof(key));
+            int outputLength = GetEncryptedLength(plaintext.Length);
+            byte[] framed = new byte[outputLength];
+            int padLength = outputLength - plaintext.Length - 1 - SaltLength - ZeroLength;
+            framed[0] = (byte)padLength;
+            int bodyOffset = 1 + padLength + SaltLength;
+            plaintext.CopyTo(framed.AsSpan(bodyOffset, plaintext.Length));
+            // new byte[] is zero-initialized: Pad bytes, 2 salt bytes and trailing 7 bytes stay zero.
+
+            byte[] ciphertext = new byte[outputLength];
+            Span<byte> previousPlain = stackalloc byte[BlockSize];
+            Span<byte> previousCipher = stackalloc byte[BlockSize];
+            Span<byte> blockInput = stackalloc byte[BlockSize];
+            Span<byte> blockEncrypted = stackalloc byte[BlockSize];
+
+            for (int offset = 0; offset < framed.Length; offset += BlockSize)
+            {
+                for (int i = 0; i < BlockSize; i++)
+                    blockInput[i] = (byte)(framed[offset + i] ^ previousCipher[i]);
+
+                EncryptBlock(blockInput, blockEncrypted, key);
+                for (int i = 0; i < BlockSize; i++)
+                    ciphertext[offset + i] = (byte)(blockEncrypted[i] ^ previousPlain[i]);
+
+                blockInput.CopyTo(previousPlain);
+                ciphertext.AsSpan(offset, BlockSize).CopyTo(previousCipher);
+            }
+            return ciphertext;
+        }
+
+        /// <summary>
+        /// Decrypts the native padded/chained TEA envelope. Returns false for malformed
+        /// block lengths, insufficient output capacity, or a failed seven-zero trailer.
+        /// </summary>
+        public static bool TryDecrypt(ReadOnlySpan<byte> ciphertext, Span<byte> output, out int bytesWritten, ReadOnlySpan<byte> key)
+        {
+            bytesWritten = 0;
+            if (key.Length != KeySize) throw new ArgumentException("TEA key must be exactly 16 bytes.", nameof(key));
+            if (ciphertext.Length < 16 || (ciphertext.Length % BlockSize) != 0) return false;
+
+            Span<byte> firstPlain = stackalloc byte[BlockSize];
+            DecryptBlock(ciphertext.Slice(0, BlockSize), firstPlain, key);
+            int padLength = firstPlain[0] & 0x07;
+            int payloadLength = ciphertext.Length - 1 - padLength - SaltLength - ZeroLength;
+            if (payloadLength < 0 || output.Length < payloadLength) return false;
+
+            byte[] framed = new byte[ciphertext.Length];
+            Span<byte> previousPlain = stackalloc byte[BlockSize];
+            Span<byte> previousCipher = stackalloc byte[BlockSize];
+            Span<byte> blockInput = stackalloc byte[BlockSize];
+            Span<byte> blockDecrypted = stackalloc byte[BlockSize];
+
+            for (int offset = 0; offset < ciphertext.Length; offset += BlockSize)
+            {
+                for (int i = 0; i < BlockSize; i++)
+                    blockInput[i] = (byte)(ciphertext[offset + i] ^ previousPlain[i]);
+
+                DecryptBlock(blockInput, blockDecrypted, key);
+                for (int i = 0; i < BlockSize; i++)
+                    framed[offset + i] = (byte)(blockDecrypted[i] ^ previousCipher[i]);
+
+                for (int i = 0; i < BlockSize; i++)
+                    previousPlain[i] = (byte)(framed[offset + i] ^ previousCipher[i]);
+                ciphertext.Slice(offset, BlockSize).CopyTo(previousCipher);
+            }
+
+            int trailerStart = framed.Length - ZeroLength;
+            for (int i = trailerStart; i < framed.Length; i++)
+                if (framed[i] != 0) return false;
+
+            int bodyOffset = 1 + padLength + SaltLength;
+            if (bodyOffset + payloadLength > trailerStart) return false;
+            framed.AsSpan(bodyOffset, payloadLength).CopyTo(output);
+            bytesWritten = payloadLength;
+            return true;
+        }
+
         private static void ValidateBuffers(ReadOnlySpan<byte> input, Span<byte> output, ReadOnlySpan<byte> key)
         {
             if (input.Length < BlockSize) throw new ArgumentException("Input must contain at least 8 bytes.", nameof(input));
