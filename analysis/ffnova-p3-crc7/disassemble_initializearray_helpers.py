@@ -23,3 +23,19 @@ targets=[
  ('FieldTypeValidator',0x0277640C,0x027764A0),
  ('ClassInitializeHelper',0x00775150,0x00775220),
 ]
+md=Cs(CS_ARCH_ARM,CS_MODE_ARM|CS_MODE_LITTLE_ENDIAN); md.skipdata=True
+out=Path('initializearray-helpers'); out.mkdir(exist_ok=True)
+report=[]
+for name,start,end in targets:
+    file_off=off(start,end-start)
+    if file_off is None:
+        report.append({'name':name,'start':hex(start),'end':hex(end),'status':'unmapped'})
+        continue
+    code=data[file_off:file_off+(end-start)]
+    instructions=list(md.disasm(code,start))
+    safe=''.join(ch if ch.isalnum() else '_' for ch in name)
+    assembly='\n'.join(f'{i.address:08X}: {i.mnemonic:8s} {i.op_str}'.rstrip() for i in instructions)+'\n'
+    (out/(safe+'.arm.asm')).write_text(assembly,encoding='utf-8')
+    report.append({'name':name,'start':hex(start),'end':hex(end),'file_offset':hex(file_off),'bytes':end-start,'decoded':sum(1 for i in instructions if i.id!=0),'assembly':safe+'.arm.asm','status':'mapped'})
+(out/'summary.json').write_text(json.dumps({'binary_git_blob_sha1':expected,'methods':report},indent=2),encoding='utf-8')
+print(json.dumps(report,indent=2))
