@@ -1,0 +1,26 @@
+name: FFNOVA Native RVA Audit
+on:
+  push:
+    branches:
+      - ffnova-native-audit-20261201
+    paths:
+      - .github/workflows/ffnova-native-audit.yml
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
+            /com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
+          sparse-checkout-cone-mode: false
+      - name: Verify binaries
+        run: |
+          sha256sum com.dts.freefireth/lib/armeabi-v7a/libil2cpp.so
+          sha256sum com.dts.freefireth/assets/bin/Data/Managed/Metadata/global-metadata.dat
