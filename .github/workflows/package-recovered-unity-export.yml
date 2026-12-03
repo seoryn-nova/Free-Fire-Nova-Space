@@ -195,73 +195,79 @@ jobs:
           (out / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
           (out / "UNITY_EXPORT_SCENE_AUDIT.json").write_text(json.dumps(audit, indent=2) + "\n")
           (out / "SCRIPT_SHELL_RESTORE_REPORT.json").write_text(json.dumps(restore, indent=2) + "\n")
-          (out / "README_RECOVERED_UNITY_PROJECT_AR.md").write_text("""# مشروع FFNOVA 1.62.2 المستعاد
-
-## التجميع
-
-1. نزّل Artifact باسم ffnova-recovered-unity-project-manifest وافك ضغطه.
-2. نزّل كل Artifacts المسماة ffnova-recovered-unity-project-part-01 إلى part-08 (الموجودة فعلياً حسب MANIFEST)، وافك ضغط كل Artifact في مجلد واحد.
-3. ضع ملفات .partNN بجانب JOIN_FFNOVA_RECOVERED_UNITY_PROJECT.ps1.
-4. شغّل PowerShell:
-
-    Set-ExecutionPolicy -Scope Process Bypass
-    .\\JOIN_FFNOVA_RECOVERED_UNITY_PROJECT.ps1
-
-يقارن السكربت حجم وبصمة SHA-256 لكل جزء، يعيد بناء ZIP الكامل، يتحقق من بصمته، ثم يستخرج المشروع.
-
-## ما الذي تحتويه النسخة
-
-- Unity 2018.4.11f1.
-- Assets وPackages وProjectSettings من تصدير AssetRipper.
-- 2,521 مشهداً؛ لا توجد مراجع AssetRipper placeholder بعد الاستعادة.
-- تمت إضافة ثلاثة تعريفات MonoBehaviour فارغة موثقة مع ملفات meta الأصلية لإصلاح 39 إحالة معروفة. أجسام الدوال الأصلية لهذه الأنواع لم تُستعد.
-
-هذه نسخة مصدر مستعادة، وليست APK قابلاً للعب أو مشروعاً تم تجميعه في Unity Editor.
-""", encoding="utf-8")
-          (out / "JOIN_FFNOVA_RECOVERED_UNITY_PROJECT.ps1").write_text(r'''param(
-  [string]$PartsDirectory = $PSScriptRoot,
-  [string]$OutputDirectory = $PSScriptRoot
-)
-$ErrorActionPreference = "Stop"
-$manifestPath = Join-Path $PartsDirectory "MANIFEST.json"
-if (-not (Test-Path -LiteralPath $manifestPath)) { throw "MANIFEST.json is missing." }
-$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-$archiveName = [string]$manifest.project + ".zip"
-$archivePath = Join-Path $OutputDirectory $archiveName
-if (Test-Path -LiteralPath $archivePath) { throw "Output archive already exists: $archivePath" }
-$stream = [System.IO.File]::Open($archivePath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
-try {
-  foreach ($part in ($manifest.parts | Sort-Object index)) {
-    $partPath = Join-Path $PartsDirectory ([string]$part.file)
-    if (-not (Test-Path -LiteralPath $partPath)) { throw "Missing part: $partPath" }
-    $info = Get-Item -LiteralPath $partPath
-    if ([int64]$info.Length -ne [int64]$part.bytes) { throw "Size mismatch: $($part.file)" }
-    $hash = (Get-FileHash -LiteralPath $partPath -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($hash -ne ([string]$part.sha256).ToLowerInvariant()) { throw "SHA-256 mismatch: $($part.file)" }
-    Write-Host ("Verified and appended {0}" -f $part.file)
-    $input = [System.IO.File]::OpenRead($partPath)
-    try { $input.CopyTo($stream) } finally { $input.Dispose() }
-  }
-} catch {
-  $stream.Dispose()
-  Remove-Item -LiteralPath $archivePath -Force -ErrorAction SilentlyContinue
-  throw
-}
-$stream.Dispose()
-$archiveHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($archiveHash -ne ([string]$manifest.archive_sha256).ToLowerInvariant()) {
-  Remove-Item -LiteralPath $archivePath -Force
-  throw "Reassembled archive SHA-256 mismatch."
-}
-Write-Host "Archive SHA-256 verified: $archiveHash"
-$destination = Join-Path $OutputDirectory ([string]$manifest.project)
-if (Test-Path -LiteralPath $destination) { throw "Extraction destination already exists: $destination" }
-Expand-Archive -LiteralPath $archivePath -DestinationPath $OutputDirectory
-Write-Host "Project extracted to: $destination"
-''', encoding="utf-8")
           print(json.dumps(manifest, indent=2))
           print(f"part_count={len(parts)}" )
           PY
+
+      - name: Create download instructions and verified reassembly script
+        run: |
+          cat > package/README_RECOVERED_UNITY_PROJECT_AR.md <<'MD'
+          # مشروع FFNOVA 1.62.2 المستعاد
+
+          ## التجميع
+
+          1. نزّل Artifact باسم ffnova-recovered-unity-project-manifest وافك ضغطه.
+          2. نزّل Artifacts الأجزاء part-01 وما بعدها حسب MANIFEST، وافك ضغط كل Artifact في مجلد واحد.
+          3. ضع ملفات .partNN بجانب JOIN_FFNOVA_RECOVERED_UNITY_PROJECT.ps1.
+          4. شغّل PowerShell:
+          
+              Set-ExecutionPolicy -Scope Process Bypass
+              .\JOIN_FFNOVA_RECOVERED_UNITY_PROJECT.ps1
+
+          يتحقق السكربت من الحجم وSHA-256 لكل جزء، يعيد بناء ZIP، يتحقق من بصمته النهائية، ثم يستخرج المشروع.
+
+          ## محتوى النسخة
+
+          - Unity 2018.4.11f1.
+          - Assets وPackages وProjectSettings من تصدير AssetRipper.
+          - 2,521 مشهداً؛ صفر مراجع AssetRipper placeholder بعد الإصلاح.
+          - أضيفت ثلاثة تعريفات MonoBehaviour فارغة موثقة مع ملفات meta الأصلية لإصلاح 39 إحالة. أجسام دوالها الأصلية لم تُستعد.
+
+          هذه نسخة مصدر مستعادة، وليست APK قابلاً للعب أو مشروعاً تم تجميعه في Unity Editor.
+          MD
+
+          cat > package/JOIN_FFNOVA_RECOVERED_UNITY_PROJECT.ps1 <<'PS1'
+          param(
+            [string]$PartsDirectory = $PSScriptRoot,
+            [string]$OutputDirectory = $PSScriptRoot
+          )
+          $ErrorActionPreference = "Stop"
+          $manifestPath = Join-Path $PartsDirectory "MANIFEST.json"
+          if (-not (Test-Path -LiteralPath $manifestPath)) { throw "MANIFEST.json is missing." }
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $archiveName = [string]$manifest.project + ".zip"
+          $archivePath = Join-Path $OutputDirectory $archiveName
+          if (Test-Path -LiteralPath $archivePath) { throw "Output archive already exists: $archivePath" }
+          $stream = [System.IO.File]::Open($archivePath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+          try {
+            foreach ($part in ($manifest.parts | Sort-Object index)) {
+              $partPath = Join-Path $PartsDirectory ([string]$part.file)
+              if (-not (Test-Path -LiteralPath $partPath)) { throw "Missing part: $partPath" }
+              $info = Get-Item -LiteralPath $partPath
+              if ([int64]$info.Length -ne [int64]$part.bytes) { throw "Size mismatch: $($part.file)" }
+              $hash = (Get-FileHash -LiteralPath $partPath -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ($hash -ne ([string]$part.sha256).ToLowerInvariant()) { throw "SHA-256 mismatch: $($part.file)" }
+              Write-Host ("Verified and appended {0}" -f $part.file)
+              $input = [System.IO.File]::OpenRead($partPath)
+              try { $input.CopyTo($stream) } finally { $input.Dispose() }
+            }
+          } catch {
+            $stream.Dispose()
+            Remove-Item -LiteralPath $archivePath -Force -ErrorAction SilentlyContinue
+            throw
+          }
+          $stream.Dispose()
+          $archiveHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($archiveHash -ne ([string]$manifest.archive_sha256).ToLowerInvariant()) {
+            Remove-Item -LiteralPath $archivePath -Force
+            throw "Reassembled archive SHA-256 mismatch."
+          }
+          Write-Host "Archive SHA-256 verified: $archiveHash"
+          $destination = Join-Path $OutputDirectory ([string]$manifest.project)
+          if (Test-Path -LiteralPath $destination) { throw "Extraction destination already exists: $destination" }
+          Expand-Archive -LiteralPath $archivePath -DestinationPath $OutputDirectory
+          Write-Host "Project extracted to: $destination"
+          PS1
 
       - name: Upload recovered project part 01
         uses: actions/upload-artifact@v4
