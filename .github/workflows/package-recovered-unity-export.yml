@@ -1,0 +1,286 @@
+name: Package recovered Free Fire 1.62.2 Unity export into downloadable parts
+
+on:
+  push:
+    branches:
+      - recovery/package-recovered-unity-export-20261203
+    paths:
+      - .github/workflows/package-recovered-unity-export.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout exact verified empty script shells and audit tools
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source
+          sparse-checkout: |
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/DrawCircle.cs
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/DrawCircle.cs.meta
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/SceneHelper.cs
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/SceneHelper.cs.meta
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/DrawRectangle.cs
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/DrawRectangle.cs.meta
+            tools/restore_missing_script_stubs.py
+            tools/audit_unity_scene_scripts.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download successful AssetRipper export from workflow 44788758405
+        uses: actions/download-artifact@v4
+        with:
+          name: free-fire-1.62.2-recovered-unity-project
+          run-id: 44788758405
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: recovered-download
+
+      - name: Locate the actual Unity project root
+        id: locate
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          from pathlib import Path
+          root = Path("recovered-download")
+          candidates = [root, *root.glob("**/ExportedProject")]
+          project = next((p for p in candidates if
+              (p/"Assets").is_dir() and
+              (p/"Packages/manifest.json").is_file() and
+              (p/"ProjectSettings/ProjectVersion.txt").is_file()), None)
+          if project is None:
+              raise SystemExit("The downloaded artifact does not contain a Unity project root.")
+          print(f"project_root={project.resolve()}")
+          print(f"unity_version={(project/'ProjectSettings/ProjectVersion.txt').read_text().strip()}")
+          PY
+
+      - name: Restore only the three source-verified empty script shells
+        run: |
+          set -euo pipefail
+          python3 source/tools/restore_missing_script_stubs.py \
+            --source-project "source/FF NOVA SPACE" \
+            --export-project "${{ steps.locate.outputs.project_root }}" \
+            --apply --json > script-shell-restore-report.json
+          cat script-shell-restore-report.json
+
+      - name: Run full scene script audit and enforce the known-reference gate
+        id: audit
+        run: |
+          set -euo pipefail
+          python3 source/tools/audit_unity_scene_scripts.py \
+            --project "${{ steps.locate.outputs.project_root }}" \
+            --json > unity-export-scene-audit.json
+          cat unity-export-scene-audit.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("unity-export-scene-audit.json").read_text())
+          expected = {
+              "scene_files": 2521,
+              "m_script_references": 26772,
+              "placeholder_references": 0,
+              "unknown_references": 0,
+              "unreadable_scenes": 0,
+          }
+          failed = {k: (report.get(k), v) for k, v in expected.items() if report.get(k) != v}
+          if report.get("duplicate_script_guid_diagnostics"):
+              failed["duplicate_script_guid_diagnostics"] = report["duplicate_script_guid_diagnostics"]
+          if failed:
+              raise SystemExit(f"Recovered export gate failed: {failed}")
+          print("Recovered Unity export script-reference gate: PASS")
+          PY
+
+      - name: Build verified Unity source archive and split into 256 MiB chunks
+        id: package
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, zipfile
+
+          project = Path("${{ steps.locate.outputs.project_root }}")
+          out = Path("package")
+          parts_dir = out / "parts"
+          parts_dir.mkdir(parents=True, exist_ok=True)
+          root_name = "FFNOVA_Unity_Project_1.62.2_Recovered"
+          archive = out / (root_name + ".zip")
+          folders = ("Assets", "Packages", "ProjectSettings")
+          for folder in folders:
+              if not (project / folder).is_dir():
+                  raise SystemExit(f"Missing required project folder: {folder}")
+
+          files = []
+          raw_bytes = 0
+          for folder in folders:
+              for path in sorted((project / folder).rglob("*")):
+                  if path.is_file():
+                      files.append(path)
+                      raw_bytes += path.stat().st_size
+
+          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED,
+                               compresslevel=1, allowZip64=True) as z:
+              z.writestr(root_name + "/README_AR.txt",
+                  "FFNOVA Free Fire 1.62.2 recovered Unity project\n"
+                  "Source: AssetRipper export from GitHub Actions run 44788758405\n"
+                  "Unity Editor: 2018.4.11f1\n"
+                  "This is a recovered source project, not a playable online APK.\n"
+                  "Three known empty AssetRipper script shells and matching .meta files "
+                  "were restored by exact GUID allow-list; their original gameplay logic "
+                  "is not present.\n")
+              for path in files:
+                  rel = path.relative_to(project).as_posix()
+                  z.write(path, root_name + "/" + rel)
+
+          with zipfile.ZipFile(archive, "r") as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC failure: {bad}")
+              entries = len(z.infolist())
+
+          archive_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
+          chunk_size = 256 * 1024 * 1024
+          parts = []
+          with archive.open("rb") as src:
+              index = 1
+              while True:
+                  data = src.read(chunk_size)
+                  if not data:
+                      break
+                  name = f"{root_name}.zip.part{index:02d}"
+                  path = parts_dir / name
+                  path.write_bytes(data)
+                  parts.append({
+                      "index": index,
+                      "file": name,
+                      "bytes": path.stat().st_size,
+                      "sha256": hashlib.sha256(data).hexdigest()
+                  })
+                  index += 1
+          if len(parts) > 8:
+              raise SystemExit(f"Archive exceeded 8 parts ({len(parts)}); increase upload steps.")
+
+          audit = json.loads(Path("unity-export-scene-audit.json").read_text())
+          restore = json.loads(Path("script-shell-restore-report.json").read_text())
+          version = (project / "ProjectSettings/ProjectVersion.txt").read_text().strip()
+          manifest = {
+              "project": root_name,
+              "source_repository": "seoryn-nova/Free-Fire-Nova-Space",
+              "asset_ripper_workflow_run": 44788758405,
+              "asset_ripper_artifact_id": 14655224594,
+              "source_branch": "analysis/player-combat-2026-11-20",
+              "source_commit": "2b103a52d652fe77a4a69449e9e2c736583d23f2",
+              "asset_ripper_version": "1.3.3.0",
+              "unity_editor": version,
+              "included_folders": list(folders),
+              "file_count": len(files),
+              "source_bytes": raw_bytes,
+              "archive_bytes": archive.stat().st_size,
+              "archive_sha256": archive_sha,
+              "archive_entries": entries,
+              "scene_audit": {
+                  k: audit.get(k) for k in (
+                      "scene_files", "m_script_references", "resolved_to_cs_meta",
+                      "placeholder_references", "unknown_references",
+                      "unreadable_scenes", "script_meta_guid_count"
+                  )
+              },
+              "restored_empty_script_shells": restore.get("scripts"),
+              "parts": parts
+          }
+          (out / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          (out / "UNITY_EXPORT_SCENE_AUDIT.json").write_text(json.dumps(audit, indent=2) + "\n")
+          (out / "SCRIPT_SHELL_RESTORE_REPORT.json").write_text(json.dumps(restore, indent=2) + "\n")
+          print(json.dumps(manifest, indent=2))
+          print(f"part_count={len(parts)}" )
+          PY
+
+      - name: Upload recovered project part 01
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-recovered-unity-project-part-01
+          path: package/parts/FFNOVA_Unity_Project_1.62.2_Recovered.zip.part01
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload recovered project part 02
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-recovered-unity-project-part-02
+          path: package/parts/FFNOVA_Unity_Project_1.62.2_Recovered.zip.part02
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload recovered project part 03
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-recovered-unity-project-part-03
+          path: package/parts/FFNOVA_Unity_Project_1.62.2_Recovered.zip.part03
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload recovered project part 04
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-recovered-unity-project-part-04
+          path: package/parts/FFNOVA_Unity_Project_1.62.2_Recovered.zip.part04
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload recovered project part 05
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-recovered-unity-project-part-05
+          path: package/parts/FFNOVA_Unity_Project_1.62.2_Recovered.zip.part05
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload recovered project part 06
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-recovered-unity-project-part-06
+          path: package/parts/FFNOVA_Unity_Project_1.62.2_Recovered.zip.part06
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload recovered project part 07
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-recovered-unity-project-part-07
+          path: package/parts/FFNOVA_Unity_Project_1.62.2_Recovered.zip.part07
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload recovered project part 08
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-recovered-unity-project-part-08
+          path: package/parts/FFNOVA_Unity_Project_1.62.2_Recovered.zip.part08
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 14
+
+      - name: Upload recovery manifest, audits and joiner
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-recovered-unity-project-manifest
+          path: |
+            package/MANIFEST.json
+            package/UNITY_EXPORT_SCENE_AUDIT.json
+            package/SCRIPT_SHELL_RESTORE_REPORT.json
+            JOIN_FFNOVA_RECOVERED_UNITY_PROJECT.ps1
+            README_RECOVERED_UNITY_PROJECT_AR.md
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
