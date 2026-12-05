@@ -229,6 +229,86 @@ jobs:
           }, indent=2))
           PY
 
+      - name: Build expanded core gameplay and network method index
+        if: success()
+        run: |
+          set -euo pipefail
+          python tools/build_ff1622_expanded_method_index.py \
+            --methods recovery-artifact/symbol-index/methods.csv \
+            --output recovery-artifact/ff1622-expanded-method-index.csv \
+            --report recovery-artifact/ff1622-expanded-method-index-report.json
+
+      - name: Run expanded Ghidra analysis for gameplay, weapons, vehicles and networking
+        if: success()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ghidra-project-expanded" expanded-decompiled-methods
+          args=(
+            "$RUNNER_TEMP/ghidra-project-expanded"
+            FF1622_EXPANDED
+            -import "$RUNNER_TEMP/libil2cpp-decoded.so"
+            -noanalysis
+            -scriptPath "$GITHUB_WORKSPACE/tools"
+            -postScript GhidraImportIl2CppSymbols.py
+              "$RUNNER_TEMP/ghidra_symbols.csv"
+              "$RUNNER_TEMP/expanded-ghidra-symbol-report.json"
+            -postScript GhidraCreateArmv7Functions.py
+              "recovery-artifact/ff1622-expanded-method-index.csv"
+              "$RUNNER_TEMP/expanded-ghidra-import-report.json"
+            -postScript GhidraDecompileIl2CppFunctions.py
+              "recovery-artifact/ff1622-expanded-method-index.csv"
+              "$GITHUB_WORKSPACE/expanded-decompiled-methods"
+              "$RUNNER_TEMP/expanded-decompiler-report.json"
+            -scriptlog "$RUNNER_TEMP/ghidra-expanded-script.log"
+            -log "$RUNNER_TEMP/ghidra-expanded-analysis.log"
+          )
+          "$RUNNER_TEMP/pyghidra-venv/bin/python" -m pyghidra.ghidra_launch \
+            --install-dir "$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC" \
+            ghidra.app.util.headless.AnalyzeHeadless "${args[@]}"
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report_path = Path("$RUNNER_TEMP/expanded-decompiler-report.json")
+          output = Path("expanded-decompiled-methods")
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          sources = sorted(output.glob("*.c"))
+          if report.get("total_accounted") != report.get("counts", {}).get("eligible_methods"):
+              raise SystemExit("Expanded Ghidra report did not account for every method entry.")
+          if not sources:
+              raise SystemExit("Expanded Ghidra run produced no pseudocode files.")
+          summary = {
+              "target": "Free Fire 1.62.2",
+              "architecture": "ARMv7",
+              "native_pseudocode_files": len(sources),
+              "outputs": [{"file": p.name, "bytes": p.stat().st_size} for p in sources],
+              "range_policy": "Ghidra flow inferred; end address unavailable in source index",
+              "decompiler_report": report,
+              "original_csharp_recovered": False,
+              "program_bytes_modified": False,
+          }
+          Path("expanded-decompilation-summary.json").write_text(
+              json.dumps(summary, indent=2), encoding="utf-8"
+          )
+          print(json.dumps({
+              "native_pseudocode_files": len(sources),
+              "counts": report["counts"],
+              "original_csharp_recovered": False,
+          }, indent=2))
+          PY
+
+          mkdir -p expanded-core-artifact
+          cp -R expanded-decompiled-methods expanded-core-artifact/
+          cp expanded-decompilation-summary.json expanded-core-artifact/
+          cp recovery-artifact/ff1622-expanded-method-index.csv expanded-core-artifact/
+          cp recovery-artifact/ff1622-expanded-method-index-report.json expanded-core-artifact/
+          cp "$RUNNER_TEMP/expanded-ghidra-symbol-report.json" expanded-core-artifact/
+          cp "$RUNNER_TEMP/expanded-ghidra-import-report.json" expanded-core-artifact/
+          cp "$RUNNER_TEMP/expanded-decompiler-report.json" expanded-core-artifact/
+          cp "$RUNNER_TEMP/ghidra-expanded-script.log" expanded-core-artifact/
+          cp "$RUNNER_TEMP/ghidra-expanded-analysis.log" expanded-core-artifact/
+
       - name: Collect reports and decompiled methods
         if: always()
         run: |
@@ -239,6 +319,9 @@ jobs:
           for file in decompilation-summary.json; do
             if [ -f "$file" ]; then cp "$file" ghidra-artifact/; fi
           done
+          if [ -d expanded-core-artifact ]; then
+            cp -R expanded-core-artifact ghidra-artifact/
+          fi
           for file in ghidra-symbol-report.json ghidra-import-report.json decompiler-report.json ghidra-script.log ghidra-analysis.log; do
             if [ -f "$RUNNER_TEMP/$file" ]; then cp "$RUNNER_TEMP/$file" ghidra-artifact/; fi
           done
