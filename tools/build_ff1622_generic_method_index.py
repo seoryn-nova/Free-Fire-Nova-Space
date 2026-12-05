@@ -36,8 +36,8 @@ PROTO_GAMEPLAY = re.compile(
     r"bullet|attack|health|zone|round",
     re.IGNORECASE,
 )
-GENERIC_RVA_RE = re.compile(r"\\bRVA:\\s*(0x[0-9A-Fa-f]+)")
-TYPE_INDEX_RE = re.compile(r"TypeDefIndex:\\s*(\\d+)")
+GENERIC_RVA_RE = re.compile(r"\bRVA:\s*(0x[0-9A-Fa-f]+)")
+TYPE_INDEX_RE = re.compile(r"TypeDefIndex:\s*(\d+)")
 FIELDS = [
     "assembly", "namespace", "type", "signature", "start_address", "end_address",
     "end_exclusive_address", "body_size_bytes", "native_instruction_count",
@@ -81,7 +81,7 @@ def read_csv(path: Path) -> list[dict]:
 
 def read_arm_exidx(elf_path: Path) -> list[int]:
     data = elf_path.read_bytes()
-    if data[:4] != b"\\x7fELF" or data[4] != 1 or data[5] != 1:
+    if data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1:
         raise ValueError("Expected a 32-bit little-endian ELF")
     if struct.unpack_from("<H", data, 18)[0] != 40:
         raise ValueError("Expected EM_ARM (40)")
@@ -94,7 +94,7 @@ def read_arm_exidx(elf_path: Path) -> list[int]:
     names = data[string_section[4]:string_section[4] + string_section[5]]
 
     def section_name(offset: int) -> str:
-        end = names.find(b"\\x00", offset)
+        end = names.find(b"\x00", offset)
         return names[offset:end].decode("ascii", errors="replace")
 
     exidx = next(section for section in sections if section_name(section[0]) == ".ARM.exidx")
@@ -114,7 +114,7 @@ def read_arm_exidx(elf_path: Path) -> list[int]:
 
 def read_executable_segments(elf_path: Path) -> list[tuple[int, int]]:
     data = elf_path.read_bytes()
-    if data[:4] != b"\\x7fELF" or data[4] != 1 or data[5] != 1:
+    if data[:4] != b"\x7fELF" or data[4] != 1 or data[5] != 1:
         raise ValueError("Expected a 32-bit little-endian ELF")
     phoff = struct.unpack_from("<I", data, 28)[0]
     phentsize = struct.unpack_from("<H", data, 42)[0]
@@ -319,7 +319,7 @@ def build(methods_path: Path, dump_path: Path, elf_path: Path,
 
     abstract_count = sum(
         1 for row in selected_missing_rows
-        if re.search(r"\\babstract\\b", row.get("signature", ""))
+        if re.search(r"\babstract\b", row.get("signature", ""))
     )
     definitions_with_inst = sum(
         1 for key in selected_missing
@@ -327,7 +327,7 @@ def build(methods_path: Path, dump_path: Path, elf_path: Path,
     )
     non_abstract_without_inst = sum(
         1 for row in selected_missing_rows
-        if not re.search(r"\\babstract\\b", row.get("signature", ""))
+        if not re.search(r"\babstract\b", row.get("signature", ""))
         and not definition_counts.get((row.get("type_def_index", ""), row.get("signature", "")), 0)
     )
     report = {
@@ -350,7 +350,7 @@ def build(methods_path: Path, dump_path: Path, elf_path: Path,
         "original_csharp_recovered": False,
     }
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
 
