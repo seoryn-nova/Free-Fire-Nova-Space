@@ -123,7 +123,7 @@ try:
                 })
                 continue
 
-            body = unicode(decompiled.getC())
+            body = str(decompiled.getC())
             if not body.strip():
                 counts["empty_output"] += 1
                 events.append({
