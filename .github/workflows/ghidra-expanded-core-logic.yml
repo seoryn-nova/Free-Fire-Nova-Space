@@ -228,7 +228,7 @@ jobs:
           split -b 48m -d -a 3 full-system-native-pseudocode.tar.gz \
             full-system-archive-parts/full-system-native-pseudocode.tar.gz.part-
           cp full-system-native-pseudocode.tar.gz.sha256 full-system-archive-parts/
-          find full-system-archive-parts -type f -printf '%f %s bytes\\n' | sort
+          find full-system-archive-parts -type f -printf '%f %s bytes\n' | sort
 
       - name: Publish compressed full-systems recovery to an isolated branch
         if: success()
@@ -270,13 +270,3 @@ jobs:
           git commit -m "Publish compressed full Free Fire 1.62.2 native pseudocode"
           git push origin "HEAD:$branch_name"
           echo "Published full-systems output branch: $branch_name"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch_name"
-          git add "$output_dir"
-          if git diff --cached --quiet; then
-            echo "No expanded recovery outputs were generated."
-            exit 1
-          fi
-          git commit -m "Add expanded Ghidra ARMv7 gameplay and network pseudocode"
-          git push origin "HEAD:$branch_name"
-          echo "Published expanded output branch: $branch_name"
