@@ -117,3 +117,12 @@ These documents are all native-level reconstructions. They do not contain the or
   - Recovered `UDPParameters..cctor` constants directly from ARM instructions, including resend timeouts, MTU 1420, reconnect delay, and pool flags.
   - Mapped `UDPSession` socket, send, receive, keep-alive, reconnect, and resend entry points.
   - Consolidated high-value `PlayerNetwork` replication entries and remaining recovery gates.
+
+
+## Newly recovered cryptology and handshake detail
+
+- [UDP TEA cryptology and HELLO/session handshake](ff1622-network-cryptology-and-session-handshake.md)
+  - 64-bit TEA block primitive; 16 rounds; `DELTA=0x9E3779B9`; 2-byte salt and 7-byte zero trailer.
+  - Frame length is rounded to an 8-byte multiple; the wrapper applies inter-block XOR chaining.
+  - Incoming packets validate key `108` and CRC7 before parsing/decryption.
+  - `S2C_Hello_Res`, ACK, Ping and LongTimeNoSee field order is now mapped at the native call level.
