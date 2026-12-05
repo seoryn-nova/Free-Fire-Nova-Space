@@ -104,5 +104,6 @@ This file does not claim that the original C# bodies have been recovered. It rec
 - [COWGameBase shared lifecycle and match classification](ff1622-cowgamebase-control-flow.md)
 - [PCMatchGameClient receive packet dispatch](ff1622-packet-receive-dispatch.md)
 - [Player factory and match quit control flow](ff1622-player-create-and-quit-flow.md)
+- [UDP transport, packet framing, TEA/GZip paths and reliable tracking](ff1622-udp-transport-and-message-framing.md)
 
 These documents are all native-level reconstructions. They do not contain the original C# method bodies.
