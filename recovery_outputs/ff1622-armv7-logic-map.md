@@ -10,7 +10,7 @@ This note records **observations from the Cpp2IL ARMv7 disassembly and recovered
 - Instruction-level observations below are from the matching native disassembly.
 - A method's presence or name does not prove its entire gameplay semantics.
 - The Ghidra output is native C-like pseudocode; it is not original C#.
-- The latest Ghidra pass is checking inclusive Cpp2IL end addresses. Do not treat prior pseudocode output as final until that pass is validated.
+- Ghidra native pseudocode is treated as provisional until short-function output is checked against the original ARM instructions. Exact Cpp2IL ranges and flow-inferred ranges are tracked separately.
 
 ## Priority A — Match transport and packet flow
 
@@ -86,3 +86,15 @@ These are the next configuration/bootstrap targets after the match transport and
 ## Limits
 
 This file does not claim that the original C# bodies have been recovered. It records native-level facts and clearly labelled hypotheses to guide accurate reconstruction. Any client replacement must still validate server-authoritative behavior and the real protocol contract; matching client code alone does not create a compatible online backend.
+
+
+## Verified detailed notes
+
+- [Direct ARMv7 observations and per-type coverage](ff1622-verified-native-assembly-notes.md)
+- [Reconstructed transport, replication, HP and revive control flow](ff1622-reconstructed-control-flow.md)
+- [Direct method-to-method call graph and priority ranking](ff1622-native-call-graph-notes.md)
+- [GameStartup initialization and launch sequence](ff1622-startup-control-flow.md)
+- [Server/CDN/region configuration sequence](ff1622-server-config-control-flow.md)
+- [Damage and revive state-machine evidence](ff1622-damage-revive-state-machine.md)
+
+These documents are all native-level reconstructions. They do not contain the original C# method bodies.
