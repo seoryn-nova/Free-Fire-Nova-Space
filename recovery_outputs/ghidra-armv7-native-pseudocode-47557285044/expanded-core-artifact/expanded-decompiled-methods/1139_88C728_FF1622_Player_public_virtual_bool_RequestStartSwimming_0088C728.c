@@ -1,0 +1,200 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x88C728
+ * Type: Player
+ * IL2CPP signature: public virtual bool RequestStartSwimming() { }
+ * Ghidra function: FF1622_Player_public_virtual_bool_RequestStartSwimming_0088C728
+ * Function entry: 0088c728
+ * Range source: Ghidra flow inference; Cpp2IL end range unavailable
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FF1622_Player_public_virtual_bool_RequestStartSwimming_0088C728(void)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  int unaff_r4;
+  int iVar3;
+  undefined4 unaff_r7;
+  int iVar4;
+  undefined4 *unaff_r11;
+  
+  func_0x01e64770();
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d038 + 0x88c750));
+  func_0x01d12b14(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e6462c(iVar3,0x20,uVar1,**(undefined4 **)(_UNK_0088d044 + 0x88c7a0));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d048 + 0x88c7b8));
+  func_0x01d12b14(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e6462c(iVar3,0x21,uVar1,**(undefined4 **)(_UNK_0088d054 + 0x88c808));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d058 + 0x88c820));
+  func_0x01d11a80(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e63fd8(iVar3,0x22,uVar1,**(undefined4 **)(_UNK_0088d064 + 0x88c870));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d068 + 0x88c888));
+  func_0x01d11a80(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e63fd8(iVar3,0x2d,uVar1,**(undefined4 **)(_UNK_0088d074 + 0x88c8d8));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d078 + 0x88c8f0));
+  func_0x01d12e2c(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e64770(iVar3,0x24,uVar1,**(undefined4 **)(_UNK_0088d084 + 0x88c940));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)
+                            (FF1622_Player_public_QAb_u_get_ParachuteFollowTargetID_0088C954 +
+                            _UNK_0088d088 + 4));
+  func_0x01d12b14(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e6462c(iVar3,0x27,uVar1,**(undefined4 **)(_UNK_0088d090 + 0x88c9a4));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d094 + 0x88c9bc));
+  func_0x01d11a80(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e63fd8(iVar3,0x36,uVar1,**(undefined4 **)(_UNK_0088d09c + 0x88ca08));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d0a0 + 0x88ca20));
+  func_0x01d11a80(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e63fd8(iVar3,0x25,uVar1,**(undefined4 **)(_UNK_0088d0ac + 0x88ca70));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d0b0 + 0x88ca88));
+  func_0x01d11a80(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e63fd8(iVar3,0x28,uVar1,**(undefined4 **)(_UNK_0088d0bc + 0x88cad8));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d0c0 + 0x88caf0));
+  func_0x01d11768(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e63e94(iVar3,0x13,uVar1,**(undefined4 **)(_UNK_0088d0cc + 0x88cb40));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d0d0 + 0x88cb58));
+  func_0x01d12e2c(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e64770(iVar3,0x3f,uVar1,**(undefined4 **)(_UNK_0088d0dc + 0x88cba8));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)
+                            (FF1622_Player_public_void_SetTeamParachuteLeaderID_0088CBC0 +
+                            _FF1622_Player_public_void_OnBecomeFree_0088D0E0));
+  func_0x01d12e2c(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e64770(iVar3,0x40,uVar1,**(undefined4 **)(_UNK_0088d0ec + 0x88cc10));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d0f0 + 0x88cc28));
+  func_0x01d12b14(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e6462c(iVar3,0x41,uVar1,**(undefined4 **)(_UNK_0088d0fc + 0x88cc78));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d100 + 0x88cc90));
+  func_0x01d12e2c(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e64770(iVar3,0x42,uVar1,**(undefined4 **)(_UNK_0088d10c + 0x88cce0));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d110 + 0x88ccf8));
+  func_0x01d11768(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e63e94(iVar3,0x4e,uVar1,**(undefined4 **)(_UNK_0088d11c + 0x88cd48));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d120 + 0x88cd60));
+  func_0x01d12e2c(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e64770(iVar3,0x4f,uVar1,**(undefined4 **)(_UNK_0088d12c + 0x88cdb0));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d130 + 0x88cdc8));
+  func_0x01d12e2c(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e64770(iVar3,0x50,uVar1,**(undefined4 **)(_UNK_0088d13c + 0x88ce18));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d140 + 0x88ce30));
+  func_0x01d11768(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01e63e94(iVar3,0x4c,uVar1,**(undefined4 **)(_UNK_0088d14c + 0x88ce80));
+  iVar3 = *(int *)(unaff_r4 + 0x20);
+  uVar1 = func_0x007ade20(**(undefined4 **)(_UNK_0088d150 + 0x88ce98));
+  func_0x01d11d98(uVar1);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  uVar2 = **(undefined4 **)(_UNK_0088d158 + 0x88cee4);
+  unaff_r11[1] = unaff_r11[1];
+  *unaff_r11 = *unaff_r11;
+  unaff_r11[-1] = unaff_r7;
+  unaff_r11[-2] = unaff_r11[-2];
+  unaff_r11[-3] = unaff_r11[-3];
+  unaff_r11[-4] = unaff_r11[-4];
+  if (*(char *)(_UNK_01e64244 + 0x1e64140) == '\0') {
+    func_0x00775e50(**(undefined4 **)(_UNK_01e64248 + 0x1e64154),0x4d,uVar1,uVar2);
+    *(undefined1 *)(_UNK_01e6424c + 0x1e64168) = 1;
+  }
+  unaff_r11[-5] = 0;
+  iVar4 = *(int *)(iVar3 + 0x10);
+  if (iVar4 == 0) {
+    func_0x0079f71c(0);
+  }
+  iVar4 = FUN_0329a454(iVar4,0x4d,unaff_r11 + -5,**(undefined4 **)(_UNK_01e64250 + 0x1e64194));
+  if (iVar4 == 0) {
+    iVar4 = *(int *)(iVar3 + 0x10);
+    if (iVar4 == 0) {
+      func_0x0079f71c(0);
+    }
+    func_0x03298df4(iVar4,0x4d,0,**(undefined4 **)(_UNK_01e64254 + 0x1e641cc));
+  }
+  iVar3 = *(int *)(iVar3 + 0x10);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  uVar2 = func_0x03297990(iVar3,0x4d,**(undefined4 **)(_UNK_01e64258 + 0x1e641f8));
+  uVar1 = func_0x0298cfdc(uVar2,uVar1,0);
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x03297ce4(iVar3,0x4d,uVar1,**(undefined4 **)(_UNK_01e6425c + 0x1e64234));
+  return;
+}
+
+
