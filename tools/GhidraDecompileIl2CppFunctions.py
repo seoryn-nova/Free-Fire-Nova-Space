@@ -75,10 +75,6 @@ counts = {
 }
 events = []
 
-decompiler = DecompInterface()
-if not decompiler.openProgram(currentProgram):
-    raise Exception("Ghidra DecompInterface could not open the current program.")
-
 try:
     for index, method in enumerate(methods, start=1):
         monitor.checkCancelled()
@@ -100,7 +96,15 @@ try:
             index, len(methods), function.getName()
         ))
 
+        decompiler = None
         try:
+            # Use a fresh native decompiler process for every function. In
+            # this IL2CPP/ARM corpus, a reused DecompInterface returned stale
+            # C text for different entry points even after flushCache().
+            decompiler = DecompInterface()
+            if not decompiler.openProgram(currentProgram):
+                raise Exception("Ghidra DecompInterface could not open the current program.")
+
             # If Cpp2IL supplied an end address, clamp and validate the
             # exact span. Otherwise retain the function body inferred by Ghidra.
             end_text = (method.get("end_address") or "").strip()
@@ -209,13 +213,11 @@ try:
                 "error": str(exc),
             })
         finally:
-            # DecompInterface caches function and symbol data. Flush after
-            # each method to prevent stale function bodies leaking into the
-            # next method's native pseudocode.
-            decompiler.flushCache()
+            if decompiler is not None:
+                decompiler.dispose()
 
 finally:
-    decompiler.dispose()
+    pass
 
 total_accounted = (
     counts["decompiled"] + counts["decompile_failed"] +
