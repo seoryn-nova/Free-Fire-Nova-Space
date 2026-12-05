@@ -7,6 +7,8 @@ on:
     paths:
       - ".github/workflows/ghidra-expanded-core-logic.yml"
       - "tools/build_ff1622_full_system_method_index.py"
+      - "tools/build_ff1622_generic_method_index.py"
+      - "tools/GhidraCreateArmv7Functions.py"
       - "tools/GhidraDecompileIl2CppFunctions.py"
   workflow_dispatch:
     inputs:
@@ -38,6 +40,7 @@ jobs:
             tools/il2cpp_symbol_index.py
             tools/GhidraDecompileIl2CppFunctions.py
             tools/build_ff1622_full_system_method_index.py
+            tools/build_ff1622_generic_method_index.py
             recovery_outputs/**
           sparse-checkout-cone-mode: false
 
@@ -89,7 +92,16 @@ jobs:
             --validation-method-index recovery-artifact/armv7-method-index.csv \
             --output recovery-artifact/ff1622-full-system-method-index.csv \
             --report recovery-artifact/ff1622-full-system-method-index-report.json
-          cp recovery-artifact/symbol-index/ghidra_symbols.csv "${{ runner.temp }}/ghidra_symbols.csv"
+          unzip -p recovery-artifact/Il2CppDumper-Analysis-FF1622.zip dump.cs > "\${{ runner.temp }}/dump.cs"
+          test -s "\${{ runner.temp }}/dump.cs"
+          python tools/build_ff1622_generic_method_index.py \
+            --methods recovery-artifact/symbol-index/methods.csv \
+            --dump-cs "\${{ runner.temp }}/dump.cs" \
+            --elf "\${{ runner.temp }}/libil2cpp-decoded.so" \
+            --regular-index recovery-artifact/ff1622-full-system-method-index.csv \
+            --output recovery-artifact/ff1622-full-system-method-index-combined.csv \
+            --report recovery-artifact/ff1622-generic-instantiation-method-index-report.json
+          cp recovery-artifact/symbol-index/ghidra_symbols.csv "\${{ runner.temp }}/ghidra_symbols.csv"
 
       - name: Verify the full-systems method catalogue
         run: |
@@ -99,22 +111,29 @@ jobs:
           import json
           from pathlib import Path
 
-          index = Path("recovery-artifact/ff1622-full-system-method-index.csv")
+          index = Path("recovery-artifact/ff1622-full-system-method-index-combined.csv")
           report = json.loads(Path("recovery-artifact/ff1622-full-system-method-index-report.json").read_text())
+          generic = json.loads(Path("recovery-artifact/ff1622-generic-instantiation-method-index-report.json").read_text())
           with index.open("r", encoding="utf-8-sig", newline="") as handle:
               rows = list(csv.DictReader(handle))
           addresses = {row["start_address"] for row in rows}
-          if len(rows) < 13000 or len(addresses) != len(rows):
-              raise SystemExit("Full-systems index did not contain at least 13,000 unique native entries.")
+          if len(rows) < 13730 or len(addresses) != len(rows):
+              raise SystemExit("Combined full-systems index did not contain at least 13,730 unique native entries.")
           if any(not row["end_address"].strip() for row in rows):
-              raise SystemExit("EHABI-backed index contains a method without an end address.")
+              raise SystemExit("Combined EHABI-backed index contains a method without an end address.")
           if any(int(row["body_size_bytes"]) <= 0 or int(row["body_size_bytes"]) % 4 for row in rows):
-              raise SystemExit("An EHABI-derived method range is not ARM instruction aligned.")
+              raise SystemExit("A combined EHABI-derived method range is not ARM instruction aligned.")
           if report.get("validation_sample_status") != "PASS" or report.get("validation_sample_ranges_exact") != 52:
               raise SystemExit("The 52-method native disassembly boundary validation failed.")
-          if report.get("range_success_count") != len(rows):
-              raise SystemExit("Not every selected method received a bounded native range.")
-          print(json.dumps(report, indent=2))
+          if report.get("range_success_count") != 13517:
+              raise SystemExit("The regular method catalogue is incomplete.")
+          if generic.get("combined_unique_native_entries") != len(rows):
+              raise SystemExit("Generic-instantiation method index and combined catalogue counts differ.")
+          if generic.get("generic_instantiation_unique_native_entries") != 213 or generic.get("generic_ranges_missing_ehabi_bounds") != 0:
+              raise SystemExit("The selected GenericInstMethod catalogue failed its 213-entry range checks.")
+          if not generic.get("combined_ranges_disjoint"):
+              raise SystemExit("Combined normal/generic method ranges overlap.")
+          print(json.dumps({"regular": report, "generic": generic}, indent=2))
           PY
 
       - name: Download and verify Ghidra 12.2
@@ -249,10 +268,10 @@ jobs:
               "$RUNNER_TEMP/ghidra_symbols.csv"
               "$RUNNER_TEMP/ghidra-symbol-report.json"
             -postScript GhidraCreateArmv7Functions.py
-              "recovery-artifact/ff1622-full-system-method-index.csv"
+              "recovery-artifact/ff1622-full-system-method-index-combined.csv"
               "$RUNNER_TEMP/ghidra-import-report.json"
             -postScript GhidraDecompileIl2CppFunctions.py
-              "recovery-artifact/ff1622-full-system-method-index.csv"
+              "recovery-artifact/ff1622-full-system-method-index-combined.csv"
               "$GITHUB_WORKSPACE/full-system-decompiled-methods"
               "$RUNNER_TEMP/full-system-decompiler-report.json"
             -scriptlog "$RUNNER_TEMP/ghidra-full-systems-script.log"
@@ -313,7 +332,7 @@ jobs:
           for file in full-system-decompilation-summary.json; do
             if [ -f "$file" ]; then cp "$file" ghidra-full-systems-artifact/; fi
           done
-          for file in ff1622-full-system-method-index.csv ff1622-full-system-method-index-report.json; do
+          for file in ff1622-full-system-method-index.csv ff1622-full-system-method-index-report.json ff1622-full-system-method-index-combined.csv ff1622-generic-instantiation-method-index-report.json; do
             if [ -f "recovery-artifact/$file" ]; then cp "recovery-artifact/$file" ghidra-full-systems-artifact/; fi
           done
           for file in ghidra-symbol-report.json ghidra-import-report.json full-system-decompiler-report.json ghidra-full-systems-script.log ghidra-full-systems-analysis.log; do
@@ -349,6 +368,8 @@ jobs:
           cp ghidra-full-systems-artifact/full-system-decompilation-summary.json "$output_dir/"
           cp ghidra-full-systems-artifact/ff1622-full-system-method-index.csv "$output_dir/"
           cp ghidra-full-systems-artifact/ff1622-full-system-method-index-report.json "$output_dir/"
+          cp ghidra-full-systems-artifact/ff1622-full-system-method-index-combined.csv "$output_dir/"
+          cp ghidra-full-systems-artifact/ff1622-generic-instantiation-method-index-report.json "$output_dir/"
           cp ghidra-full-systems-artifact/full-system-decompiler-report.json "$output_dir/"
           cp -R full-system-archive-parts/. "$output_dir/"
           cat > "$output_dir/EXTRACT.txt" <<'EOF'
@@ -362,8 +383,9 @@ jobs:
           4. Extract:
              tar -xzf full-system-native-pseudocode.tar.gz
 
-          The archive contains Ghidra native C-like pseudocode, exact method
-          catalogue/report data, and does not contain original C# source.
+          The archive contains Ghidra native C-like pseudocode, the combined
+          13,730-entry regular+generic method catalogue, and reports. It does
+          not contain original C# source.
           Methods without Cpp2IL end ranges were assigned Ghidra flow-inferred
           bodies; those boundaries are not exact original method extents.
           EOF
