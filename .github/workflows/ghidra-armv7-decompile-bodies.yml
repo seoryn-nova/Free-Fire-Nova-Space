@@ -7,6 +7,10 @@ on:
     paths:
       - ".github/workflows/ghidra-armv7-decompile-bodies.yml"
       - "tools/GhidraDecompileIl2CppFunctions.py"
+      - "tools/GhidraImportIl2CppSymbols.py"
+      - "tools/GhidraCreateArmv7Functions.py"
+      - "tools/armv7_function_import.py"
+      - "tools/il2cpp_symbol_index.py"
   workflow_dispatch:
     inputs:
       recovery_run_id:
@@ -131,11 +135,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ghidra"
           unzip -q "$archive" -d "$RUNNER_TEMP/ghidra"
           test -x "$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadless"
+          test -x "$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/pyghidraRun"
 
       - name: Run Ghidra import and native decompilation
         run: |
           set -euo pipefail
-          ghidra="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadless"
+          ghidra="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/pyghidraRun"
+          ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
           mkdir -p "$RUNNER_TEMP/ghidra-project" decompiled-methods
           args=(
             "$RUNNER_TEMP/ghidra-project"
@@ -156,7 +162,7 @@ jobs:
             -scriptlog "$RUNNER_TEMP/ghidra-script.log"
             -log "$RUNNER_TEMP/ghidra-analysis.log"
           )
-          "$ghidra" "${args[@]}"
+          "$ghidra" "$ghidra_home" -H "${args[@]}"
 
       - name: Validate and summarize decompiler output
         if: always()
