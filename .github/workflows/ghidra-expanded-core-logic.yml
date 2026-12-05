@@ -5,7 +5,7 @@ on:
     branches:
       - work/ghidra-armv7-function-import
     paths:
-      - ".github/workflows/ghidra-expanded-core-logic.yml"
+      - ".github/workflows/ghidra-full-systems-core-logic.yml"
   workflow_dispatch:
     inputs:
       recovery_run_id:
@@ -19,7 +19,7 @@ permissions:
   actions: read
 
 jobs:
-  recover-expanded-core-logic:
+  recover-full-systems-logic:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -35,7 +35,7 @@ jobs:
             tools/GhidraImportIl2CppSymbols.py
             tools/il2cpp_symbol_index.py
             tools/GhidraDecompileIl2CppFunctions.py
-            tools/build_ff1622_expanded_method_index.py
+            tools/build_ff1622_full_system_method_index.py
             recovery_outputs/**
           sparse-checkout-cone-mode: false
 
@@ -48,7 +48,7 @@ jobs:
           repository: ${{ github.repository }}
           path: recovery-artifact
 
-      - name: Verify native ELF and build expanded gameplay method index
+      - name: Verify native ELF and build full gameplay and online systems method index
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -81,13 +81,13 @@ jobs:
               raise SystemExit("Decoded ELF SHA-256 mismatch: " + digest)
           print("Decoded ELF SHA-256 verified: " + digest)
           PY
-          python tools/build_ff1622_expanded_method_index.py \
+          python tools/build_ff1622_full_system_method_index.py \
             --methods recovery-artifact/symbol-index/methods.csv \
-            --output recovery-artifact/ff1622-expanded-method-index.csv \
-            --report recovery-artifact/ff1622-expanded-method-index-report.json
+            --output recovery-artifact/ff1622-full-system-method-index.csv \
+            --report recovery-artifact/ff1622-full-system-method-index-report.json
           cp recovery-artifact/symbol-index/ghidra_symbols.csv "${{ runner.temp }}/ghidra_symbols.csv"
 
-      - name: Verify the expanded method catalogue
+      - name: Verify the full-systems method catalogue
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -95,15 +95,15 @@ jobs:
           import json
           from pathlib import Path
 
-          index = Path("recovery-artifact/ff1622-expanded-method-index.csv")
-          report = json.loads(Path("recovery-artifact/ff1622-expanded-method-index-report.json").read_text())
+          index = Path("recovery-artifact/ff1622-full-system-method-index.csv")
+          report = json.loads(Path("recovery-artifact/ff1622-full-system-method-index-report.json").read_text())
           with index.open("r", encoding="utf-8-sig", newline="") as handle:
               rows = list(csv.DictReader(handle))
           addresses = {row["start_address"] for row in rows}
           if len(rows) < 2500 or len(addresses) != len(rows):
-              raise SystemExit("Expanded index did not contain at least 2,500 unique native entries.")
+              raise SystemExit("Expanded index did not contain at least 13,000 unique native entries.")
           if any(row["end_address"].strip() for row in rows):
-              raise SystemExit("Expected flow-inferred ranges, but an end_address was populated.")
+              raise SystemExit("Expected Ghidra-inferred ranges, but an end_address was populated.")
           print(json.dumps(report, indent=2))
           PY
 
@@ -129,7 +129,7 @@ jobs:
           source "$RUNNER_TEMP/pyghidra-venv/bin/activate"
           python -m pip install --disable-pip-version-check --no-index \
             --find-links "$ghidra_home/Ghidra/Features/PyGhidra/pypkg/dist" pyghidra
-          mkdir -p "$RUNNER_TEMP/ghidra-project" expanded-decompiled-methods
+          mkdir -p "$RUNNER_TEMP/ghidra-project" full-system-decompiled-methods
           args=(
             "$RUNNER_TEMP/ghidra-project"
             FF1622_EXPANDED
@@ -140,14 +140,14 @@ jobs:
               "$RUNNER_TEMP/ghidra_symbols.csv"
               "$RUNNER_TEMP/ghidra-symbol-report.json"
             -postScript GhidraCreateArmv7Functions.py
-              "recovery-artifact/ff1622-expanded-method-index.csv"
+              "recovery-artifact/ff1622-full-system-method-index.csv"
               "$RUNNER_TEMP/ghidra-import-report.json"
             -postScript GhidraDecompileIl2CppFunctions.py
-              "recovery-artifact/ff1622-expanded-method-index.csv"
-              "$GITHUB_WORKSPACE/expanded-decompiled-methods"
-              "$RUNNER_TEMP/expanded-decompiler-report.json"
-            -scriptlog "$RUNNER_TEMP/ghidra-expanded-script.log"
-            -log "$RUNNER_TEMP/ghidra-expanded-analysis.log"
+              "recovery-artifact/ff1622-full-system-method-index.csv"
+              "$GITHUB_WORKSPACE/full-system-decompiled-methods"
+              "$RUNNER_TEMP/full-system-decompiler-report.json"
+            -scriptlog "$RUNNER_TEMP/ghidra-full-systems-script.log"
+            -log "$RUNNER_TEMP/ghidra-full-systems-analysis.log"
           )
           "$RUNNER_TEMP/pyghidra-venv/bin/python" -m pyghidra.ghidra_launch \
             --install-dir "$ghidra_home" \
@@ -162,8 +162,8 @@ jobs:
           from pathlib import Path
 
           temp = Path(os.environ["RUNNER_TEMP"])
-          report_path = temp / "expanded-decompiler-report.json"
-          output = Path("expanded-decompiled-methods")
+          report_path = temp / "full-system-decompiler-report.json"
+          output = Path("full-system-decompiled-methods")
           sources = sorted(output.glob("*.c")) if output.exists() else []
           summary = {
               "target": "Free Fire 1.62.2",
@@ -178,12 +178,12 @@ jobs:
               report = json.loads(report_path.read_text(encoding="utf-8"))
               summary["decompiler_report"] = report
               if report.get("total_accounted") != report.get("counts", {}).get("eligible_methods"):
-                  raise SystemExit("Expanded decompiler report did not account for every method entry.")
+                  raise SystemExit("Full systems decompiler report did not account for every method entry.")
           else:
-              raise SystemExit("Expanded decompiler report was not produced.")
+              raise SystemExit("Full systems decompiler report was not produced.")
           if not sources:
-              raise SystemExit("No expanded native pseudocode files were produced.")
-          Path("expanded-decompilation-summary.json").write_text(
+              raise SystemExit("No full-systems native pseudocode files were produced.")
+          Path("full-system-decompilation-summary.json").write_text(
               json.dumps(summary, indent=2), encoding="utf-8"
           )
           print(json.dumps({
@@ -197,29 +197,29 @@ jobs:
       - name: Collect expanded reports and pseudocode
         if: always()
         run: |
-          mkdir -p ghidra-expanded-artifact
-          if [ -d expanded-decompiled-methods ]; then
-            cp -R expanded-decompiled-methods ghidra-expanded-artifact/
+          mkdir -p ghidra-full-systems-artifact
+          if [ -d full-system-decompiled-methods ]; then
+            cp -R full-system-decompiled-methods ghidra-full-systems-artifact/
           fi
-          for file in expanded-decompilation-summary.json; do
-            if [ -f "$file" ]; then cp "$file" ghidra-expanded-artifact/; fi
+          for file in full-system-decompilation-summary.json; do
+            if [ -f "$file" ]; then cp "$file" ghidra-full-systems-artifact/; fi
           done
-          for file in ff1622-expanded-method-index.csv ff1622-expanded-method-index-report.json; do
-            if [ -f "recovery-artifact/$file" ]; then cp "recovery-artifact/$file" ghidra-expanded-artifact/; fi
+          for file in ff1622-full-system-method-index.csv ff1622-full-system-method-index-report.json; do
+            if [ -f "recovery-artifact/$file" ]; then cp "recovery-artifact/$file" ghidra-full-systems-artifact/; fi
           done
-          for file in ghidra-symbol-report.json ghidra-import-report.json expanded-decompiler-report.json ghidra-expanded-script.log ghidra-expanded-analysis.log; do
-            if [ -f "$RUNNER_TEMP/$file" ]; then cp "$RUNNER_TEMP/$file" ghidra-expanded-artifact/; fi
+          for file in ghidra-symbol-report.json ghidra-import-report.json full-system-decompiler-report.json ghidra-full-systems-script.log ghidra-full-systems-analysis.log; do
+            if [ -f "$RUNNER_TEMP/$file" ]; then cp "$RUNNER_TEMP/$file" ghidra-full-systems-artifact/; fi
           done
 
-      - name: Publish expanded native pseudocode to an isolated recovery branch
+      - name: Publish full-systems native pseudocode to an isolated recovery branch
         if: success()
         run: |
           set -euo pipefail
-          branch_name="recovery/ghidra-armv7-expanded-core-${GITHUB_RUN_ID}"
-          output_dir="recovery_outputs/ghidra-armv7-expanded-core-${GITHUB_RUN_ID}"
-          test -d ghidra-expanded-artifact
+          branch_name="recovery/ghidra-armv7-full-systems-${GITHUB_RUN_ID}"
+          output_dir="recovery_outputs/ghidra-armv7-full-systems-${GITHUB_RUN_ID}"
+          test -d ghidra-full-systems-artifact
           mkdir -p "$output_dir"
-          cp -R ghidra-expanded-artifact/. "$output_dir/"
+          cp -R ghidra-full-systems-artifact/. "$output_dir/"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch_name"
