@@ -107,4 +107,8 @@ def load_method_records(csv_path):
             })
     finally:
         handle.close()
+    # Create functions in ascending native-address order. If Ghidra's flow
+    # discovery absorbs a later managed entry, the importer can split the
+    # existing body exactly at that next entry instead of silently skipping it.
+    records.sort(key=lambda record: record["address"])
     return records
