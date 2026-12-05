@@ -16,7 +16,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -36,6 +36,7 @@ jobs:
             tools/GhidraImportIl2CppSymbols.py
             tools/il2cpp_symbol_index.py
             tools/GhidraDecompileIl2CppFunctions.py
+            recovery_outputs/**
           sparse-checkout-cone-mode: false
 
       - name: Download the validated IL2CPP recovery artifact
@@ -135,7 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           ghidra="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadless"
-          mkdir -p decompiled-methods
+          mkdir -p "$RUNNER_TEMP/ghidra-project" decompiled-methods
           args=(
             "$RUNNER_TEMP/ghidra-project"
             FF1622
@@ -222,11 +223,25 @@ jobs:
             cp recovery-artifact/armv7-method-index.csv ghidra-artifact/
           fi
 
-      - name: Upload native pseudocode and validation reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ghidra-armv7-native-pseudocode-ff1622
-          path: ghidra-artifact/*
-          if-no-files-found: warn
-          retention-days: 30
+      - name: Publish native pseudocode to an isolated recovery branch
+        if: success()
+        run: |
+          set -euo pipefail
+          branch_name="recovery/ghidra-armv7-pseudocode-${GITHUB_RUN_ID}"
+          output_dir="recovery_outputs/ghidra-armv7-native-pseudocode-${GITHUB_RUN_ID}"
+
+          test -d ghidra-artifact
+          mkdir -p "$output_dir"
+          cp -R ghidra-artifact/. "$output_dir/"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch_name"
+          git add "$output_dir"
+          if git diff --cached --quiet; then
+            echo "No decompiler output was generated; refusing to publish an empty branch."
+            exit 1
+          fi
+          git commit -m "Add Ghidra ARMv7 pseudocode outputs for Free Fire 1.62.2"
+          git push origin "HEAD:$branch_name"
+          echo "Published output branch: $branch_name"
