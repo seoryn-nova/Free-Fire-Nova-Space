@@ -92,6 +92,7 @@ This file does not claim that the original C# bodies have been recovered. It rec
 
 - [Direct ARMv7 observations and per-type coverage](ff1622-verified-native-assembly-notes.md)
 - [EHABI method-range validation: 13,517 ranges, 52/52 exact checks](ff1622-ehabi-method-range-validation.md)
+- [Full gameplay and online systems coverage map](ff1622-full-system-coverage-map.md)
 - [Reconstructed transport, replication, HP and revive control flow](ff1622-reconstructed-control-flow.md)
 - [Direct method-to-method call graph and priority ranking](ff1622-native-call-graph-notes.md)
 - [GameStartup initialization and launch sequence](ff1622-startup-control-flow.md)
