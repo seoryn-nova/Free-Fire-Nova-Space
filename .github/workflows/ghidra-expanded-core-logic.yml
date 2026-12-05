@@ -212,28 +212,64 @@ jobs:
             if [ -f "$RUNNER_TEMP/$file" ]; then cp "$RUNNER_TEMP/$file" ghidra-full-systems-artifact/; fi
           done
 
-      - name: Upload full-systems pseudocode archive
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ff1622-full-systems-ghidra-${{ github.run_id }}
-          path: ghidra-full-systems-artifact/
-          if-no-files-found: error
-          retention-days: 30
+      - name: Compress full-systems source and reports for repository storage
+        if: success()
+        run: |
+          set -euo pipefail
+          test -d ghidra-full-systems-artifact/full-system-decompiled-methods
+          tar --sort=name --mtime='UTC 2020-01-01' --owner=0 --group=0 --numeric-owner \
+            -czf full-system-native-pseudocode.tar.gz -C ghidra-full-systems-artifact .
+          sha256sum full-system-native-pseudocode.tar.gz > full-system-native-pseudocode.tar.gz.sha256
+          size=$(stat -c '%s' full-system-native-pseudocode.tar.gz)
+          echo "Compressed pseudocode archive bytes: $size"
+          # GitHub's regular git object limit is 100 MiB. Split larger archives
+          # into 48 MiB pieces to keep each blob below that limit.
+          mkdir -p full-system-archive-parts
+          split -b 48m -d -a 3 full-system-native-pseudocode.tar.gz \
+            full-system-archive-parts/full-system-native-pseudocode.tar.gz.part-
+          cp full-system-native-pseudocode.tar.gz.sha256 full-system-archive-parts/
+          find full-system-archive-parts -type f -printf '%f %s bytes\\n' | sort
 
-      - name: Publish full-systems native pseudocode to an isolated recovery branch
+      - name: Publish compressed full-systems recovery to an isolated branch
         if: success()
         run: |
           set -euo pipefail
           branch_name="recovery/ghidra-armv7-full-systems-${GITHUB_RUN_ID}"
           output_dir="recovery_outputs/ghidra-armv7-full-systems-${GITHUB_RUN_ID}"
-          test -d ghidra-full-systems-artifact
+          test -d full-system-archive-parts
           mkdir -p "$output_dir"
           cp ghidra-full-systems-artifact/full-system-decompilation-summary.json "$output_dir/"
           cp ghidra-full-systems-artifact/ff1622-full-system-method-index.csv "$output_dir/"
           cp ghidra-full-systems-artifact/ff1622-full-system-method-index-report.json "$output_dir/"
           cp ghidra-full-systems-artifact/full-system-decompiler-report.json "$output_dir/"
+          cp -R full-system-archive-parts/. "$output_dir/"
+          cat > "$output_dir/EXTRACT.txt" <<'EOF'
+          Free Fire 1.62.2 / ARMv7 full-systems native pseudocode archive
+
+          1. Download all files named full-system-native-pseudocode.tar.gz.part-NNN.
+          2. Concatenate them in ascending NNN order:
+             cat full-system-native-pseudocode.tar.gz.part-* > full-system-native-pseudocode.tar.gz
+          3. Verify the archive:
+             sha256sum --check full-system-native-pseudocode.tar.gz.sha256
+          4. Extract:
+             tar -xzf full-system-native-pseudocode.tar.gz
+
+          The archive contains Ghidra native C-like pseudocode, exact method
+          catalogue/report data, and does not contain original C# source.
+          Methods without Cpp2IL end ranges were assigned Ghidra flow-inferred
+          bodies; those boundaries are not exact original method extents.
+          EOF
           git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch_name"
+          git add "$output_dir"
+          if git diff --cached --quiet; then
+            echo "No full-systems recovery files were produced."
+            exit 1
+          fi
+          git commit -m "Publish compressed full Free Fire 1.62.2 native pseudocode"
+          git push origin "HEAD:$branch_name"
+          echo "Published full-systems output branch: $branch_name"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch_name"
           git add "$output_dir"
