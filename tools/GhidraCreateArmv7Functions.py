@@ -175,11 +175,11 @@ else:
             if end_value < start_value:
                 raise ValueError("end_address precedes start_address")
 
-            # Cpp2IL's end_address is inclusive. For all 52 ARMv7
-            # entries, native_instruction_count equals
-            # ((end_address - start_address) / 4) + 1.
-            # Preserve the final instruction in every bounded function.
-            body_end_value = end_value
+            # Cpp2IL's end_address is the address of the final ARMv7
+            # instruction (inclusive at instruction granularity). Ghidra's
+            # AddressSet uses byte addresses, so include all four bytes of
+            # that final 32-bit ARM instruction.
+            body_end_value = end_value + 3
             body = AddressSet(address, toAddr(body_end_value))
 
             function = function_manager.createFunction(
