@@ -92,16 +92,16 @@ jobs:
             --validation-method-index recovery-artifact/armv7-method-index.csv \
             --output recovery-artifact/ff1622-full-system-method-index.csv \
             --report recovery-artifact/ff1622-full-system-method-index-report.json
-          unzip -p recovery-artifact/Il2CppDumper-Analysis-FF1622.zip dump.cs > "\${{ runner.temp }}/dump.cs"
-          test -s "\${{ runner.temp }}/dump.cs"
+          unzip -p recovery-artifact/Il2CppDumper-Analysis-FF1622.zip dump.cs > "${{ runner.temp }}/dump.cs"
+          test -s "${{ runner.temp }}/dump.cs"
           python tools/build_ff1622_generic_method_index.py \
             --methods recovery-artifact/symbol-index/methods.csv \
-            --dump-cs "\${{ runner.temp }}/dump.cs" \
-            --elf "\${{ runner.temp }}/libil2cpp-decoded.so" \
+            --dump-cs "${{ runner.temp }}/dump.cs" \
+            --elf "${{ runner.temp }}/libil2cpp-decoded.so" \
             --regular-index recovery-artifact/ff1622-full-system-method-index.csv \
             --output recovery-artifact/ff1622-full-system-method-index-combined.csv \
             --report recovery-artifact/ff1622-generic-instantiation-method-index-report.json
-          cp recovery-artifact/symbol-index/ghidra_symbols.csv "\${{ runner.temp }}/ghidra_symbols.csv"
+          cp recovery-artifact/symbol-index/ghidra_symbols.csv "${{ runner.temp }}/ghidra_symbols.csv"
 
       - name: Verify the full-systems method catalogue
         run: |
