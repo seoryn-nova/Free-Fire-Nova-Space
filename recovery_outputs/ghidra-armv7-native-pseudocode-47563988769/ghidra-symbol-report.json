@@ -1,0 +1,18 @@
+{
+  "accounting_complete": true,
+  "counts": {
+    "already_present": 0,
+    "created": 83651,
+    "eligible_unique_symbols": 83651,
+    "failed": 0,
+    "non_executable": 0,
+    "unmapped": 0
+  },
+  "eligible_unique_symbols": 83651,
+  "language_id": "ARM:LE:32:V8",
+  "program_bytes_modified": false,
+  "program_name": "libil2cpp-decoded.so",
+  "symbol_index": "ghidra_symbols.csv",
+  "target": "Free Fire 1.62.2",
+  "total_accounted": 83651
+}

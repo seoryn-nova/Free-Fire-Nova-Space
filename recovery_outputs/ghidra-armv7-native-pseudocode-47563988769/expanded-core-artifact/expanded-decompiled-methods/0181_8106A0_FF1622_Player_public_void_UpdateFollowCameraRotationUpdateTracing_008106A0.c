@@ -1,0 +1,74 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x8106A0
+ * Type: Player
+ * IL2CPP signature: public void UpdateFollowCameraRotationUpdateTracing(bool OH|Zs~i, bool Vp~oa`A) { }
+ * Ghidra function: FF1622_Player_public_void_UpdateFollowCameraRotationUpdateTracing_008106A0
+ * Function entry: 008106a0
+ * Range source: ARM_EHABI_EXIDX_plus_next_managed_RVA
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_Player_public_void_UpdateFollowCameraRotationUpdateTracing_008106A0(void)
+
+{
+  int *piVar1;
+  undefined4 *puVar2;
+  int *piVar3;
+  undefined4 uVar4;
+  undefined4 *puVar5;
+  int unaff_r5;
+  int iVar6;
+  int unaff_r6;
+  undefined4 unaff_r7;
+  int unaff_r8;
+  undefined4 *puVar7;
+  undefined4 *puVar8;
+  undefined8 uStack00000010;
+  undefined4 in_stack_00000018;
+  undefined8 uStack00000020;
+  undefined4 in_stack_00000028;
+  
+  *(undefined4 *)(unaff_r6 + 0x10) = unaff_r7;
+  if (unaff_r5 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01f6eac0();
+  iVar6 = *(int *)(unaff_r8 + 0x2c);
+  if (iVar6 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x00bce250(&uStack00000010,iVar6,
+                  **(undefined4 **)
+                    (FF1622_Player_public_bool_get_IsInBlockViewTrigger_008108A8 + 0x8106f0));
+  in_stack_00000028 = in_stack_00000018;
+  puVar5 = *(undefined4 **)(_FF1622_Player_private_void_W_bFOeN_008108B0 + 0x810714);
+  uStack00000020 = uStack00000010;
+  puVar7 = *(undefined4 **)(_FF1622_Player_public_EAimAssist_get_EAimAssit_008108B8 + 0x810720);
+  puVar8 = *(undefined4 **)(FF1622_Player_public_EAimAssist_get_EAimAssit_008108B8 + 0x810728);
+  piVar1 = *(int **)(_FF1622_Player_public_void_SetEAimAssitMode_008108C0 + 0x810730);
+  puVar2 = *(undefined4 **)(FF1622_Player_public_void_SetEAimAssitMode_008108C0 + 0x81073c);
+  piVar3 = *(int **)(_FF1622_Player_public_V_GetAimAssistOnSighting_008108C8 + 0x810748);
+  while (iVar6 = func_0x00bce25c(&uStack00000020,*puVar5), iVar6 != 0) {
+    uVar4 = func_0x00bce268(&uStack00000020,*puVar7);
+    iVar6 = *(int *)(unaff_r8 + 0x24);
+    if (iVar6 == 0) {
+      func_0x0079f71c(0);
+    }
+    uVar4 = func_0x00bce274(iVar6,uVar4,*puVar8);
+    if (((*(byte *)(*piVar1 + 0xbf) & 2) != 0) && (*(int *)(*piVar1 + 0x70) == 0)) {
+      func_0x00785150();
+    }
+    uVar4 = func_0x027a5c5c(*puVar2,uVar4,0);
+    if (((*(byte *)(*piVar3 + 0xbf) & 2) != 0) && (*(int *)(*piVar3 + 0x70) == 0)) {
+      func_0x00785150();
+    }
+    func_0x013530f4(uVar4,0);
+  }
+  func_0x00bce280(&uStack00000020,
+                  **(undefined4 **)(FF1622_Player_private_void_W_bFOeN_008108B0 + 0x810818));
+  return;
+}
+
+

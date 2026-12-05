@@ -1,0 +1,49 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0xC2EF9C
+ * Type: PlayerAttributes
+ * IL2CPP signature: public void UpFSModeWeaponTypeDamageRate(bool WoCfBgE, uint lyabLZX, float nEzwpJz) { }
+ * Ghidra function: FF1622_PlayerAttributes_public_void_UpFSModeWeaponTypeDamageRate_00C2EF9C
+ * Function entry: 00c2ef9c
+ * Range source: ARM_EHABI_EXIDX_next_entry
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_PlayerAttributes_public_void_UpFSModeWeaponTypeDamageRate_00C2EF9C(void)
+
+{
+  undefined4 extraout_r1;
+  undefined4 uVar1;
+  int iVar2;
+  int *unaff_r5;
+  int unaff_r7;
+  bool in_ZR;
+  undefined8 uVar3;
+  
+  if (in_ZR) {
+    func_0x0079f71c(0);
+  }
+  (**(code **)(*unaff_r5 + 0xe8))();
+  iVar2 = *(int *)(unaff_r7 + 0xc);
+  if (iVar2 == 0) {
+    func_0x0079f71c(0);
+  }
+  iVar2 = func_0x00809b00(iVar2,0);
+  if (iVar2 == 1) {
+    if (((*(byte *)(**(int **)(iRam00c2f080 + 0xc2f00c) + 0xbf) & 2) != 0) &&
+       (*(int *)(**(int **)(iRam00c2f080 + 0xc2f00c) + 0x70) == 0)) {
+      func_0x00785150();
+    }
+    uVar3 = func_0x011c46dc(0);
+    uVar1 = (undefined4)((ulonglong)uVar3 >> 0x20);
+    if ((int)uVar3 == 0) {
+      func_0x0079f71c(0);
+      uVar1 = extraout_r1;
+    }
+    func_0x01e9696c((int)uVar3,uVar1,0x8000,0);
+  }
+  return;
+}
+
+

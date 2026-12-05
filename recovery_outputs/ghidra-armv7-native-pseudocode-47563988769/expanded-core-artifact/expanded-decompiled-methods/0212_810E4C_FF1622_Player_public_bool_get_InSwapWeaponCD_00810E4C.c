@@ -1,0 +1,82 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x810E4C
+ * Type: Player
+ * IL2CPP signature: public bool get_InSwapWeaponCD() { }
+ * Ghidra function: FF1622_Player_public_bool_get_InSwapWeaponCD_00810E4C
+ * Function entry: 00810e4c
+ * Range source: ARM_EHABI_EXIDX_next_entry
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_Player_public_bool_get_InSwapWeaponCD_00810E4C(void)
+
+{
+  int iVar1;
+  int *piVar2;
+  int iVar3;
+  int iVar4;
+  undefined4 uVar5;
+  undefined4 uStack00000004;
+  
+  func_0x00785150();
+  iVar1 = func_0x00bcdf38();
+  if (iVar1 == 1) {
+    if (((*(byte *)(**(int **)(iRam00811060 + 0x810e74) + 0xbf) & 2) != 0) &&
+       (*(int *)(**(int **)(iRam00811060 + 0x810e74) + 0x70) == 0)) {
+      func_0x00785150();
+    }
+    iVar1 = func_0x011c1d94(0);
+    piVar2 = (int *)func_0x007b3b9c(**(undefined4 **)(iRam00811064 + 0x810eb0),1);
+    uStack00000004._3_1_ = 1;
+    iVar3 = func_0x007add8c(**(undefined4 **)(iRam00811068 + 0x810ecc),(int)&uStack00000004 + 3);
+    if (piVar2 == (int *)0x0) {
+      func_0x0079f71c(0);
+    }
+    if ((iVar3 != 0) && (iVar4 = func_0x007ae0cc(iVar3,*(undefined4 *)(*piVar2 + 0x20)), iVar4 == 0)
+       ) {
+      uVar5 = func_0x007a0dd8();
+      func_0x0079f670(uVar5,0,0);
+    }
+    if (piVar2[3] == 0) {
+      uVar5 = func_0x007a068c();
+      func_0x0079f670(uVar5,0,0);
+    }
+    piVar2[4] = iVar3;
+    if (iVar1 == 0) {
+      func_0x0079f71c(0);
+    }
+    func_0x01f6eac0(iVar1,0x355,piVar2,0);
+  }
+  if (((*(byte *)(**(int **)(iRam0081106c + 0x810f64) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(iRam0081106c + 0x810f64) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  iVar1 = func_0x011dd44c(0);
+  if (iVar1 != 0) {
+    if (((*(byte *)(**(int **)(iRam00811070 + 0x810f9c) + 0xbf) & 2) != 0) &&
+       (*(int *)(**(int **)(iRam00811070 + 0x810f9c) + 0x70) == 0)) {
+      func_0x00785150();
+    }
+    iVar1 = func_0x011dd44c(0);
+    if (iVar1 == 0) {
+      func_0x0079f71c(0);
+    }
+    iVar1 = func_0x014124e4(iVar1,0);
+    if (iVar1 == 1) {
+      if (((*(byte *)(**(int **)(iRam00811074 + 0x810ff4) + 0xbf) & 2) != 0) &&
+         (*(int *)(**(int **)(iRam00811074 + 0x810ff4) + 0x70) == 0)) {
+        func_0x00785150();
+      }
+      iVar1 = func_0x011dd44c(0);
+      if (iVar1 == 0) {
+        func_0x0079f71c(0);
+      }
+      func_0x0141b770(iVar1,0);
+    }
+  }
+  return;
+}
+
+

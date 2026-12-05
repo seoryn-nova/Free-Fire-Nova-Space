@@ -1,0 +1,83 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0xF0AA54
+ * Type: HitDetectColliderHelper
+ * IL2CPP signature: public bool IsEscortBossBody() { }
+ * Ghidra function: FF1622_HitDetectColliderHelper_public_bool_IsEscortBossBody_00F0AA54
+ * Function entry: 00f0aa54
+ * Range source: ARM_EHABI_EXIDX_plus_next_managed_RVA
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+undefined4
+FF1622_HitDetectColliderHelper_public_bool_IsEscortBossBody_00F0AA54(int param_1,uint param_2)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int unaff_r4;
+  int unaff_r5;
+  int iVar4;
+  int *piVar5;
+  int *unaff_r10;
+  int unaff_r11;
+  undefined4 uStack00000014;
+  undefined4 in_stack_00000018;
+  undefined4 in_stack_0000001c;
+  undefined4 uStack00000020;
+  undefined4 in_stack_00000024;
+  undefined4 in_stack_00000028;
+  undefined4 uStack0000002c;
+  undefined4 in_stack_00000030;
+  undefined4 in_stack_00000034;
+  undefined4 uStack00000038;
+  undefined4 in_stack_0000003c;
+  undefined4 in_stack_00000040;
+  
+  if (((param_2 & 2) != 0) && (*(int *)(param_1 + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  func_0x02a02d64(&uStack00000038,0);
+  if (((*(byte *)(**(int **)(_UNK_00f0acb8 + 0xf0aa88) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(_UNK_00f0acb8 + 0xf0aa88) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  func_0x0293a390(&uStack0000002c,*(undefined4 *)(unaff_r11 + -0x2c),
+                  *(undefined4 *)(unaff_r11 + -0x28),*(undefined4 *)(unaff_r11 + -0x24));
+  uVar3 = in_stack_00000034;
+  uVar2 = in_stack_00000030;
+  uVar1 = uStack0000002c;
+  func_0x02a02a98(&uStack00000020,0);
+  func_0x02a07e40(&uStack00000014,uVar1,uVar2,uVar3);
+  if (unaff_r5 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01f6da04();
+  (**(code **)(*unaff_r10 + 0x128))();
+  iVar4 = *(int *)(unaff_r4 + 0xc);
+  if (iVar4 == 0) {
+    func_0x0079f71c(0);
+  }
+  iVar4 = func_0x00885fb8(iVar4,0);
+  if (iVar4 == 1) {
+    piVar5 = *(int **)(unaff_r4 + 0x10);
+    if (piVar5 == (int *)0x0) {
+      func_0x0079f71c(0);
+    }
+    iVar4 = (**(code **)(*piVar5 + 0xe0))(piVar5,*(undefined4 *)(*piVar5 + 0xe4));
+    if (iVar4 == 0x13) {
+      piVar5 = *(int **)(unaff_r4 + 0xc);
+      if (piVar5 == (int *)0x0) {
+        func_0x0079f71c(0);
+      }
+      (**(code **)(*piVar5 + 0x708))(piVar5,*(undefined4 *)(*piVar5 + 0x70c));
+    }
+  }
+  return 0;
+}
+
+

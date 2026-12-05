@@ -1,0 +1,74 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x810ABC
+ * Type: Player
+ * IL2CPP signature: public void set_LoopPlayEmotion(bool IyxY|Aa) { }
+ * Ghidra function: FF1622_Player_public_void_set_LoopPlayEmotion_00810ABC
+ * Function entry: 00810abc
+ * Range source: ARM_EHABI_EXIDX_plus_next_managed_RVA
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+undefined4 FF1622_Player_public_void_set_LoopPlayEmotion_00810ABC(void)
+
+{
+  float fVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int unaff_r4;
+  int iVar4;
+  undefined4 uVar5;
+  
+  uVar5 = 0;
+  fVar1 = (float)func_0x00bce028(0);
+  if (*(float *)(unaff_r4 + 0x18) < fVar1 - *(float *)(unaff_r4 + 0x14)) {
+    iVar4 = *(int *)(unaff_r4 + 0x2c);
+    if (iVar4 == 0) {
+      func_0x0079f71c(0);
+    }
+    iVar4 = func_0x00bce2b0(iVar4,**(undefined4 **)(iRam00810c74 + 0x810b04));
+    if (iVar4 == 0) {
+      uVar5 = 1;
+    }
+    else {
+      iVar4 = *(int *)(unaff_r4 + 0x2c);
+      if (iVar4 == 0) {
+        func_0x0079f71c(0);
+      }
+      uVar5 = func_0x00bce2bc(iVar4,**(undefined4 **)(iRam00810c78 + 0x810b34));
+      iVar4 = *(int *)(unaff_r4 + 0x24);
+      if (iVar4 == 0) {
+        func_0x0079f71c(0);
+      }
+      uVar2 = func_0x00bce274(iVar4,uVar5,**(undefined4 **)(iRam00810c7c + 0x810b64));
+      if (((*(byte *)(**(int **)(iRam00810c80 + 0x810b7c) + 0xbf) & 2) != 0) &&
+         (*(int *)(**(int **)(iRam00810c80 + 0x810b7c) + 0x70) == 0)) {
+        func_0x00785150();
+      }
+      uVar3 = func_0x027a5c5c(**(undefined4 **)(iRam00810c84 + 0x810bac),uVar2,0);
+      if (((*(byte *)(**(int **)(iRam00810c88 + 0x810bc0) + 0xbf) & 2) != 0) &&
+         (*(int *)(**(int **)(iRam00810c88 + 0x810bc0) + 0x70) == 0)) {
+        func_0x00785150();
+      }
+      func_0x013530f4(uVar3,0);
+      uVar3 = func_0x00bce028(0);
+      iVar4 = *(int *)(unaff_r4 + 0x28);
+      *(undefined4 *)(unaff_r4 + 0x14) = uVar3;
+      if (iVar4 == 0) {
+        func_0x0079f71c(0);
+      }
+      fVar1 = (float)func_0x00bce2c8(iVar4,uVar5,**(undefined4 **)(iRam00810c8c + 0x810c18));
+      iVar4 = *(int *)(unaff_r4 + 0x20);
+      *(float *)(unaff_r4 + 0x18) = fVar1 + fRam00810c90;
+      if (iVar4 == 0) {
+        func_0x0079f71c(0);
+      }
+      uVar5 = 0;
+      func_0x00bce2d4(iVar4,uVar2,0);
+    }
+  }
+  return uVar5;
+}
+
+

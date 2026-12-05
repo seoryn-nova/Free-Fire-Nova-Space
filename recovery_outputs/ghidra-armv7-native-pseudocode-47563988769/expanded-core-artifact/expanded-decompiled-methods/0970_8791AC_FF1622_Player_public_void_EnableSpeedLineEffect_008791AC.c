@@ -1,0 +1,117 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x8791AC
+ * Type: Player
+ * IL2CPP signature: public void EnableSpeedLineEffect(bool UOhq{XI) { }
+ * Ghidra function: FF1622_Player_public_void_EnableSpeedLineEffect_008791AC
+ * Function entry: 008791ac
+ * Range source: ARM_EHABI_EXIDX_next_entry
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_Player_public_void_EnableSpeedLineEffect_008791AC(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int iVar3;
+  int *piVar4;
+  int unaff_r4;
+  int unaff_r5;
+  int *piVar5;
+  int unaff_r11;
+  
+  if (unaff_r5 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x00d51554();
+  if (((*(byte *)(**(int **)(iRam00879710 + 0x8791d4) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(iRam00879710 + 0x8791d4) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  iVar1 = func_0x011c1d94(0);
+  uVar2 = func_0x007b3b9c(**(undefined4 **)(iRam00879714 + 0x87920c),0);
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01f6eac0(iVar1,0x50,uVar2,0);
+  if (((*(byte *)(**(int **)(iRam00879718 + 0x879420) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(iRam00879718 + 0x879420) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  iVar1 = func_0x011e11a4(0);
+  if (iVar1 == 1) {
+    if (((*(byte *)(**(int **)(iRam0087971c + 0x879458) + 0xbf) & 2) != 0) &&
+       (*(int *)(**(int **)(iRam0087971c + 0x879458) + 0x70) == 0)) {
+      func_0x00785150();
+    }
+    iVar1 = func_0x011dd708(0);
+    if (((*(byte *)(**(int **)(iRam00879720 + 0x87948c) + 0xbf) & 2) != 0) &&
+       (*(int *)(**(int **)(iRam00879720 + 0x87948c) + 0x70) == 0)) {
+      func_0x00785150();
+    }
+    iVar3 = func_0x00bcdf38(iVar1,0,0);
+    if (iVar3 == 1) {
+      if (iVar1 == 0) {
+        func_0x0079f71c(0);
+      }
+      iVar3 = iRam00879724;
+      iVar1 = *(int *)(iVar1 + 0x34);
+      if (iVar1 != 0) {
+        *(undefined4 *)(unaff_r11 + -0x14) = 0;
+        iVar1 = func_0x00bce6ac(iVar1,**(undefined4 **)(iVar3 + 0x8794f8),
+                                *(undefined4 *)(unaff_r4 + 0x70),*(undefined4 *)(unaff_r4 + 0x74));
+        if (iVar1 == 1) {
+          iVar1 = *(int *)(unaff_r11 + -0x14);
+          if (iVar1 == 0) {
+            func_0x0079f71c(0);
+          }
+          iVar1 = func_0x00c2d7bc(iVar1,0);
+          if (iVar1 == 1) {
+            if (((*(byte *)(**(int **)(iRam00879728 + 0x879560) + 0xbf) & 2) != 0) &&
+               (*(int *)(**(int **)(iRam00879728 + 0x879560) + 0x70) == 0)) {
+              func_0x00785150();
+            }
+            piVar4 = (int *)func_0x011c46dc(0);
+            if (((*(byte *)(**(int **)(iRam0087972c + 0x879594) + 0xbf) & 2) != 0) &&
+               (*(int *)(**(int **)(iRam0087972c + 0x879594) + 0x70) == 0)) {
+              func_0x00785150();
+            }
+            iVar1 = func_0x027d5e2c(**(undefined4 **)(iRam00879730 + 0x8795bc));
+            uVar2 = func_0x007b3b9c(**(undefined4 **)(iRam00879734 + 0x8795d4),0);
+            if (iVar1 == 0) {
+              func_0x0079f71c(0);
+            }
+            piVar5 = (int *)0x0;
+            uVar2 = func_0x019b9834(iVar1,**(undefined4 **)(iRam00879738 + 0x879604),uVar2,0);
+            if (piVar4 == (int *)0x0) {
+              func_0x0079f71c(0);
+            }
+            else {
+              iVar1 = **(int **)(iRam0087973c + 0x879628);
+              if (((uint)*(byte *)(*piVar4 + 0xb8) < (uint)*(byte *)(iVar1 + 0xb8)) ||
+                 (*(int *)(*(int *)(*piVar4 + 100) + (uint)*(byte *)(iVar1 + 0xb8) * 4 + -4) !=
+                  iVar1)) {
+                func_0x0079f71c(0);
+                iVar1 = **(int **)(iRam00879740 + 0x879660);
+              }
+              piVar5 = (int *)0x0;
+              if ((uint)*(byte *)(iVar1 + 0xb8) <= (uint)*(byte *)(*piVar4 + 0xb8)) {
+                if (*(int *)(*(int *)(*piVar4 + 100) + (uint)*(byte *)(iVar1 + 0xb8) * 4 + -4) !=
+                    iVar1) {
+                  piVar4 = (int *)0x0;
+                }
+                piVar5 = piVar4;
+              }
+            }
+            func_0x00933bc8(piVar5,uVar2,0x40a00000,0);
+          }
+        }
+      }
+    }
+  }
+  return;
+}
+
+
