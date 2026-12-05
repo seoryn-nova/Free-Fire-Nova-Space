@@ -148,7 +148,15 @@ jobs:
             -scriptlog "$RUNNER_TEMP/ghidra-script.log"
             -log "$RUNNER_TEMP/ghidra-analysis.log"
           )
-          "$ghidra" "$ghidra_home" -H "${args[@]}"
+          printf 'Ghidra CLI arguments (in order):\\n'
+          for index in "${!args[@]}"; do
+            printf '  [%s] <%s>\\n' "$index" "${args[$index]}"
+          done
+
+          "$RUNNER_TEMP/pyghidra-venv/bin/python" -m pyghidra.ghidra_launch \
+            --install-dir "$ghidra_home" \
+            ghidra.app.util.headless.AnalyzeHeadless \
+            "${args[@]}"
 
       - name: Validate the Ghidra import reports
         run: |
