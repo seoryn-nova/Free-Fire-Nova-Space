@@ -49,6 +49,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ghidra"
           unzip -q "$archive" -d "$RUNNER_TEMP/ghidra"
           test -x "$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadless"
+          test -x "$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/pyghidraRun"
 
       - name: Extract and verify the ARMv7 analysis inputs
         run: |
@@ -81,6 +82,9 @@ jobs:
           expected_digest = "4d4dac5bc9c447721a0f3b27b0de3c55c885dc46b997d6f3bf0d893eefb2d665"
           if digest != expected_digest:
               raise SystemExit("Decoded libil2cpp.so SHA-256 mismatch: " + digest)
+
+          method_index_output = output / "armv7-method-index.csv"
+          method_index_output.write_bytes(csv_path.read_bytes())
 
           symbols_output.write_bytes(symbols_path.read_bytes())
           with symbols_output.open("r", encoding="utf-8-sig", newline="") as handle:
@@ -118,7 +122,9 @@ jobs:
       - name: Import IL2CPP labels and create the 52 focused functions
         run: |
           set -euo pipefail
-          ghidra="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadless"
+          ghidra="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/pyghidraRun"
+          ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
+          mkdir -p "$RUNNER_TEMP/ghidra-project"
           args=(
             "$RUNNER_TEMP/ghidra-project"
             FF1622
@@ -134,7 +140,7 @@ jobs:
             -scriptlog "$RUNNER_TEMP/ghidra-script.log"
             -log "$RUNNER_TEMP/ghidra-analysis.log"
           )
-          "$ghidra" "${args[@]}"
+          "$ghidra" "$ghidra_home" -H "${args[@]}"
 
       - name: Validate the Ghidra import reports
         run: |
