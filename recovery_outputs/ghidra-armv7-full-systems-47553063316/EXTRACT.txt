@@ -1,0 +1,14 @@
+Free Fire 1.62.2 / ARMv7 full-systems native pseudocode archive
+
+1. Download all files named full-system-native-pseudocode.tar.gz.part-NNN.
+2. Concatenate them in ascending NNN order:
+   cat full-system-native-pseudocode.tar.gz.part-* > full-system-native-pseudocode.tar.gz
+3. Verify the archive:
+   sha256sum --check full-system-native-pseudocode.tar.gz.sha256
+4. Extract:
+   tar -xzf full-system-native-pseudocode.tar.gz
+
+The archive contains Ghidra native C-like pseudocode, exact method
+catalogue/report data, and does not contain original C# source.
+Methods without Cpp2IL end ranges were assigned Ghidra flow-inferred
+bodies; those boundaries are not exact original method extents.
