@@ -1,0 +1,148 @@
+name: Ghidra namespace overlap diagnostics
+
+on:
+  push:
+    branches:
+      - work/ghidra-armv7-function-import
+    paths:
+      - ".github/workflows/ghidra-namespace-overlap-diagnostics.yml"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  diagnose-overlaps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RECOVERY_RUN_ID: "44750107222"
+    steps:
+      - name: Check out recovery tooling
+        uses: actions/checkout@v4
+        with:
+          ref: work/ghidra-armv7-function-import
+          sparse-checkout: |
+            tools/armv7_function_import.py
+            tools/GhidraImportIl2CppSymbols.py
+            tools/il2cpp_symbol_index.py
+            tools/GhidraDiagnoseNamespaceOverlaps.py
+            tools/build_ff1622_full_system_method_index.py
+          sparse-checkout-cone-mode: false
+
+      - name: Download validated Free Fire 1.62.2 recovery artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: il2cpp-dummy-dlls-free-fire-1.62.2
+          run-id: ${{ env.RECOVERY_RUN_ID }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: recovery-artifact
+
+      - name: Verify ELF and build the selected method index
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib
+          import zipfile
+          from pathlib import Path
+
+          artifact = Path("recovery-artifact")
+          native_zip = artifact / "Il2CppDumper-Native-Analysis-FF1622.zip"
+          methods = artifact / "symbol-index" / "methods.csv"
+          symbols = artifact / "symbol-index" / "ghidra_symbols.csv"
+          if not native_zip.is_file() or not methods.is_file() or not symbols.is_file():
+              raise SystemExit("Recovery artifact is missing required inputs.")
+          elf = Path("${{ runner.temp }}") / "libil2cpp-decoded.so"
+          with zipfile.ZipFile(native_zip) as archive:
+              info = archive.getinfo("libil2cpp-decoded.so")
+              if info.file_size != 68578004:
+                  raise SystemExit("Unexpected ELF size: {}".format(info.file_size))
+              with archive.open(info) as source, elf.open("wb") as target:
+                  while True:
+                      chunk = source.read(1024 * 1024)
+                      if not chunk:
+                          break
+                      target.write(chunk)
+          digest = hashlib.sha256(elf.read_bytes()).hexdigest()
+          expected = "4d4dac5bc9c447721a0f3b27b0de3c55c885dc46b997d6f3bf0d893eefb2d665"
+          if digest != expected:
+              raise SystemExit("ELF SHA-256 mismatch: " + digest)
+          print("Verified ELF SHA-256: " + digest)
+          PY
+          python tools/build_ff1622_full_system_method_index.py \
+            --methods recovery-artifact/symbol-index/methods.csv \
+            --elf "${{ runner.temp }}/libil2cpp-decoded.so" \
+            --validation-method-index recovery-artifact/armv7-method-index.csv \
+            --output "${{ runner.temp }}/full-system-method-index.csv" \
+            --report "${{ runner.temp }}/full-system-method-index-report.json"
+          cp recovery-artifact/symbol-index/ghidra_symbols.csv "${{ runner.temp }}/ghidra_symbols.csv"
+
+      - name: Download and verify Ghidra 12.2
+        env:
+          GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+          GHIDRA_SHA256: 2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/ghidra_12.2_PUBLIC_20261016.zip"
+          curl --fail --location --retry 3 --show-error "$GHIDRA_URL" -o "$archive"
+          echo "$GHIDRA_SHA256  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/ghidra"
+          unzip -q "$archive" -d "$RUNNER_TEMP/ghidra"
+          test -x "$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/pyghidraRun"
+
+      - name: Import ELF symbols and diagnose the 20 namespace conflicts
+        run: |
+          set -euo pipefail
+          ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
+          python -m venv "$RUNNER_TEMP/pyghidra-venv"
+          source "$RUNNER_TEMP/pyghidra-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-index \
+            --find-links "$ghidra_home/Ghidra/Features/PyGhidra/pypkg/dist" pyghidra
+          mkdir -p "$RUNNER_TEMP/ghidra-project"
+          args=(
+            "$RUNNER_TEMP/ghidra-project"
+            FF1622_NAMESPACE_DIAGNOSTIC
+            -import "$RUNNER_TEMP/libil2cpp-decoded.so"
+            -noanalysis
+            -scriptPath "$GITHUB_WORKSPACE/tools"
+            -postScript GhidraImportIl2CppSymbols.py
+              "$RUNNER_TEMP/ghidra_symbols.csv"
+              "$RUNNER_TEMP/ghidra-symbol-report.json"
+            -postScript GhidraDiagnoseNamespaceOverlaps.py
+              "$RUNNER_TEMP/full-system-method-index.csv"
+              "$RUNNER_TEMP/namespace-overlap-diagnostics.json"
+            -log "$RUNNER_TEMP/ghidra-namespace-diagnostic.log"
+            -scriptlog "$RUNNER_TEMP/ghidra-namespace-diagnostic-script.log"
+          )
+          "$RUNNER_TEMP/pyghidra-venv/bin/python" -m pyghidra.ghidra_launch \
+            --install-dir "$ghidra_home" \
+            ghidra.app.util.headless.AnalyzeHeadless "${args[@]}"
+
+      - name: Verify diagnostic coverage and publish report
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/namespace-overlap-diagnostics.json"
+          python - "$report" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_text())
+          if report.get("method_count") != 20 or len(report.get("records", [])) != 20:
+              raise SystemExit("Expected namespace diagnostics for exactly 20 known conflicts.")
+          print(json.dumps(report, indent=2))
+          PY
+          branch="recovery/ghidra-namespace-diagnostics-${GITHUB_RUN_ID}"
+          output_dir="recovery_outputs/ghidra-namespace-diagnostics-${GITHUB_RUN_ID}"
+          mkdir -p "$output_dir"
+          cp "$report" "$output_dir/"
+          cp "$RUNNER_TEMP/ghidra-symbol-report.json" "$output_dir/"
+          cp "$RUNNER_TEMP/ghidra-namespace-diagnostic.log" "$output_dir/" || true
+          cp "$RUNNER_TEMP/ghidra-namespace-diagnostic-script.log" "$output_dir/" || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "$output_dir"
+          git commit -m "Publish Ghidra namespace overlap diagnostics"
+          git push origin "HEAD:$branch"
+          echo "Published diagnostics branch: $branch"
