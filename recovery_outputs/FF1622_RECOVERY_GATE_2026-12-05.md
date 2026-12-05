@@ -11,7 +11,7 @@
 
 The completed expanded Ghidra run `47559476429` produced native C-like pseudocode for 13,710 of 13,730 catalogue entries. It recorded 20 decompilation failures and 1,358 heuristic pseudocode-quality warnings. The warning count is a size-ratio heuristic, not proof that every flagged function is incorrect; nevertheless, none of those entries is accepted as verified merely because a file exists.
 
-The 13,730 entries are a selected core-systems catalogue, not every method in every game assembly. The underlying recovered declaration index contains 86,752 method records and 14,485 type records. The selected catalogue covers 1,447 types and comprises 13,517 regular native entries plus 213 generic-instantiation native entries.
+The 13,730 entries are a selected core-systems catalogue, not every method in every game assembly. The underlying recovered declaration index contains 86,752 method records and 14,485 type records. The selected catalogue covers 1,447 types and comprises 13,517 regular native entries plus 213 generic-instantiation native entries. A separate 2,770-entry core artifact is not additive: every one of its method-start addresses is already present in the 13,730-entry catalogue.
 
 ## Verified inventory
 
@@ -39,7 +39,9 @@ The current tool version validates the indexed entry and final address, rejects 
 - Full-system recovery: [run 47562451864](https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/47562451864)
 - Focused/expanded pseudocode: [run 47562451872](https://github.com/seoryn-nova/Free-Fire-Nova-Space/actions/runs/47562451872)
 
-Both runs were in progress at the time of this audit. Their eventual reports must be inspected before their outputs are accepted.
+Run 47562451872 has completed successfully for its 52-method exact-range smoke test (52 decompiled, 0 failed, 10 heuristic warnings). Its separate 2,770-entry expanded-core artifact is **not accepted**: its method index had no native body ranges, so it used Ghidra flow inference; it reported 2,674 decompiled, 93 failed, and 3 shared entries. A full address-set comparison confirmed that all 2,770 entries are already present in the 13,730-entry EHABI catalogue. In the previous EHABI full-system report, 2,766 of those 2,770 were decompiled and four failed only the old interior-byte-count check. The 93 flow-inference failures must therefore not be counted as 93 additional missing methods; the flow-only artifact should be excluded from conversion.
+
+Run 47562451864 had passed index construction and the 52-method smoke test but its full 13,730-entry decompilation step was still in progress at the latest check. Its final report remains the required next acceptance check.
 
 ## Unresolved recovery gates
 
@@ -55,6 +57,7 @@ Both runs were in progress at the time of this audit. Their eventual reports mus
 - Investigate the 14 ranges that the separate instruction scan could not decode within the expected `.il2cpp` section.
 - Check their ELF section mapping, ARM/Thumb state, interworking veneers, and function-entry provenance.
 - Review any function whose range contains carved gaps or a Ghidra flow-inferred boundary.
+- Reject the separate 2,770-entry flow-inferred artifact as a source of recovered implementation; its 2,770 addresses are already covered by the EHABI index.
 - EHABI-derived address bounds are not the same as individually proven C# method extents.
 
 ### 3. Online UDP transport and cryptology
