@@ -1,0 +1,129 @@
+2026-12-05 17:24:10 INFO  (LoggingInitialization) Using log config file: jar:file:/home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-12-05 17:24:10 INFO  (LoggingInitialization) Using log file: /home/runner/work/_temp/ghidra-analysis.log  
+2026-12-05 17:24:10 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-12-05 17:24:10 INFO  (Preferences) Loading user preferences: /home/runner/.config/ghidra/ghidra_12.2_PUBLIC/preferences  
+2026-12-05 17:24:10 INFO  (ClassSearcher) Searching for classes...  
+2026-12-05 17:24:11 INFO  (ClassSearcher) Class search complete (863 ms)  
+2026-12-05 17:24:11 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-12-05 17:24:12 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-12-05 17:24:12 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-12-05 17:24:12 INFO  (UnixSystemTrustKeyStoreUtil) Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt  
+2026-12-05 17:24:12 INFO  (DefaultTrustManagerFactory) Loaded 120 trusted CA certificates from the OS trust store.  
+2026-12-05 17:24:12 INFO  (DefaultTrustManagerFactory) Loaded 120 trusted CA certificates from the Java default trust store.  
+2026-12-05 17:24:12 INFO  (FileCacheMaintenanceDaemon) Starting cache cleanup: /var/tmp/runner-ghidra/fscache2  
+2026-12-05 17:24:12 INFO  (FileCacheMaintenanceDaemon) Finished cache cleanup, estimated storage used: 0  
+2026-12-05 17:24:12 INFO  (AnalyzeHeadless) Headless startup complete (4709 ms)  
+2026-12-05 17:24:12 INFO  (ClassSearcher) Class searcher loaded 60 extension points (19 false positives)  
+2026-12-05 17:24:13 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/tools
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts  
+2026-12-05 17:24:13 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-12-05 17:24:13 INFO  (HeadlessAnalyzer) Creating project: /home/runner/work/_temp/ghidra-project/FF1622  
+2026-12-05 17:24:13 DEBUG (DefaultProjectManager) No tools found; Installing default tools  
+2026-12-05 17:24:13 DEBUG (DefaultProjectManager) 	no recent project directories found  
+2026-12-05 17:24:13 INFO  (DefaultProject) Creating project: /home/runner/work/_temp/ghidra-project/FF1622  
+2026-12-05 17:24:13 INFO  (HeadlessAnalyzer) REPORT: Processing input files:   
+2026-12-05 17:24:13 INFO  (HeadlessAnalyzer)      project: /home/runner/work/_temp/ghidra-project/FF1622  
+2026-12-05 17:24:13 INFO  (HeadlessAnalyzer) IMPORTING: file:///home/runner/work/_temp/libil2cpp-decoded.so  
+2026-12-05 17:24:14 DEBUG (SleighLanguage) Took 372ms (132ms inside lock) to initialize language /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/ARM/data/languages/ARM8_le.slaspec -> /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/ARM/data/languages/ARM8_le.sla  
+2026-12-05 17:24:14 DEBUG (ElfHeader) Elf symbol table section .dynsym linked to string table section .dynstr  
+2026-12-05 17:24:14 DEBUG (ElfHeader) Elf relocation table section .rel.dyn linked to symbol table section .dynsym affecting PT_LOAD  
+2026-12-05 17:24:15 DEBUG (ElfHeader) Elf relocation table section .rel.plt linked to symbol table section .dynsym affecting .got  
+2026-12-05 17:24:15 INFO  (ProgramLoader) Using Loader: Executable and Linking Format (ELF)  
+2026-12-05 17:24:15 INFO  (ProgramLoader) Using Language/Compiler: ARM:LE:32:v8:default  
+2026-12-05 17:24:15 INFO  (ProgramLoader) Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64]  
+2026-12-05 17:24:15 DEBUG (ElfHeader) Elf symbol table section .dynsym linked to string table section .dynstr  
+2026-12-05 17:24:15 DEBUG (ElfHeader) Elf relocation table section .rel.dyn linked to symbol table section .dynsym affecting PT_LOAD  
+2026-12-05 17:24:15 DEBUG (ElfHeader) Elf relocation table section .rel.plt linked to symbol table section .dynsym affecting .got  
+2026-12-05 17:24:16 DEBUG (ElfProgramBuilder) Discarding 8-byte alignment/filler segment_2.3 at 03d7f1e8  
+2026-12-05 17:24:16 DEBUG (ElfProgramBuilder) Discarding 1-byte alignment/filler segment_1.11 at 0001ac07  
+2026-12-05 17:24:16 DEBUG (ElfProgramBuilder) Discarding 4-byte alignment/filler segment_1.15 at 005904bc  
+2026-12-05 17:24:16 DEBUG (ElfProgramBuilder) Discarding 4-byte alignment/filler segment_1.17 at 00806144  
+2026-12-05 17:24:16 DEBUG (ElfProgramBuilder) Discarding 4-byte alignment/filler segment_1.19 at 03617dbc  
+2026-12-05 17:24:29 INFO  (ProgramLoader) Additional info:
+Loading file:///home/runner/work/_temp/libil2cpp-decoded.so?MD5=b738363256d2daa3408f7dd9dac71b82...
+Setting block .data.rel.ro.local to read-only
+Setting block .fini_array to read-only
+Setting block .data.rel.ro to read-only
+Setting block segment_2.5 to read-only
+------------------------------------------------
+
+Linking the External Programs of 'libil2cpp-decoded.so' to imported libraries...
+  [liblog.so] -> not found in project
+  [libstdc++.so] -> not found in project
+  [libm.so] -> not found in project
+  [libdl.so] -> not found in project
+  [libc.so] -> not found in project
+  [libanort.so] -> not found in project
+------------------------------------------------
+
+Resolving External Symbols of [/libil2cpp-decoded.so] - 257 unresolved symbols, no external libraries configured - skipping
+  
+2026-12-05 17:24:29 INFO  (HeadlessAnalyzer) IMPORTING: Loaded 0 additional files  
+2026-12-05 17:24:29 INFO  (HeadlessAnalyzer) REPORT: Execute script: GhidraImportIl2CppSymbols.py '/home/runner/work/_temp/ghidra_symbols.csv' '/home/runner/work/_temp/ghidra-symbol-report.json'   
+2026-12-05 17:24:29 INFO  (HeadlessAnalyzer) SCRIPT: /home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/tools/GhidraImportIl2CppSymbols.py  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Machine-readable report: /home/runner/work/_temp/ghidra-symbol-report.json  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Free Fire 1.62.2 IL2CPP label import complete.  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Unique method symbols: 83651  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Labels created: 83651  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Already present: 0  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Addresses outside loaded memory: 0  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Addresses in non-executable blocks: 0  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Failed: 0  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Accounting complete: True  
+2026-12-05 17:24:34 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Program bytes were not modified.  
+2026-12-05 17:24:34 INFO  (HeadlessAnalyzer) REPORT: Execute script: GhidraCreateArmv7Functions.py 'recovery-artifact/armv7-method-index.csv' '/home/runner/work/_temp/ghidra-import-report.json'   
+2026-12-05 17:24:34 INFO  (HeadlessAnalyzer) SCRIPT: /home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/tools/GhidraCreateArmv7Functions.py  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Machine-readable report: /home/runner/work/_temp/ghidra-import-report.json  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Free Fire 1.62.2 ARMv7 function import complete.  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Eligible unique method entries: 52  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Functions created: 52  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Autogenerated functions renamed: 0  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Existing named functions preserved: 0  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Entries inside existing functions skipped: 0  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Addresses outside loaded memory: 0  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Addresses in non-executable blocks: 0  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Disassembly failures: 0  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Function creation/rename failures: 0  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Accounting complete: True  
+2026-12-05 17:24:42 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Program bytes were not modified.  
+2026-12-05 17:24:42 INFO  (HeadlessAnalyzer) REPORT: Execute script: GhidraDecompileIl2CppFunctions.py 'recovery-artifact/armv7-method-index.csv' '/home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/decompiled-methods' '/home/runner/work/_temp/decompiler-report.json'   
+2026-12-05 17:24:42 INFO  (HeadlessAnalyzer) SCRIPT: /home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/tools/GhidraDecompileIl2CppFunctions.py  
+2026-12-05 17:24:42 WARN  (DecompileCallback) Decompiling 00a10ff8, pcode error at 00a10ff8: Unable to resolve constructor at 00a10ff8  
+2026-12-05 17:24:42 WARN  (DecompileCallback) Decompiling 00845c44, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 17:24:42 WARN  (DecompileCallback) Decompiling 00845df8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 17:24:43 WARN  (DecompileCallback) Decompiling 00847738, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 17:24:43 WARN  (DecompileCallback) Decompiling 008477b0, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 17:24:44 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Ghidra native decompilation pass complete.  
+2026-12-05 17:24:44 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Eligible methods: 52  
+2026-12-05 17:24:44 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Functions found: 52  
+2026-12-05 17:24:44 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Decompiled outputs: 52  
+2026-12-05 17:24:44 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Decompilation failures: 0  
+2026-12-05 17:24:44 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Missing functions: 0  
+2026-12-05 17:24:44 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Empty outputs: 0  
+2026-12-05 17:24:44 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Original C# source recovered: no  
+2026-12-05 17:24:44 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Program bytes modified: no  
+2026-12-05 17:24:46 INFO  (LocalFileSystem) /libil2cpp-decoded.so: file created (runner)  
+2026-12-05 17:24:46 INFO  (HeadlessAnalyzer) REPORT: Save succeeded for: /libil2cpp-decoded.so (FF1622:/libil2cpp-decoded.so)  
+2026-12-05 17:24:46 INFO  (HeadlessAnalyzer) REPORT: Import succeeded  
