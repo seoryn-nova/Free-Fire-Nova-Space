@@ -106,6 +106,7 @@ This file does not claim that the original C# bodies have been recovered. It rec
 - [Player factory and match quit control flow](ff1622-player-create-and-quit-flow.md)
 - [UDP transport, packet framing, TEA/GZip paths and reliable tracking](ff1622-udp-transport-and-message-framing.md)
 - [MatchGameClient send/receive, command-type lookup and message dispatch](ff1622-matchgameclient-message-dispatch-pipeline.md)
+- [407 UDP handler registration sites and 406 command IDs](ff1622-message-command-registration-catalogue.md)
 
 These documents are all native-level reconstructions. They do not contain the original C# method bodies.
 
