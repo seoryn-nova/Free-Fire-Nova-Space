@@ -305,8 +305,17 @@ jobs:
           if report_path.is_file():
               report = json.loads(report_path.read_text(encoding="utf-8"))
               summary["decompiler_report"] = report
-              if report.get("total_accounted") != report.get("counts", {}).get("eligible_methods"):
+              counts = report.get("counts", {})
+              if report.get("total_accounted") != counts.get("eligible_methods"):
                   raise SystemExit("Full systems decompiler report did not account for every method entry.")
+              required_zero = (
+                  "decompile_failed", "function_missing", "empty_output",
+                  "shared_function_entry"
+              )
+              nonzero = {key: counts.get(key, 0) for key in required_zero if counts.get(key, 0)}
+              if nonzero:
+                  raise SystemExit("Full-systems decompilation has unresolved function failures: " + json.dumps(nonzero))
+              print("PSEUDOCODE_QUALITY_FLAGS=" + str(counts.get("suspect_pseudocode", 0)))
           else:
               raise SystemExit("Full systems decompiler report was not produced.")
           if not sources:
@@ -356,6 +365,28 @@ jobs:
             full-system-archive-parts/full-system-native-pseudocode.tar.gz.part-
           cp full-system-native-pseudocode.tar.gz.sha256 full-system-archive-parts/
           find full-system-archive-parts -type f -printf '%f %s bytes\n' | sort
+
+      - name: Stage complete Ghidra audit artifact
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p ghidra-audit-artifact
+          for file in full-system-native-pseudocode.tar.gz full-system-native-pseudocode.tar.gz.sha256 full-system-decompilation-summary.json; do
+            if [ -f "$file" ]; then cp "$file" ghidra-audit-artifact/; fi
+          done
+          for file in ghidra-import-report.json full-system-decompiler-report.json ghidra-symbol-report.json ghidra-full-systems-script.log ghidra-full-systems-analysis.log; do
+            if [ -f "$RUNNER_TEMP/$file" ]; then cp "$RUNNER_TEMP/$file" ghidra-audit-artifact/; fi
+          done
+          find ghidra-audit-artifact -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+
+      - name: Upload complete Ghidra audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-full-systems-ghidra-audit-${{ github.run_id }}
+          path: ghidra-audit-artifact/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Publish compressed full-systems recovery to an isolated branch
         if: success()
