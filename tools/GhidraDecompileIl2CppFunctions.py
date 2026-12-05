@@ -12,6 +12,7 @@ import re
 import sys
 
 from ghidra.app.decompiler import DecompInterface
+from ghidra.program.model.address import AddressSet
 
 try:
     script_dir = getScriptDirectory().getAbsolutePath()
@@ -100,6 +101,29 @@ try:
         ))
 
         try:
+            # Re-apply the exact Cpp2IL instruction span immediately before
+            # decompilation. The CSV end address is the final ARM instruction
+            # start; the complete 32-bit instruction occupies end..end+3.
+            end_text = (method.get("end_address") or "").strip()
+            if not end_text:
+                raise ValueError("method index has no end_address")
+            end_value = int(end_text[2:], 16) if end_text.lower().startswith("0x") else int(end_text, 16)
+            expected_end = end_value + 3
+            expected_body = AddressSet(address, toAddr(expected_end))
+            function.setBody(expected_body)
+            actual_body = function.getBody()
+            actual_start = actual_body.getMinAddress()
+            actual_end = actual_body.getMaxAddress()
+            actual_size = int(actual_body.getNumAddresses())
+            expected_size = expected_end - method["address"] + 1
+            if (actual_start != address or actual_end != toAddr(expected_end) or
+                    actual_size != expected_size):
+                raise ValueError(
+                    "function body mismatch: expected %s..0x%X (%d bytes), got %s..%s (%d bytes)" %
+                    (method["address_hex"], expected_end, expected_size,
+                     actual_start, actual_end, actual_size)
+                )
+
             result = decompiler.decompileFunction(function, 45, monitor)
             if result is None or not result.decompileCompleted():
                 counts["decompile_failed"] += 1
@@ -163,6 +187,10 @@ try:
                 "method": method["signature"],
                 "output": filename,
                 "output_bytes": os.path.getsize(destination),
+                "function_body_start": str(function.getBody().getMinAddress()),
+                "function_body_end": str(function.getBody().getMaxAddress()),
+                "function_body_byte_count": int(function.getBody().getNumAddresses()),
+                "function_body_exact": True,
             })
 
         except Exception as exc:
