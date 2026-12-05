@@ -323,6 +323,96 @@ else:
         existing = function_manager.getFunctionAt(address)
         if existing is not None:
             existing_name = existing.getName()
+            end_text = (method.get("end_address") or "").strip()
+            exact_body_applied = False
+            body_gap_bytes = 0
+            carved_overlaps = []
+            demoted_stubs = []
+
+            # Existing Ghidra functions may already exist at the managed RVA,
+            # but their flow-inferred body can start before this entry or extend
+            # past its EHABI boundary. Reconcile them just like newly created
+            # functions; otherwise the decompiler can silently consume another
+            # method's bytes while reporting the requested entrypoint.
+            if end_text:
+                try:
+                    end_value = int(end_text[2:], 16) if end_text.lower().startswith("0x") else int(end_text, 16)
+                    start_value = method["address"]
+                    if end_value < start_value:
+                        raise ValueError("end_address precedes start_address")
+                    body_end_value = end_value + 3
+                    expected_size = body_end_value - start_value + 1
+                    exact_body = AddressSet(address, toAddr(body_end_value))
+
+                    carved_overlaps, unresolved_carves = carve_overlapping_function_bodies(
+                        exact_body, address
+                    )
+                    counts["overlapping_function_bodies_carved"] += len(carved_overlaps)
+                    counts["overlap_carve_unresolved"] += len(unresolved_carves)
+                    if unresolved_carves:
+                        counts["function_failed"] += 1
+                        events.append({
+                            "address": method["address_hex"],
+                            "status": "overlap_carve_unresolved",
+                            "existing_function": existing_name,
+                            "overlapping_functions_carved": carved_overlaps,
+                            "unresolved_overlaps": unresolved_carves,
+                        })
+                        println("Could not safely reconcile existing function at %s." % method["address_hex"])
+                        continue
+
+                    demoted_stubs, unresolved_overlaps, remaining_overlaps = (
+                        demote_imported_one_byte_function_stubs(exact_body, address)
+                    )
+                    counts["imported_stub_functions_demoted_to_labels"] += len(demoted_stubs)
+                    counts["namespace_overlap_unresolved"] += (
+                        len(unresolved_overlaps) + len(remaining_overlaps)
+                    )
+                    if unresolved_overlaps or remaining_overlaps:
+                        counts["function_failed"] += 1
+                        events.append({
+                            "address": method["address_hex"],
+                            "status": "namespace_overlap_unresolved",
+                            "existing_function": existing_name,
+                            "demoted_imported_stubs": demoted_stubs,
+                            "unresolved_overlaps": unresolved_overlaps,
+                            "remaining_overlaps": remaining_overlaps,
+                        })
+                        println("Unresolved namespace overlap for existing function at %s." %
+                                method["address_hex"])
+                        continue
+
+                    existing.setBody(exact_body)
+                    actual_body = existing.getBody()
+                    actual_size = int(actual_body.getNumAddresses())
+                    if (
+                        actual_body.getMinAddress() != address
+                        or actual_body.getMaxAddress() != toAddr(body_end_value)
+                        or actual_size <= 0
+                        or actual_size > expected_size
+                        or not actual_body.contains(address)
+                    ):
+                        raise ValueError(
+                            "reconciled body does not match EHABI bounds: expected %s..0x%X "
+                            "(at most %d bytes), got %s..%s (%d bytes)" % (
+                                method["address_hex"], body_end_value, expected_size,
+                                actual_body.getMinAddress(), actual_body.getMaxAddress(), actual_size
+                            )
+                        )
+                    body_gap_bytes = expected_size - actual_size
+                    exact_body_applied = True
+                except Exception as exc:
+                    counts["function_failed"] += 1
+                    events.append({
+                        "address": method["address_hex"],
+                        "status": "existing_function_body_reconcile_failed",
+                        "existing_function": existing_name,
+                        "error": str(exc),
+                    })
+                    println("Could not reconcile existing function body at %s: %s" %
+                            (method["address_hex"], exc))
+                    continue
+
             if is_default_function_name(existing_name):
                 try:
                     existing.setName(method["suggested_name"], SourceType.USER_DEFINED)
@@ -332,6 +422,10 @@ else:
                         "status": "renamed_existing",
                         "old_name": existing_name,
                         "name": method["suggested_name"],
+                        "exact_body_applied": exact_body_applied,
+                        "function_body_gap_bytes": body_gap_bytes,
+                        "overlapping_functions_carved": carved_overlaps,
+                        "demoted_imported_stubs": demoted_stubs,
                     })
                     println("Renamed %s -> %s" % (existing_name, method["suggested_name"]))
                 except Exception as exc:
@@ -340,15 +434,21 @@ else:
                         "address": method["address_hex"],
                         "status": "rename_failed",
                         "error": str(exc),
+                        "exact_body_applied": exact_body_applied,
                     })
                     println("Could not rename %s: %s" % (method["address_hex"], exc))
             else:
-                # Preserve imported symbols and names assigned by the analyst.
+                # Preserve imported symbols and names assigned by the analyst,
+                # but never preserve a stale flow-inferred body for an exact row.
                 counts["already_present"] += 1
                 events.append({
                     "address": method["address_hex"],
                     "status": "already_present",
                     "name": existing_name,
+                    "exact_body_applied": exact_body_applied,
+                    "function_body_gap_bytes": body_gap_bytes,
+                    "overlapping_functions_carved": carved_overlaps,
+                    "demoted_imported_stubs": demoted_stubs,
                 })
             continue
 
