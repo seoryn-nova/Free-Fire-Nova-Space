@@ -1,0 +1,48 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x861AC4
+ * Type: Player
+ * IL2CPP signature: public void ChangedBattleFlagToGround() { }
+ * Ghidra function: FF1622_Player_public_void_ChangedBattleFlagToGround_00861AC4
+ * Function entry: 00861ac4
+ * Range source: Ghidra flow inference; Cpp2IL end range unavailable
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_Player_public_void_ChangedBattleFlagToGround_00861AC4(undefined4 param_1)
+
+{
+  int unaff_r4;
+  int iVar1;
+  int unaff_r8;
+  undefined8 uStack00000010;
+  undefined8 in_stack_00000018;
+  undefined1 uStack00000028;
+  undefined4 in_stack_0000002c;
+  undefined4 in_stack_00000034;
+  undefined4 in_stack_00000038;
+  undefined4 in_stack_0000003c;
+  undefined4 in_stack_00000040;
+  
+  func_0x00bce5ec(param_1,0);
+  func_0x01f6dbb4();
+  func_0x00bce5e0(&uStack00000028,(undefined8 *)(unaff_r4 + 0x188),0);
+  func_0x00bce5ec(&uStack00000010,0,in_stack_0000002c,0);
+  iVar1 = *(int *)(unaff_r4 + 0x210);
+  *(undefined8 *)(unaff_r4 + 0x188) = uStack00000010;
+  *(undefined8 *)(unaff_r4 + 400) = in_stack_00000018;
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01006a6c(iVar1,0);
+  *(undefined1 *)(unaff_r4 + 0x331) = 0;
+  func_0x00820708();
+  if (unaff_r8 == 1) {
+    func_0x00823960();
+  }
+  func_0x00828e00();
+  return;
+}
+
+
