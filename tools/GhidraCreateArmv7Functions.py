@@ -239,7 +239,10 @@ else:
                             int(actual_body.getNumAddresses()) == body_end_value - start_value + 1
                         ))
                     ) if exact_body else None,
-                    "range_kind": "exact_cpp2il" if exact_body else "ghidra_flow_inferred",
+                    "range_kind": method.get("range_source") or (
+                        "cpp2il_exact_disassembly" if exact_body else "ghidra_flow_inferred"
+                    ),
+                    "native_instruction_count": method.get("native_instruction_count") or None,
                 })
         except Exception as exc:
             counts["function_failed"] += 1
