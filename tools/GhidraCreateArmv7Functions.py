@@ -160,65 +160,58 @@ else:
                 continue
 
         try:
-            # Cpp2IL's method index contains exact native method ranges.
-            # Use those boundaries rather than letting Ghidra's flow analysis
-            # absorb adjacent IL2CPP methods into one oversized function.
             end_text = (method.get("end_address") or "").strip()
-            if not end_text:
-                raise ValueError("method index has no end_address")
-            if end_text.lower().startswith("0x"):
-                end_value = int(end_text[2:], 16)
+            if end_text:
+                # Exact Cpp2IL range: end_address is the start of the final
+                # ARM instruction, so include all four bytes in the AddressSet.
+                end_value = int(end_text[2:], 16) if end_text.lower().startswith("0x") else int(end_text, 16)
+                start_value = method["address"]
+                if end_value < start_value:
+                    raise ValueError("end_address precedes start_address")
+                body_end_value = end_value + 3
+                body = AddressSet(address, toAddr(body_end_value))
+                function = function_manager.createFunction(
+                    method["suggested_name"], address, body, SourceType.USER_DEFINED
+                )
+                if function is not None:
+                    function.setBody(body)
+                exact_body = True
             else:
-                end_value = int(end_text, 16)
+                # For the expanded catalogue, Cpp2IL supplies an entry point
+                # but not a trustworthy end. Let Ghidra discover the body by
+                # disassembling control flow, then record its inferred span.
+                function = createFunction(address, method["suggested_name"])
+                if function is None:
+                    function = function_manager.getFunctionAt(address)
+                exact_body = False
 
-            start_value = method["address"]
-            if end_value < start_value:
-                raise ValueError("end_address precedes start_address")
-
-            # Cpp2IL's end_address is the address of the final ARMv7
-            # instruction (inclusive at instruction granularity). Ghidra's
-            # AddressSet uses byte addresses, so include all four bytes of
-            # that final 32-bit ARM instruction.
-            body_end_value = end_value + 3
-            body = AddressSet(address, toAddr(body_end_value))
-
-            function = function_manager.createFunction(
-                method["suggested_name"],
-                address,
-                body,
-                SourceType.USER_DEFINED,
-            )
-            if function is not None:
-                # Enforce the source-derived range again after creation so
-                # a flow-derived/default body cannot silently absorb neighbours.
-                function.setBody(body)
             if function is None:
                 counts["function_failed"] += 1
                 events.append({
                     "address": method["address_hex"],
                     "status": "function_creation_failed",
-                    "reason": "Ghidra returned no function for the bounded method body",
-                    "body_end": "0x%X" % body_end_value,
+                    "reason": "Ghidra did not create a function at the indexed entry",
+                    "range_kind": "exact" if exact_body else "flow_inferred",
                 })
-                println("Ghidra did not create a bounded function at %s" %
-                        method["address_hex"])
+                println("Ghidra did not create a function at %s" % method["address_hex"])
             else:
+                actual_body = function.getBody()
                 counts["created"] += 1
                 events.append({
                     "address": method["address_hex"],
                     "status": "created",
                     "name": function.getName(),
-                    "body_start": method["address_hex"],
-                    "body_end": "0x%X" % body_end_value,
-                    "actual_body_start": str(function.getBody().getMinAddress()),
-                    "actual_body_end": str(function.getBody().getMaxAddress()),
-                    "actual_body_byte_count": int(function.getBody().getNumAddresses()),
+                    "actual_body_start": str(actual_body.getMinAddress()),
+                    "actual_body_end": str(actual_body.getMaxAddress()),
+                    "actual_body_byte_count": int(actual_body.getNumAddresses()),
                     "body_matches_method_index": (
-                        function.getBody().getMinAddress() == address and
-                        function.getBody().getMaxAddress() == toAddr(body_end_value) and
-                        int(function.getBody().getNumAddresses()) == body_end_value - start_value + 1
-                    ),
-                    "body_bounded_from_method_index": True,
+                        actual_body.getMinAddress() == address and
+                        (not exact_body or (
+                            actual_body.getMaxAddress() == toAddr(body_end_value) and
+                            int(actual_body.getNumAddresses()) == body_end_value - start_value + 1
+                        ))
+                    ) if exact_body else None,
+                    "range_kind": "exact_cpp2il" if exact_body else "ghidra_flow_inferred",
                 })
         except Exception as exc:
             counts["function_failed"] += 1
