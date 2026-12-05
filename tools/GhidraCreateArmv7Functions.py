@@ -18,6 +18,7 @@ except Exception:
     pass
 
 from ghidra.program.model.symbol import SourceType
+from ghidra.program.model.address import AddressSet
 from armv7_function_import import is_default_function_name, load_method_records
 
 
@@ -159,22 +160,52 @@ else:
                 continue
 
         try:
-            function = createFunction(address, method["suggested_name"])
-            if function is None:
-                function = function_manager.getFunctionAt(address)
+            # Cpp2IL's method index contains exact native method ranges.
+            # Use those boundaries rather than letting Ghidra's flow analysis
+            # absorb adjacent IL2CPP methods into one oversized function.
+            end_text = (method.get("end_address") or "").strip()
+            if not end_text:
+                raise ValueError("method index has no end_address")
+            if end_text.lower().startswith("0x"):
+                end_value = int(end_text[2:], 16)
+            else:
+                end_value = int(end_text, 16)
+
+            start_value = method["address"]
+            if end_value < start_value:
+                raise ValueError("end_address precedes start_address")
+
+            # end_address is exclusive in the Cpp2IL index. One entry in
+            # this target index has a zero-length range but one instruction;
+            # retain a single address for that degenerate record.
+            body_end_value = end_value - 1 if end_value > start_value else start_value
+            body = AddressSet(address, toAddr(body_end_value))
+
+            function = function_manager.createFunction(
+                method["suggested_name"],
+                address,
+                body,
+                SourceType.USER_DEFINED,
+            )
             if function is None:
                 counts["function_failed"] += 1
                 events.append({
                     "address": method["address_hex"],
                     "status": "function_creation_failed",
+                    "reason": "Ghidra returned no function for the bounded method body",
+                    "body_end": "0x%X" % body_end_value,
                 })
-                println("Ghidra did not create a function at %s" % method["address_hex"])
+                println("Ghidra did not create a bounded function at %s" %
+                        method["address_hex"])
             else:
                 counts["created"] += 1
                 events.append({
                     "address": method["address_hex"],
                     "status": "created",
                     "name": function.getName(),
+                    "body_start": method["address_hex"],
+                    "body_end": "0x%X" % body_end_value,
+                    "body_bounded_from_method_index": True,
                 })
         except Exception as exc:
             counts["function_failed"] += 1
@@ -183,7 +214,8 @@ else:
                 "status": "function_creation_failed",
                 "error": str(exc),
             })
-            println("Function creation error at %s: %s" % (method["address_hex"], exc))
+            println("Bounded function creation error at %s: %s" %
+                    (method["address_hex"], exc))
 
     total_accounted = sum(counts.values())
     report = {
