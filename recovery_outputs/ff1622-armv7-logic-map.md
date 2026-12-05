@@ -105,6 +105,7 @@ This file does not claim that the original C# bodies have been recovered. It rec
 - [PCMatchGameClient receive packet dispatch](ff1622-packet-receive-dispatch.md)
 - [Player factory and match quit control flow](ff1622-player-create-and-quit-flow.md)
 - [UDP transport, packet framing, TEA/GZip paths and reliable tracking](ff1622-udp-transport-and-message-framing.md)
+- [MatchGameClient send/receive, command-type lookup and message dispatch](ff1622-matchgameclient-message-dispatch-pipeline.md)
 
 These documents are all native-level reconstructions. They do not contain the original C# method bodies.
 
