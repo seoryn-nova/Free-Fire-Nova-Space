@@ -84,6 +84,8 @@ jobs:
           PY
           python tools/build_ff1622_full_system_method_index.py \
             --methods recovery-artifact/symbol-index/methods.csv \
+            --elf "${{ runner.temp }}/libil2cpp-decoded.so" \
+            --validation-method-index recovery-artifact/armv7-method-index.csv \
             --output recovery-artifact/ff1622-full-system-method-index.csv \
             --report recovery-artifact/ff1622-full-system-method-index-report.json
           cp recovery-artifact/symbol-index/ghidra_symbols.csv "${{ runner.temp }}/ghidra_symbols.csv"
@@ -102,9 +104,15 @@ jobs:
               rows = list(csv.DictReader(handle))
           addresses = {row["start_address"] for row in rows}
           if len(rows) < 13000 or len(addresses) != len(rows):
-              raise SystemExit("Expanded index did not contain at least 13,000 unique native entries.")
-          if any(row["end_address"].strip() for row in rows):
-              raise SystemExit("Expected Ghidra-inferred ranges, but an end_address was populated.")
+              raise SystemExit("Full-systems index did not contain at least 13,000 unique native entries.")
+          if any(not row["end_address"].strip() for row in rows):
+              raise SystemExit("EHABI-backed index contains a method without an end address.")
+          if any(int(row["body_size_bytes"]) <= 0 or int(row["body_size_bytes"]) % 4 for row in rows):
+              raise SystemExit("An EHABI-derived method range is not ARM instruction aligned.")
+          if report.get("validation_sample_status") != "PASS" or report.get("validation_sample_ranges_exact") != 52:
+              raise SystemExit("The 52-method native disassembly boundary validation failed.")
+          if report.get("range_success_count") != len(rows):
+              raise SystemExit("Not every selected method received a bounded native range.")
           print(json.dumps(report, indent=2))
           PY
 
@@ -122,7 +130,7 @@ jobs:
           ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
           test -x "$ghidra_home/support/pyghidraRun"
 
-      - name: Import symbols, infer function bodies, and decompile core logic
+      - name: Import symbols, create EHABI-bounded function bodies, and decompile full systems
         run: |
           set -euo pipefail
           ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
@@ -171,7 +179,7 @@ jobs:
               "architecture": "ARMv7",
               "native_pseudocode_files": len(sources),
               "outputs": [{"file": p.name, "bytes": p.stat().st_size} for p in sources],
-              "range_policy": "Ghidra control-flow inferred; not exact Cpp2IL end ranges",
+              "range_policy": "ARM EHABI .ARM.exidx plus next managed RVA; 52 Cpp2IL-disassembly ranges validated exactly",
               "original_csharp_recovered": False,
               "program_bytes_modified": False,
           }
