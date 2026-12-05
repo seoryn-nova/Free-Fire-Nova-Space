@@ -68,7 +68,9 @@ function_manager = currentProgram.getFunctionManager()
 counts = {
     "eligible_methods": len(methods),
     "functions_found": 0,
+    "functions_shared": 0,
     "decompiled": 0,
+    "suspect_pseudocode": 0,
     "decompile_failed": 0,
     "function_missing": 0,
     "empty_output": 0,
@@ -80,6 +82,17 @@ try:
         monitor.checkCancelled()
         address = toAddr(method["address"])
         function = function_manager.getFunctionAt(address)
+        shared_function = False
+        has_exact_range = bool((method.get("end_address") or "").strip())
+
+        # Some metadata RVAs point into a Ghidra-discovered body rather than
+        # to an independent function entry (shared/generic/native aliases).
+        # Preserve that relationship instead of dropping it as "missing".
+        if function is None and not has_exact_range:
+            function = function_manager.getFunctionContaining(address)
+            if function is not None and function.getEntryPoint() != address:
+                shared_function = True
+                counts["functions_shared"] += 1
 
         if function is None:
             counts["function_missing"] += 1
@@ -108,7 +121,7 @@ try:
             # If Cpp2IL supplied an end address, clamp and validate the
             # exact span. Otherwise retain the function body inferred by Ghidra.
             end_text = (method.get("end_address") or "").strip()
-            body_is_exact = bool(end_text)
+            body_is_exact = bool(end_text) and not shared_function
             if body_is_exact:
                 end_value = int(end_text[2:], 16) if end_text.lower().startswith("0x") else int(end_text, 16)
                 expected_end = end_value + 3
@@ -166,6 +179,18 @@ try:
                 })
                 continue
 
+            instruction_count = method.get("native_instruction_count")
+            try:
+                instruction_count = int(instruction_count) if instruction_count not in (None, "") else None
+            except Exception:
+                instruction_count = None
+            suspicious = (
+                instruction_count is not None and instruction_count > 0 and
+                len(body) > max(4096, instruction_count * 256)
+            )
+            if suspicious:
+                counts["suspect_pseudocode"] += 1
+
             filename = "%04d_%s_%s.c" % (
                 index,
                 method["address_hex"].replace("0x", ""),
@@ -179,13 +204,21 @@ try:
                 " * Type: %s\n"
                 " * IL2CPP signature: %s\n"
                 " * Ghidra function: %s\n"
+                " * Function entry: %s\n"
+                " * Range source: %s\n"
                 " * NOTE: native decompiler pseudocode; not original C# source.\n"
+                "%s"
                 " */\n\n"
             ) % (
                 method["address_hex"],
                 method["type"],
                 method["signature"],
                 function.getName(),
+                str(function.getEntryPoint()),
+                "containing_function_shared" if shared_function else (
+                    "cpp2il_exact" if body_is_exact else "ghidra_flow_inferred"
+                ),
+                " * WARNING: output size is disproportionate to native instruction count; verify before reuse.\n" if suspicious else "",
             )
             _write_utf8(destination, header + body + "\n")
             counts["decompiled"] += 1
@@ -200,7 +233,13 @@ try:
                 "function_body_end": str(function.getBody().getMaxAddress()),
                 "function_body_byte_count": int(function.getBody().getNumAddresses()),
                 "function_body_exact": body_is_exact,
-                "function_body_source": "cpp2il_exact" if body_is_exact else "ghidra_flow_inferred",
+                "function_body_source": "containing_function_shared" if shared_function else (
+                    "cpp2il_exact" if body_is_exact else "ghidra_flow_inferred"
+                ),
+                "function_entry": str(function.getEntryPoint()),
+                "method_entry_offset_in_function": int(address.subtract(function.getEntryPoint())),
+                "native_instruction_count": instruction_count,
+                "pseudocode_suspect": suspicious,
             })
 
         except Exception as exc:
