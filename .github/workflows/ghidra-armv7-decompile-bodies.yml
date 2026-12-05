@@ -268,9 +268,10 @@ jobs:
 
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
 
-          report_path = Path("$RUNNER_TEMP/expanded-decompiler-report.json")
+          report_path = Path(os.environ["RUNNER_TEMP"]) / "expanded-decompiler-report.json"
           output = Path("expanded-decompiled-methods")
           report = json.loads(report_path.read_text(encoding="utf-8"))
           sources = sorted(output.glob("*.c"))
