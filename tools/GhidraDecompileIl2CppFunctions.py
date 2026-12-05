@@ -69,6 +69,7 @@ counts = {
     "eligible_methods": len(methods),
     "functions_found": 0,
     "functions_shared": 0,
+    "shared_function_entry": 0,
     "decompiled": 0,
     "suspect_pseudocode": 0,
     "decompile_failed": 0,
@@ -101,6 +102,23 @@ try:
                 "status": "function_missing",
                 "method": method["signature"],
                 "type": method["type"],
+            })
+            continue
+
+        if shared_function:
+            # The native entry is inside another function's body. Do not
+            # label the containing function's pseudocode as this method's
+            # implementation; preserve the alias/overlap as its own status.
+            counts["shared_function_entry"] += 1
+            events.append({
+                "address": method["address_hex"],
+                "status": "shared_function_entry",
+                "method": method["signature"],
+                "containing_function": function.getName(),
+                "function_entry": str(function.getEntryPoint()),
+                "function_body_start": str(function.getBody().getMinAddress()),
+                "function_body_end": str(function.getBody().getMaxAddress()),
+                "method_entry_offset_in_function": int(address.subtract(function.getEntryPoint())),
             })
             continue
 
@@ -260,7 +278,8 @@ finally:
 
 total_accounted = (
     counts["decompiled"] + counts["decompile_failed"] +
-    counts["function_missing"] + counts["empty_output"]
+    counts["function_missing"] + counts["empty_output"] +
+    counts["shared_function_entry"]
 )
 report = {
     "target": "Free Fire 1.62.2",
