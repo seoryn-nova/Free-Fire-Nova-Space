@@ -101,5 +101,6 @@ This file does not claim that the original C# bodies have been recovered. It rec
 - [MatchGame lifecycle, scene setup and teardown](ff1622-matchgame-lifecycle-control-flow.md)
 - [COWGameBase shared lifecycle and match classification](ff1622-cowgamebase-control-flow.md)
 - [PCMatchGameClient receive packet dispatch](ff1622-packet-receive-dispatch.md)
+- [Player factory and match quit control flow](ff1622-player-create-and-quit-flow.md)
 
 These documents are all native-level reconstructions. They do not contain the original C# method bodies.
