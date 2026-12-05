@@ -1,0 +1,71 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0xC345C4
+ * Type: PlayerNetwork
+ * IL2CPP signature: public bool CanUseTreasureMap() { }
+ * Ghidra function: FF1622_PlayerNetwork_public_bool_CanUseTreasureMap_00C345C4
+ * Function entry: 00c345c4
+ * Range source: ARM_EHABI_EXIDX_plus_next_managed_RVA
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_PlayerNetwork_public_bool_CanUseTreasureMap_00C345C4(void)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  undefined4 extraout_r1;
+  int unaff_r4;
+  int unaff_r5;
+  int unaff_r6;
+  int unaff_r7;
+  undefined8 uVar3;
+  
+  if (unaff_r6 == 0) {
+    func_0x0079f71c(0);
+  }
+  if ((unaff_r7 != 0) && (iVar1 = func_0x007ae0cc(), iVar1 == 0)) {
+    uVar2 = func_0x007a0dd8();
+    func_0x0079f670(uVar2,0,0);
+  }
+  if (*(int *)(unaff_r6 + 0xc) == 0) {
+    uVar2 = func_0x007a068c();
+    func_0x0079f670(uVar2,0,0);
+  }
+  *(int *)(unaff_r6 + 0x10) = unaff_r7;
+  if (unaff_r5 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x0085b8ac();
+  iVar1 = *(int *)(unaff_r4 + 0xc);
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  iVar1 = func_0x008141f4(iVar1,0);
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x012b627c(iVar1,0);
+  iVar1 = *(int *)(unaff_r4 + 0xc);
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  iVar1 = func_0x00809b00(iVar1,0);
+  if (iVar1 == 1) {
+    if (((*(byte *)(**(int **)(iRam00c3472c + 0xc346bc) + 0xbf) & 2) != 0) &&
+       (*(int *)(**(int **)(iRam00c3472c + 0xc346bc) + 0x70) == 0)) {
+      func_0x00785150();
+    }
+    uVar3 = func_0x011c46dc(0);
+    uVar2 = (undefined4)((ulonglong)uVar3 >> 0x20);
+    if ((int)uVar3 == 0) {
+      func_0x0079f71c(0);
+      uVar2 = extraout_r1;
+    }
+    func_0x01e96e2c((int)uVar3,uVar2,0x40000,0);
+  }
+  return;
+}
+
+

@@ -1,0 +1,43 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x88A86C
+ * Type: Player
+ * IL2CPP signature: protected void MXKk^o(float }x[tOF, float OsUltaA) { }
+ * Ghidra function: FF1622_Player_protected_void_M_XKk_o_0088A86C
+ * Function entry: 0088a86c
+ * Range source: ARM_EHABI_EXIDX_next_entry
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+bool FF1622_Player_protected_void_M_XKk_o_0088A86C(undefined4 *param_1)
+
+{
+  undefined4 uVar1;
+  float fVar2;
+  bool bVar3;
+  int unaff_r4;
+  uint in_fpscr;
+  float fVar4;
+  
+  func_0x00775e50(*param_1);
+  *(undefined1 *)(iRam0088a910 + 0x88a884) = 1;
+  if (*(int *)(unaff_r4 + 0x20) == 0) {
+    bVar3 = false;
+  }
+  else {
+    uVar1 = func_0x01f24160(*(int *)(unaff_r4 + 0x20),0x4d,
+                            **(undefined4 **)(iRam0088a914 + 0x88a898));
+    fVar4 = (float)VectorSignedToFloat(uVar1,(byte)(in_fpscr >> 0x16) & 3);
+    fVar4 = fVar4 / fRam0088a918;
+    if (((*(byte *)(**(int **)(iRam0088a91c + 0x88a8b8) + 0xbf) & 2) != 0) &&
+       (*(int *)(**(int **)(iRam0088a91c + 0x88a8b8) + 0x70) == 0)) {
+      func_0x00785150();
+    }
+    fVar2 = (float)func_0x011df334(0);
+    bVar3 = fVar2 < fVar4;
+  }
+  return bVar3;
+}
+
+

@@ -1,0 +1,56 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x80E2A8
+ * Type: Player
+ * IL2CPP signature: public void AddEPSurroundEffect(int EmJdfCs = 1, bool WoCfBgE = True) { }
+ * Ghidra function: FF1622_Player_public_void_AddEPSurroundEffect_0080E2A8
+ * Function entry: 0080e2a8
+ * Range source: ARM_EHABI_EXIDX_next_entry
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_Player_public_void_AddEPSurroundEffect_0080E2A8(undefined4 param_1,int param_2)
+
+{
+  int iVar1;
+  undefined4 uVar2;
+  int iVar3;
+  int unaff_r4;
+  int *piVar4;
+  undefined4 uVar5;
+  
+  if (param_2 == 0) {
+    func_0x00785150();
+  }
+  iVar1 = func_0x027d5e2c(**(undefined4 **)(iRam0080e3b8 + 0x80e2c0));
+  piVar4 = *(int **)(unaff_r4 + 0x48);
+  if (piVar4 == (int *)0x0) {
+    func_0x0079f71c(0);
+  }
+  uVar2 = (**(code **)(*piVar4 + 0x1f0))(piVar4,*(undefined4 *)(*piVar4 + 500));
+  uVar5 = *(undefined4 *)(unaff_r4 + 0x40);
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01f943a8(iVar1,uVar2,uVar5,1);
+  iVar1 = *(int *)(unaff_r4 + 0x44);
+  *(undefined4 *)(unaff_r4 + 0x40) = 0;
+  if (iVar1 != 0) {
+    iVar3 = **(int **)(iRam0080e3bc + 0x80e340);
+    if (((*(byte *)(iVar3 + 0xbf) & 2) != 0) && (*(int *)(iVar3 + 0x70) == 0)) {
+      func_0x00785150();
+      iVar1 = *(int *)(unaff_r4 + 0x44);
+      iVar3 = **(int **)(iRam0080e3c0 + 0x80e36c);
+    }
+    iVar3 = **(int **)(iVar3 + 0x5c);
+    if (iVar3 == 0) {
+      func_0x0079f71c(0);
+    }
+    func_0x01f5967c(iVar3,iVar1,0);
+    *(undefined4 *)(unaff_r4 + 0x44) = 0;
+  }
+  return;
+}
+
+

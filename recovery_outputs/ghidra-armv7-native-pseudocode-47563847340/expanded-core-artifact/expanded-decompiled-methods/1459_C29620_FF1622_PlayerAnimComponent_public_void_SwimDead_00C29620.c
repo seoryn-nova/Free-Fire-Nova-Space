@@ -1,0 +1,40 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0xC29620
+ * Type: PlayerAnimComponent
+ * IL2CPP signature: public void SwimDead() { }
+ * Ghidra function: FF1622_PlayerAnimComponent_public_void_SwimDead_00C29620
+ * Function entry: 00c29620
+ * Range source: ARM_EHABI_EXIDX_next_entry
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_PlayerAnimComponent_public_void_SwimDead_00C29620(void)
+
+{
+  int unaff_r4;
+  int iVar1;
+  undefined4 uStack0000001c;
+  undefined4 in_stack_00000020;
+  undefined4 in_stack_00000024;
+  
+  func_0x00c20684();
+  iVar1 = *(int *)(unaff_r4 + 0x224);
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  iVar1 = func_0x02812ee8(iVar1,0);
+  if (((*(byte *)(**(int **)(iRam00c296d4 + 0xc2965c) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(iRam00c296d4 + 0xc2965c) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  func_0x029f82d0(&uStack0000001c,0);
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x02a022bc(iVar1,uStack0000001c,in_stack_00000020,in_stack_00000024);
+  return;
+}
+
+

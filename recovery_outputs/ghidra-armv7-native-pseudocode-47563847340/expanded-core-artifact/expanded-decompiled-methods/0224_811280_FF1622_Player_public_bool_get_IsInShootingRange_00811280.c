@@ -1,0 +1,72 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x811280
+ * Type: Player
+ * IL2CPP signature: public bool get_IsInShootingRange() { }
+ * Ghidra function: FF1622_Player_public_bool_get_IsInShootingRange_00811280
+ * Function entry: 00811280
+ * Range source: ARM_EHABI_EXIDX_next_entry
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+undefined4 FF1622_Player_public_bool_get_IsInShootingRange_00811280(void)
+
+{
+  int iVar1;
+  uint uVar2;
+  undefined4 uVar3;
+  int iVar4;
+  uint uVar5;
+  undefined4 unaff_r6;
+  int iVar6;
+  int *piVar7;
+  int *piVar8;
+  
+  iVar1 = func_0x00bce2e0();
+  if ((iVar1 != 0) && (uVar2 = *(uint *)(iVar1 + 0xc), 0 < (int)uVar2)) {
+    iVar6 = iVar1 + 0x10;
+    uVar5 = 0;
+    piVar7 = *(int **)(FF1622_Player_public_bool_get_IsInVideioRoom_008112B8 + iRam008113e4);
+    piVar8 = *(int **)(iRam008113e8 + 0x8112c0);
+    do {
+      if (uVar2 <= uVar5) {
+        uVar3 = func_0x007a068c();
+        func_0x0079f670(uVar3,0,0);
+      }
+      uVar3 = *(undefined4 *)(iVar6 + uVar5 * 4);
+      if (((*(byte *)(*piVar7 + 0xbf) & 2) != 0) && (*(int *)(*piVar7 + 0x70) == 0)) {
+        func_0x00785150();
+      }
+      iVar4 = func_0x00bcdf38(uVar3,0,0);
+      if (iVar4 == 1) {
+        if (*(uint *)(iVar1 + 0xc) <= uVar5) {
+          uVar3 = func_0x007a068c();
+          func_0x0079f670(uVar3,0,0);
+        }
+        iVar4 = *(int *)(iVar6 + uVar5 * 4);
+        if (iVar4 == 0) {
+          func_0x0079f71c(0);
+        }
+        uVar3 = func_0x00bce22c(iVar4,0);
+        if (((*(byte *)(*piVar8 + 0xbf) & 2) != 0) && (*(int *)(*piVar8 + 0x70) == 0)) {
+          func_0x00785150();
+        }
+        iVar4 = func_0x027a4704(uVar3);
+        if (iVar4 == 1) {
+          if (*(uint *)(iVar1 + 0xc) <= uVar5) {
+            uVar3 = func_0x007a068c();
+            func_0x0079f670(uVar3,0,0);
+          }
+          return *(undefined4 *)(iVar6 + uVar5 * 4);
+        }
+      }
+      uVar2 = *(uint *)(iVar1 + 0xc);
+      uVar5 = uVar5 + 1;
+    } while ((int)uVar5 < (int)uVar2);
+    unaff_r6 = 0;
+  }
+  return unaff_r6;
+}
+
+

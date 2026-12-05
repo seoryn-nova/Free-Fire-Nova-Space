@@ -1,0 +1,288 @@
+{
+  "target": "Free Fire 1.62.2",
+  "architecture": "ARMv7",
+  "source": "recovery-artifact/symbol-index/methods.csv",
+  "source_elf": "/home/runner/work/_temp/libil2cpp-decoded.so",
+  "source_ehabi_section": ".ARM.exidx",
+  "output": "recovery-artifact/ff1622-expanded-method-index.csv",
+  "selected_managed_method_rows_with_valid_rva": 2775,
+  "unique_native_entry_points": 2775,
+  "shared_or_duplicate_rva_aliases_skipped": 0,
+  "selected_methods_without_native_rva_skipped": 19,
+  "selected_type_count": 52,
+  "body_ranges_available": 2775,
+  "body_ranges_missing": 0,
+  "range_success_count": 2775,
+  "range_missing_count": 0,
+  "exact_ehabi_function_entry_count": 2178,
+  "ranges_split_at_next_managed_entry_inside_ehabi_region": 597,
+  "total_indexed_native_body_bytes": 1126644,
+  "body_range_policy": "end_exclusive = min(next .ARM.exidx function entry, next managed RVA across all assemblies); end_address = end_exclusive - 4",
+  "validation_sample_methods": 52,
+  "validation_sample_ranges_exact": 52,
+  "validation_sample_status": "PASS",
+  "body_ranges_are_instruction_aligned": true,
+  "types": [
+    {
+      "namespace": "COW",
+      "type": "COWGameBase",
+      "native_entries": 5
+    },
+    {
+      "namespace": "COW",
+      "type": "GameConfig",
+      "native_entries": 192
+    },
+    {
+      "namespace": "COW",
+      "type": "GameStartup",
+      "native_entries": 22
+    },
+    {
+      "namespace": "COW",
+      "type": "MatchGame",
+      "native_entries": 52
+    },
+    {
+      "namespace": "COW",
+      "type": "NetworkImpl",
+      "native_entries": 2
+    },
+    {
+      "namespace": "COW",
+      "type": "PCMatchGameClient",
+      "native_entries": 7
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "ActSkillManager",
+      "native_entries": 19
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "ActionSkillPawn",
+      "native_entries": 30
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "AttackableEntity",
+      "native_entries": 20
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "AutoFireWeapon",
+      "native_entries": 12
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "HitDetectColliderHelper",
+      "native_entries": 31
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "LevelDamageZone",
+      "native_entries": 19
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "LevelObjectAttackableEntity",
+      "native_entries": 5
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "LevelRevivePoint",
+      "native_entries": 15
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "LevelReviveTower",
+      "native_entries": 14
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "LevelVehicle",
+      "native_entries": 38
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "LevelWeaponBox",
+      "native_entries": 12
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "MultiControllerVehicle",
+      "native_entries": 58
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "NetworkAIPawn",
+      "native_entries": 128
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "NetworkPet",
+      "native_entries": 57
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "NewPlayerAnimationSystemComponent",
+      "native_entries": 79
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "NewPlayerSRAnimationSystemComponent",
+      "native_entries": 10
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "Parachute",
+      "native_entries": 4
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "ParachutejumpCarController",
+      "native_entries": 55
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "Player",
+      "native_entries": 1110
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "PlayerAnimComponent",
+      "native_entries": 76
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "PlayerAttributes",
+      "native_entries": 108
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "PlayerAudioComponent",
+      "native_entries": 20
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "PlayerControl",
+      "native_entries": 4
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "PlayerNetwork",
+      "native_entries": 102
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "PlayerNetworkToken",
+      "native_entries": 5
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "PlayerReaper",
+      "native_entries": 37
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "PlayerWereWolves",
+      "native_entries": 38
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "Vehicle",
+      "native_entries": 174
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "VehicleJumpController",
+      "native_entries": 48
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "WeaponAnimComponent",
+      "native_entries": 10
+    },
+    {
+      "namespace": "COW.GamePlay",
+      "type": "WeaponShield",
+      "native_entries": 14
+    },
+    {
+      "namespace": "GCommon",
+      "type": "MatchGameClient",
+      "native_entries": 7
+    },
+    {
+      "namespace": "GCommon",
+      "type": "NetworkByteStream",
+      "native_entries": 6
+    },
+    {
+      "namespace": "GCommon",
+      "type": "NetworkClient",
+      "native_entries": 6
+    },
+    {
+      "namespace": "GCommon",
+      "type": "NetworkCryptologyUtil",
+      "native_entries": 9
+    },
+    {
+      "namespace": "GCommon",
+      "type": "NetworkMessageDispatcher",
+      "native_entries": 6
+    },
+    {
+      "namespace": "GCommon",
+      "type": "NetworkSession",
+      "native_entries": 11
+    },
+    {
+      "namespace": "GCommon",
+      "type": "NetworkZipUtil",
+      "native_entries": 2
+    },
+    {
+      "namespace": "GCommon",
+      "type": "ReplicationData",
+      "native_entries": 1
+    },
+    {
+      "namespace": "GCommon",
+      "type": "ReplicationDataPool",
+      "native_entries": 2
+    },
+    {
+      "namespace": "GCommon",
+      "type": "ReplicationEntity",
+      "native_entries": 12
+    },
+    {
+      "namespace": "GCommon",
+      "type": "UDPChecksum",
+      "native_entries": 5
+    },
+    {
+      "namespace": "GCommon",
+      "type": "UDPClientMessageBase",
+      "native_entries": 23
+    },
+    {
+      "namespace": "GCommon",
+      "type": "UDPMsgPacket",
+      "native_entries": 11
+    },
+    {
+      "namespace": "GCommon",
+      "type": "UDPReliableTracking",
+      "native_entries": 14
+    },
+    {
+      "namespace": "GCommon",
+      "type": "UDPSession",
+      "native_entries": 28
+    }
+  ],
+  "original_csharp_recovered": false
+}

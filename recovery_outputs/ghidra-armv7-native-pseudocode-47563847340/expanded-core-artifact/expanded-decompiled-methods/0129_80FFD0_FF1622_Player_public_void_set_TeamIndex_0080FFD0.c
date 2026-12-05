@@ -1,0 +1,29 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x80FFD0
+ * Type: Player
+ * IL2CPP signature: public void set_TeamIndex(int IyxY|Aa) { }
+ * Ghidra function: FF1622_Player_public_void_set_TeamIndex_0080FFD0
+ * Function entry: 0080ffd0
+ * Range source: ARM_EHABI_EXIDX_plus_next_managed_RVA
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FF1622_Player_public_void_set_TeamIndex_0080FFD0(void)
+
+{
+  int unaff_r4;
+  undefined4 unaff_r5;
+  
+  func_0x00bce0f4();
+  *(undefined4 *)(unaff_r4 + 0x30) = unaff_r5;
+                    /* WARNING: Could not recover jumptable at 0x00bcdf48. Too many branches */
+                    /* WARNING: Treating indirect jump as call */
+  (*(code *)(&UNK_00bcdf50 + _UNK_00bcdf4c))();
+  return;
+}
+
+

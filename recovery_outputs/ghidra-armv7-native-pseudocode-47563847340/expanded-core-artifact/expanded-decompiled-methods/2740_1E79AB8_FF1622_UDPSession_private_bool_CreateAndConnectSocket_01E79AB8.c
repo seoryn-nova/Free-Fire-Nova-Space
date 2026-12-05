@@ -1,0 +1,64 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x1E79AB8
+ * Type: UDPSession
+ * IL2CPP signature: private bool CreateAndConnectSocket(IPEndPoint endPoint, bool isReconnect = False) { }
+ * Ghidra function: FF1622_UDPSession_private_bool_CreateAndConnectSocket_01E79AB8
+ * Function entry: 01e79ab8
+ * Range source: ARM_EHABI_EXIDX_next_entry
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_UDPSession_private_bool_CreateAndConnectSocket_01E79AB8(undefined4 param_1)
+
+{
+  undefined4 uVar1;
+  int iVar2;
+  undefined4 *puVar3;
+  code *pcVar4;
+  int unaff_r4;
+  int unaff_r5;
+  int iVar5;
+  int iVar6;
+  int iVar7;
+  uint uVar8;
+  undefined4 in_stack_00000000;
+  undefined4 in_stack_00000004;
+  
+  *(undefined4 *)(unaff_r4 + 0x18) = param_1;
+  *(undefined4 *)(unaff_r4 + 8) = param_1;
+  *(undefined4 *)(unaff_r4 + 0xc) = param_1;
+  *(undefined4 *)(unaff_r4 + 0x10) = 1;
+  *(undefined1 *)(unaff_r4 + 0x14) = 0;
+  iVar5 = *(int *)(unaff_r5 + 0x3c);
+  if (iVar5 == 0) {
+    func_0x0079f71c(0);
+  }
+  iVar2 = **(int **)(iRam01e79b64 + 0x1e79b4c);
+  iVar6 = *(int *)(iVar5 + 8);
+  iVar7 = *(int *)(iVar5 + 0xc);
+  if (iVar6 == 0) {
+    func_0x03617a34(0);
+  }
+  if (iVar7 == *(int *)(iVar6 + 0xc)) {
+    puVar3 = *(undefined4 **)(*(int *)(*(int *)(iVar2 + 0xc) + 0x60) + 0x44);
+    pcVar4 = (code *)*puVar3;
+    (*pcVar4)(iVar5,1,puVar3,pcVar4,in_stack_00000000,in_stack_00000004);
+  }
+  iVar2 = *(int *)(iVar5 + 8);
+  uVar8 = *(uint *)(iVar5 + 0xc);
+  *(uint *)(iVar5 + 0xc) = uVar8 + 1;
+  if (iVar2 == 0) {
+    func_0x03617a34(0);
+  }
+  if (*(uint *)(iVar2 + 0xc) <= uVar8) {
+    uVar1 = func_0x03617b18();
+    func_0x03617a94(uVar1,0,0);
+  }
+  *(int *)(iVar2 + uVar8 * 4 + 0x10) = unaff_r4;
+  *(int *)(iVar5 + 0x10) = *(int *)(iVar5 + 0x10) + 1;
+  return;
+}
+
+

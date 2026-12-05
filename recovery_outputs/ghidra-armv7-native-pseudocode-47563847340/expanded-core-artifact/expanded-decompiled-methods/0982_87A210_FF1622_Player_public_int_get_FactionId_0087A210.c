@@ -1,0 +1,132 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x87A210
+ * Type: Player
+ * IL2CPP signature: public int get_FactionId() { }
+ * Ghidra function: FF1622_Player_public_int_get_FactionId_0087A210
+ * Function entry: 0087a210
+ * Range source: ARM_EHABI_EXIDX_next_entry
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+void FF1622_Player_public_int_get_FactionId_0087A210(void)
+
+{
+  int iVar1;
+  int *piVar2;
+  int iVar3;
+  int iVar4;
+  undefined4 uVar5;
+  int *unaff_r4;
+  int unaff_r5;
+  undefined8 uStack00000010;
+  undefined8 in_stack_00000018;
+  undefined4 uStack00000024;
+  undefined4 in_stack_00000028;
+  undefined4 in_stack_0000002c;
+  undefined4 uStack00000030;
+  undefined4 in_stack_00000034;
+  undefined8 in_stack_00000038;
+  undefined4 uStack00000040;
+  undefined4 in_stack_00000044;
+  undefined4 in_stack_00000048;
+  undefined1 uStack00000050;
+  undefined4 in_stack_00000058;
+  undefined4 uStack0000005c;
+  undefined4 uStack00000068;
+  undefined4 in_stack_0000006c;
+  undefined4 in_stack_00000070;
+  undefined4 uStack00000074;
+  undefined4 in_stack_00000078;
+  undefined4 in_stack_0000007c;
+  
+  func_0x01e96e2c();
+  iVar1 = func_0x011c1d94(0);
+  piVar2 = (int *)func_0x007b3b9c(**(undefined4 **)(iRam0087a568 + 0x87a230),1);
+  uStack00000030 = 0xb;
+  iVar3 = func_0x007add8c(**(undefined4 **)(iRam0087a56c + 0x87a250),&uStack00000030);
+  if (piVar2 == (int *)0x0) {
+    func_0x0079f71c(0);
+  }
+  if ((iVar3 != 0) && (iVar4 = func_0x007ae0cc(iVar3,*(undefined4 *)(*piVar2 + 0x20)), iVar4 == 0))
+  {
+    uVar5 = func_0x007a0dd8();
+    func_0x0079f670(uVar5,0,0);
+  }
+  if (piVar2[3] == 0) {
+    uVar5 = func_0x007a068c();
+    func_0x0079f670(uVar5,0,0);
+  }
+  piVar2[4] = iVar3;
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01f6eac0(iVar1,0x33,piVar2,0);
+  if (((*(byte *)(**(int **)(iRam0087a570 + 0x87a2e8) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(iRam0087a570 + 0x87a2e8) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  iVar1 = func_0x01d154c8(**(undefined4 **)(iRam0087a574 + 0x87a310));
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x00e7605c(iVar1,0);
+  func_0x008240e8();
+  iVar1 = unaff_r4[0x9e];
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x00bce1fc(iVar1,**(undefined4 **)(iRam0087a578 + 0x87a364));
+  iVar1 = func_0x00809b00();
+  if (iVar1 == 1) {
+    (**(code **)(*unaff_r4 + 0x778))();
+  }
+  unaff_r4[0xb8] = unaff_r5;
+  iVar1 = func_0x01f6d890();
+  iVar3 = unaff_r4[0xb8];
+  if (iVar3 == 0) {
+    func_0x0079f71c(0);
+  }
+  uVar5 = *(undefined4 *)(iVar3 + 0x60);
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x00bce544(iVar1,uVar5,0);
+  iVar1 = func_0x01f6d890();
+  if (((*(byte *)(**(int **)(iRam0087a57c + 0x87a400) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(iRam0087a57c + 0x87a400) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  func_0x00bcdfec(&uStack00000074,0);
+  if (iVar1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x00bcdff8(iVar1,uStack00000074,in_stack_00000078,in_stack_0000007c);
+  if (unaff_r5 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x0166e7ac(&uStack00000068);
+  func_0x01f6da04();
+  func_0x01f6d9c8(&uStack0000005c);
+  uVar5 = uStack0000005c;
+  func_0x01f6d9c8(&uStack00000050);
+  in_stack_00000044 = 0;
+  uStack00000040 = 0;
+  in_stack_00000048 = 0;
+  func_0x00bce010(&uStack00000040,uVar5,0,in_stack_00000058);
+  if (((*(byte *)(**(int **)(iRam0087a580 + 0x87a4dc) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(iRam0087a580 + 0x87a4dc) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  func_0x019c9670(&uStack00000030,uStack00000040,in_stack_00000044,in_stack_00000048);
+  *(ulonglong *)(unaff_r4 + 0x62) = CONCAT44(in_stack_00000034,uStack00000030);
+  *(undefined8 *)(unaff_r4 + 100) = in_stack_00000038;
+  func_0x01f6d9c8(&uStack00000024);
+  func_0x019c9670(&uStack00000010,uStack00000024,in_stack_00000028,in_stack_0000002c);
+  *(undefined8 *)(unaff_r4 + 0xb9) = uStack00000010;
+  *(undefined8 *)(unaff_r4 + 0xbb) = in_stack_00000018;
+  return;
+}
+
+
