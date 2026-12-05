@@ -188,6 +188,10 @@ else:
                 body,
                 SourceType.USER_DEFINED,
             )
+            if function is not None:
+                # Enforce the source-derived range again after creation so
+                # a flow-derived/default body cannot silently absorb neighbours.
+                function.setBody(body)
             if function is None:
                 counts["function_failed"] += 1
                 events.append({
@@ -206,6 +210,14 @@ else:
                     "name": function.getName(),
                     "body_start": method["address_hex"],
                     "body_end": "0x%X" % body_end_value,
+                    "actual_body_start": str(function.getBody().getMinAddress()),
+                    "actual_body_end": str(function.getBody().getMaxAddress()),
+                    "actual_body_byte_count": int(function.getBody().getNumAddresses()),
+                    "body_matches_method_index": (
+                        function.getBody().getMinAddress() == address and
+                        function.getBody().getMaxAddress() == toAddr(body_end_value) and
+                        int(function.getBody().getNumAddresses()) == body_end_value - start_value + 1
+                    ),
                     "body_bounded_from_method_index": True,
                 })
         except Exception as exc:
