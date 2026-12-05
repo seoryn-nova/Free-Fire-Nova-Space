@@ -43,7 +43,7 @@ PROTO_GAMEPLAY = re.compile(
 FIELDS = [
     "assembly", "namespace", "type", "signature",
     "start_address", "end_address", "end_exclusive_address",
-    "body_size_bytes", "range_source", "ehabi_region_start",
+    "body_size_bytes", "native_instruction_count", "range_source", "ehabi_region_start",
     "ehabi_region_end", "native_disassembly_available",
     "source_line", "method_index", "rva", "va",
 ]
@@ -248,6 +248,7 @@ def build(
             "end_address": "0x{:X}".format(end_address),
             "end_exclusive_address": "0x{:X}".format(end_exclusive),
             "body_size_bytes": byte_count,
+            "native_instruction_count": byte_count // 4,
             "range_source": range_source,
             "ehabi_region_start": "0x{:X}".format(region_start),
             "ehabi_region_end": "0x{:X}".format(next_exidx - 4),
@@ -298,6 +299,7 @@ def build(
         "exact_ehabi_function_entry_count": exact_exidx_starts,
         "ranges_split_at_next_managed_entry_inside_ehabi_region": split_by_managed_entry,
         "total_indexed_native_body_bytes": total_bytes,
+        "native_instruction_count_note": "body_size_bytes / 4 is the upper bound on 32-bit ARM instruction slots; literal pools/data inside a range can make the actual instruction count smaller",
         "selected_type_count": len(type_counts),
         "validation_sample_methods": known_count,
         "validation_sample_ranges_exact": known_passed,
