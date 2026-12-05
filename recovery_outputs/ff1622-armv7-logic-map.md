@@ -97,5 +97,6 @@ This file does not claim that the original C# bodies have been recovered. It rec
 - [Server/CDN/region configuration sequence](ff1622-server-config-control-flow.md)
 - [Damage and revive state-machine evidence](ff1622-damage-revive-state-machine.md)
 - [MatchGame lifecycle, scene setup and teardown](ff1622-matchgame-lifecycle-control-flow.md)
+- [COWGameBase shared lifecycle and match classification](ff1622-cowgamebase-control-flow.md)
 
 These documents are all native-level reconstructions. They do not contain the original C# method bodies.
