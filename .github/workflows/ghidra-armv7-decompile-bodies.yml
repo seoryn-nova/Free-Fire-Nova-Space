@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      RECOVERY_RUN_ID: \${{ github.event.inputs.recovery_run_id || '44750107222' }}
+      RECOVERY_RUN_ID: ${{ github.event.inputs.recovery_run_id || '44750107222' }}
     steps:
       - name: Check out only the Ghidra import and export scripts
         uses: actions/checkout@v4
@@ -42,9 +42,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: il2cpp-dummy-dlls-free-fire-1.62.2
-          run-id: \${{ env.RECOVERY_RUN_ID }}
-          github-token: \${{ secrets.GITHUB_TOKEN }}
-          repository: \${{ github.repository }}
+          run-id: ${{ env.RECOVERY_RUN_ID }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
           path: recovery-artifact
 
       - name: Verify native binary and method index
@@ -60,7 +60,7 @@ jobs:
           native_zip = artifact / "Il2CppDumper-Native-Analysis-FF1622.zip"
           csv_path = artifact / "armv7-method-index.csv"
           symbols_path = artifact / "symbol-index" / "ghidra_symbols.csv"
-          output = Path("\${{ runner.temp }}")
+          output = Path("${{ runner.temp }}")
           elf_path = output / "libil2cpp-decoded.so"
           symbols_output = output / "ghidra_symbols.csv"
 
@@ -155,7 +155,7 @@ jobs:
             -scriptlog "$RUNNER_TEMP/ghidra-script.log"
             -log "$RUNNER_TEMP/ghidra-analysis.log"
           )
-          "$ghidra" "\${args[@]}"
+          "$ghidra" "${args[@]}"
 
       - name: Validate and summarize decompiler output
         if: always()
