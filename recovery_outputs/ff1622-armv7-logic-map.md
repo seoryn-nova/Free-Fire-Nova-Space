@@ -126,3 +126,12 @@ These documents are all native-level reconstructions. They do not contain the or
   - Frame length is rounded to an 8-byte multiple; the wrapper applies inter-block XOR chaining.
   - Incoming packets validate key `108` and CRC7 before parsing/decryption.
   - `S2C_Hello_Res`, ACK, Ping and LongTimeNoSee field order is now mapped at the native call level.
+
+
+## Newly recovered UDP reliability state machine
+
+- [Reliable tracking, packet ordering, ACK window and resend scheduling](ff1622-udp-reliable-tracking-and-ack-window.md)
+  - Outbound 16-bit sequence/order assignment and pending-ACK tracking.
+  - Inbound `ENQUEUE` / `PENDING` / `DROP` decision using 16-bit half-range ordering.
+  - ACK bitmap window semantics: bit 0 = `ack-1`, bit 31 = `ack-32`.
+  - ACK history scans resend sequence IDs, plus timer-based retries with a doubling ratio.
