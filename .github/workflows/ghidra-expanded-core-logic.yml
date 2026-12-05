@@ -172,6 +172,21 @@ jobs:
           report = json.loads((root / "ghidra-smoke-decompiler-report.json").read_text())
           counts = report["counts"]
           expected = 52
+          suspects = [
+              {
+                  "address": item.get("address"),
+                  "method": item.get("method"),
+                  "output": item.get("output"),
+                  "output_bytes": item.get("output_bytes"),
+                  "native_instruction_count": item.get("native_instruction_count"),
+                  "function_body_byte_count": item.get("function_body_byte_count"),
+                  "function_body_start": item.get("function_body_start"),
+                  "function_body_end": item.get("function_body_end"),
+              }
+              for item in report.get("events", [])
+              if item.get("pseudocode_suspect")
+          ]
+          print("SMOKE_PSEUDOCODE_SUSPECTS=" + json.dumps(suspects))
           failures = {
               "functions_created": created["counts"]["created"],
               "functions_found": counts["functions_found"],
