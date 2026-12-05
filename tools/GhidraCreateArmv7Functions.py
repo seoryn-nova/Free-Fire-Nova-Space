@@ -69,6 +69,8 @@ else:
         "disassembly_failed": 0,
         "function_failed": 0,
         "imported_stub_functions_demoted_to_labels": 0,
+        "overlapping_function_bodies_carved": 0,
+        "overlap_carve_unresolved": 0,
         "namespace_overlap_unresolved": 0,
     }
     events = []
@@ -189,6 +191,73 @@ else:
             except Exception as exc:
                 remaining.append({"namespace": str(namespace), "inspection_error": str(exc)})
         return demoted, unresolved, remaining
+
+    def carve_overlapping_function_bodies(body, target_address):
+        """Keep pre-existing Ghidra functions intact while removing their bytes from this exact managed body."""
+        carved = []
+        unresolved = []
+        iterator = function_manager.getFunctionsOverlapping(body)
+        overlaps = []
+        while iterator.hasNext():
+            function = iterator.next()
+            entry = function.getEntryPoint()
+            if entry == target_address:
+                continue
+            function_body = function.getBody()
+            if function_body.intersects(body):
+                overlaps.append((function, entry, function_body))
+
+        for function, entry, function_body in overlaps:
+            name = function.getName()
+            symbol = function.getSymbol()
+            source = str(symbol.getSource()) if symbol is not None else "UNKNOWN"
+            try:
+                if entry.compareTo(target_address) < 0:
+                    # Ghidra flow analysis may have extended a preceding function
+                    # into a later EHABI-bounded method. Keep its prefix only;
+                    # later managed entries will be re-created from their exact ranges.
+                    prefix = AddressSet(function_body)
+                    old_end = function_body.getMaxAddress()
+                    prefix.delete(target_address, old_end)
+                    if prefix.getNumAddresses() <= 0 or not prefix.contains(entry):
+                        unresolved.append({
+                            "function": name, "entry": str(entry), "source": source,
+                            "reason": "overlap_trim_would_remove_preceding_entry"
+                        })
+                        continue
+                    function.setBody(prefix)
+                    carved.append({
+                        "function": name, "entry": str(entry), "source": source,
+                        "action": "trimmed_preceding_function_at_managed_entry"
+                    })
+                elif body.contains(entry):
+                    # This is an independently discovered function whose entry
+                    # falls inside the current EHABI range. Preserve it as its own
+                    # function and carve its complete body out of the managed body.
+                    # AddressSet supports disjoint function bodies; the report records
+                    # the hole so that this is never mistaken for full C# recovery.
+                    body.delete(function_body)
+                    carved.append({
+                        "function": name, "entry": str(entry), "source": source,
+                        "action": "preserved_overlapping_function_and_carved_its_body"
+                    })
+                else:
+                    unresolved.append({
+                        "function": name, "entry": str(entry), "source": source,
+                        "reason": "overlap_entry_outside_managed_range"
+                    })
+            except Exception as exc:
+                unresolved.append({
+                    "function": name, "entry": str(entry), "source": source,
+                    "reason": "overlap_carve_failed", "error": str(exc)
+                })
+
+        if not body.contains(target_address):
+            unresolved.append({
+                "entry": str(target_address),
+                "reason": "managed_entry_removed_from_body"
+            })
+        return carved, unresolved
 
     for method in method_records:
         monitor.checkCancelled()
@@ -319,6 +388,29 @@ else:
                     raise ValueError("end_address precedes start_address")
                 body_end_value = end_value + 3
                 body = AddressSet(address, toAddr(body_end_value))
+                carved_overlaps, unresolved_carves = carve_overlapping_function_bodies(
+                    body, address
+                )
+                counts["overlapping_function_bodies_carved"] += len(carved_overlaps)
+                counts["overlap_carve_unresolved"] += len(unresolved_carves)
+                if unresolved_carves:
+                    events.append({
+                        "address": method["address_hex"],
+                        "status": "overlap_carve_unresolved",
+                        "overlapping_functions_carved": carved_overlaps,
+                        "unresolved_overlaps": unresolved_carves,
+                    })
+                    println("Could not safely carve overlapping functions at %s." %
+                            method["address_hex"])
+                    continue
+                if not body.contains(address):
+                    counts["function_failed"] += 1
+                    events.append({
+                        "address": method["address_hex"],
+                        "status": "managed_entry_removed_from_body",
+                        "overlapping_functions_carved": carved_overlaps,
+                    })
+                    continue
                 demoted_stubs, unresolved_overlaps, remaining_overlaps = (
                     demote_imported_one_byte_function_stubs(body, address)
                 )
