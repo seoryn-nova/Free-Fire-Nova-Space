@@ -1,0 +1,212 @@
+#@category Free Fire 1.62.2
+# Decompile verified ARMv7 IL2CPP method entries with Ghidra.
+# Output is native C-like pseudocode, not the original C# source.
+#
+# Headless:
+# -postScript GhidraDecompileIl2CppFunctions.py <method-index.csv> <output-dir> <report.json>
+
+import codecs
+import json
+import os
+import re
+import sys
+
+from ghidra.app.decompiler import DecompInterface
+
+try:
+    script_dir = getScriptDirectory().getAbsolutePath()
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+except Exception:
+    pass
+
+from armv7_function_import import load_method_records
+
+
+def _safe_filename(value):
+    value = re.sub(r"[^A-Za-z0-9_.-]+", "_", value or "")
+    value = value.strip("._")
+    return value[:120] or "method"
+
+
+def _write_utf8(path, content):
+    handle = codecs.open(path, "w", "utf-8")
+    try:
+        handle.write(content)
+    finally:
+        handle.close()
+
+
+def _write_json(path, value):
+    _write_utf8(path, json.dumps(value, indent=2, sort_keys=True, ensure_ascii=True) + "\n")
+
+
+args = list(getScriptArgs())
+if len(args) < 2:
+    raise Exception("Expected: <method-index.csv> <output-dir> [report.json]")
+
+csv_path = args[0]
+output_dir = args[1]
+report_path = args[2] if len(args) > 2 else None
+
+if not os.path.isfile(csv_path):
+    raise IOError("Method-index CSV does not exist: %s" % csv_path)
+if not os.path.isdir(output_dir):
+    os.makedirs(output_dir)
+
+if currentProgram is None:
+    raise Exception("No current Ghidra program is open.")
+
+language_id = str(currentProgram.getLanguageID()).upper()
+if "ARM" not in language_id:
+    raise Exception("Expected ARM/ARMv7 ELF; current language is: %s" % language_id)
+
+methods = load_method_records(csv_path)
+function_manager = currentProgram.getFunctionManager()
+
+counts = {
+    "eligible_methods": len(methods),
+    "functions_found": 0,
+    "decompiled": 0,
+    "decompile_failed": 0,
+    "function_missing": 0,
+    "empty_output": 0,
+}
+events = []
+
+decompiler = DecompInterface()
+if not decompiler.openProgram(currentProgram):
+    raise Exception("Ghidra DecompInterface could not open the current program.")
+
+try:
+    for index, method in enumerate(methods, start=1):
+        monitor.checkCancelled()
+        address = toAddr(method["address"])
+        function = function_manager.getFunctionAt(address)
+
+        if function is None:
+            counts["function_missing"] += 1
+            events.append({
+                "address": method["address_hex"],
+                "status": "function_missing",
+                "method": method["signature"],
+                "type": method["type"],
+            })
+            continue
+
+        counts["functions_found"] += 1
+        monitor.setMessage("Decompiling %d/%d: %s" % (
+            index, len(methods), function.getName()
+        ))
+
+        try:
+            result = decompiler.decompileFunction(function, 45, monitor)
+            if result is None or not result.decompileCompleted():
+                counts["decompile_failed"] += 1
+                error = result.getErrorMessage() if result is not None else "No decompile result"
+                events.append({
+                    "address": method["address_hex"],
+                    "status": "decompile_failed",
+                    "function": function.getName(),
+                    "method": method["signature"],
+                    "error": str(error),
+                })
+                continue
+
+            decompiled = result.getDecompiledFunction()
+            if decompiled is None:
+                counts["empty_output"] += 1
+                events.append({
+                    "address": method["address_hex"],
+                    "status": "empty_output",
+                    "function": function.getName(),
+                })
+                continue
+
+            body = unicode(decompiled.getC())
+            if not body.strip():
+                counts["empty_output"] += 1
+                events.append({
+                    "address": method["address_hex"],
+                    "status": "empty_output",
+                    "function": function.getName(),
+                })
+                continue
+
+            filename = "%04d_%s_%s.c" % (
+                index,
+                method["address_hex"].replace("0x", ""),
+                _safe_filename(function.getName()),
+            )
+            destination = os.path.join(output_dir, filename)
+            header = (
+                "/*\n"
+                " * Free Fire 1.62.2 / ARMv7\n"
+                " * Method entry: %s\n"
+                " * Type: %s\n"
+                " * IL2CPP signature: %s\n"
+                " * Ghidra function: %s\n"
+                " * NOTE: native decompiler pseudocode; not original C# source.\n"
+                " */\n\n"
+            ) % (
+                method["address_hex"],
+                method["type"],
+                method["signature"],
+                function.getName(),
+            )
+            _write_utf8(destination, header + body + "\n")
+            counts["decompiled"] += 1
+            events.append({
+                "address": method["address_hex"],
+                "status": "decompiled",
+                "function": function.getName(),
+                "method": method["signature"],
+                "output": filename,
+                "output_bytes": os.path.getsize(destination),
+            })
+
+        except Exception as exc:
+            counts["decompile_failed"] += 1
+            events.append({
+                "address": method["address_hex"],
+                "status": "decompile_failed",
+                "function": function.getName(),
+                "method": method["signature"],
+                "error": str(exc),
+            })
+
+finally:
+    decompiler.dispose()
+
+total_accounted = (
+    counts["decompiled"] + counts["decompile_failed"] +
+    counts["function_missing"] + counts["empty_output"]
+)
+report = {
+    "target": "Free Fire 1.62.2",
+    "architecture": "ARMv7",
+    "program_name": currentProgram.getName(),
+    "language_id": language_id,
+    "method_index": os.path.basename(csv_path),
+    "output_directory": output_dir,
+    "counts": counts,
+    "total_accounted": total_accounted,
+    "accounting_complete": total_accounted == len(methods),
+    "output_kind": "Ghidra native C-like pseudocode",
+    "original_csharp_recovered": False,
+    "program_bytes_modified": False,
+    "events": events,
+}
+
+if report_path:
+    _write_json(report_path, report)
+
+println("Ghidra native decompilation pass complete.")
+println("Eligible methods: %d" % counts["eligible_methods"])
+println("Functions found: %d" % counts["functions_found"])
+println("Decompiled outputs: %d" % counts["decompiled"])
+println("Decompilation failures: %d" % counts["decompile_failed"])
+println("Missing functions: %d" % counts["function_missing"])
+println("Empty outputs: %d" % counts["empty_output"])
+println("Original C# source recovered: no")
+println("Program bytes modified: no")
