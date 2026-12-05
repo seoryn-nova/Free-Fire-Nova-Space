@@ -147,7 +147,14 @@ else:
                         "body_bytes": int(function.getBody().getNumAddresses()),
                     })
                     continue
-                function_manager.removeFunction(entry)
+                removed = function_manager.removeFunction(entry)
+                if not removed or function_manager.getFunctionAt(entry) is not None:
+                    unresolved.append({
+                        "symbol": name,
+                        "entry": key,
+                        "reason": "function_manager_refused_to_remove_imported_stub",
+                    })
+                    continue
 
                 # The imported Function namespace is removed with its function.
                 # Recreate the original name as a global label if it did not survive.
