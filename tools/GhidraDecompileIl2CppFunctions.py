@@ -202,6 +202,11 @@ try:
                 "method": method["signature"],
                 "error": str(exc),
             })
+        finally:
+            # DecompInterface caches function and symbol data. Flush after
+            # each method to prevent stale function bodies leaking into the
+            # next method's native pseudocode.
+            decompiler.flushCache()
 
 finally:
     decompiler.dispose()
