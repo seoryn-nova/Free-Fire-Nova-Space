@@ -212,6 +212,15 @@ jobs:
             if [ -f "$RUNNER_TEMP/$file" ]; then cp "$RUNNER_TEMP/$file" ghidra-full-systems-artifact/; fi
           done
 
+      - name: Upload full-systems pseudocode archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-full-systems-ghidra-${{ github.run_id }}
+          path: ghidra-full-systems-artifact/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Publish full-systems native pseudocode to an isolated recovery branch
         if: success()
         run: |
@@ -220,7 +229,10 @@ jobs:
           output_dir="recovery_outputs/ghidra-armv7-full-systems-${GITHUB_RUN_ID}"
           test -d ghidra-full-systems-artifact
           mkdir -p "$output_dir"
-          cp -R ghidra-full-systems-artifact/. "$output_dir/"
+          cp ghidra-full-systems-artifact/full-system-decompilation-summary.json "$output_dir/"
+          cp ghidra-full-systems-artifact/ff1622-full-system-method-index.csv "$output_dir/"
+          cp ghidra-full-systems-artifact/ff1622-full-system-method-index-report.json "$output_dir/"
+          cp ghidra-full-systems-artifact/full-system-decompiler-report.json "$output_dir/"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch_name"
