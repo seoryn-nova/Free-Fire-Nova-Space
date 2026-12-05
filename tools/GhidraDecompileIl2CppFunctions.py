@@ -148,8 +148,11 @@ try:
             if body_is_exact:
                 end_value = int(end_text[2:], 16) if end_text.lower().startswith("0x") else int(end_text, 16)
                 expected_end = end_value + 3
-                expected_body = AddressSet(address, toAddr(expected_end))
-                function.setBody(expected_body)
+                # GhidraCreateArmv7Functions.py has already applied this exact
+                # body before DecompInterface.openProgram(). Only validate it
+                # here; mutating Function.setBody after the decompiler opens
+                # can leave its program/cache view out of sync.
+                expected_body_end = toAddr(expected_end)
 
             actual_body = function.getBody()
             actual_start = actual_body.getMinAddress()
@@ -162,7 +165,7 @@ try:
                 )
             if body_is_exact:
                 expected_size = expected_end - method["address"] + 1
-                if actual_end != toAddr(expected_end) or actual_size != expected_size:
+                if actual_end != expected_body_end or actual_size != expected_size:
                     raise ValueError(
                         "function body mismatch: expected %s..0x%X (%d bytes), got %s..%s (%d bytes)" %
                         (method["address_hex"], expected_end, expected_size,
