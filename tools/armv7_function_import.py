@@ -103,6 +103,8 @@ def load_method_records(csv_path):
                 "type": type_name,
                 "signature": signature,
                 "end_address": (row.get("end_address") or "").strip(),
+                "range_source": (row.get("range_source") or "").strip(),
+                "native_instruction_count": (row.get("native_instruction_count") or "").strip(),
                 "suggested_name": _suggested_name(type_name, signature, address),
             })
     finally:
