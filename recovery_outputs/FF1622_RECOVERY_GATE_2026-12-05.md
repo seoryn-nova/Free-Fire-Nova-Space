@@ -43,6 +43,25 @@ Run 47562451872 has completed successfully for its 52-method exact-range smoke t
 
 Run 47562451864 had passed index construction and the 52-method smoke test but its full 13,730-entry decompilation step was still in progress at the latest check. Its final report remains the required next acceptance check.
 
+
+## Pseudocode quality spot-audit (52 exact-range smoke-test methods)
+
+The 52-method smoke-test output proves native function boundaries and that Ghidra completed a decompilation call; it does **not** prove semantic fidelity. Ten of the 52 outputs were flagged by the current size heuristic. Manual comparison with the separate ARM instruction notes found additional quality failures that the heuristic does not catch:
+
+| Method | Native extent | Ghidra output issue | Decision |
+|---|---:|---|---|
+| `PCMatchGameClient.Send` at `0x1044CB4` | 30 ARM instructions | Pseudocode reduces to an unresolved indirect jump-table call; native notes show a context guard and forwarding to `MatchGameClient.Send` at `0x19B69A4` | Not semantically recovered by this C output |
+| `RegisterRepEntity` at `0x102C230` | 65 instructions | Unresolved jump table; important collection/dispatch calls are not represented as reliable high-level logic | Use native instruction notes until the jump table is resolved |
+| `UnRegisterRepEntity` at `0x102C334` | 40 instructions | Same unresolved jump-table pattern | Use native instruction notes |
+| `OnSyncReplicationData` at `0x102C474` | 13 instructions | Tail-call/jump-table path remains unresolved in C output | Confirm target and calling convention from ARM |
+| `SendQuitRequest` at `0x102D57C` | 58 instructions | 18 KB pseudocode; disproportionate-output warning and many PIC/unreachable-block warnings | Manual disassembly review required |
+| `CreatePlayer` at `0x102DC5C` | 67 instructions | 18 KB pseudocode; disproportionate-output warning and extensive PIC/unreachable-block warnings | Manual disassembly review required |
+| `Player.TakeDamage` at `0x845DF8` | 1,616 instructions | C output reports bad instruction data and many possible PIC constructions despite passing the size heuristic | Trace ARM branches/callees before accepting formula |
+
+The raw assembly notes provide stronger, narrower observations for several of these methods: `PCMatchGameClient.Send` checks its context and forwards to the match client; replication registration uses the collection at `MatchGame+0x48`; incoming replication data uses a separate handler at `MatchGame+0x4C`; and `SendQuitRequest` writes the reason byte at message offset `+9` and sends command `0xBF` with send option `2`. These observations do not close the message schemas or handler dispatch implementation.
+
+**Quality rule:** a decompiler report status of `decompiled` is only an output-generation result. Each critical method must also pass instruction-to-pseudocode comparison, function-boundary checks, call-target resolution, and behavior-level validation. Pseudocode files with unresolved jump tables, extensive PIC warnings, bad instruction data, or suspect size ratios remain unverified.
+
 ## Unresolved recovery gates
 
 ### 1. Native pseudocode quality
