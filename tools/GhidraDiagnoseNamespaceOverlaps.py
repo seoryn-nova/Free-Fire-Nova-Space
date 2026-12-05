@@ -8,6 +8,8 @@ import json
 import os
 import sys
 
+from ghidra.program.model.address import AddressSet
+
 TARGET_ADDRESSES = set([
     "0x7FE208", "0x7FE3C4", "0x7FE49C", "0x7FE520", "0x7FE658",
     "0x7FEA78", "0x7FED4C", "0x7FF06C", "0x7FF594", "0x7FF8D8",
