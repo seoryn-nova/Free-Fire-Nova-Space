@@ -1,0 +1,53 @@
+﻿assembly,type,signature,source_file,start_address,end_address,native_instruction_count,native_disassembly_available,isil_generated
+Assembly-CSharp.dll,COW.COWGameBase,System.Boolean IsMatchGame(),IsilDump/Assembly-CSharp/COW/COWGameBase.txt,0xA10CFC,0xA10E70,94,True,False
+Assembly-CSharp.dll,COW.COWGameBase,System.Void OnAwake(),IsilDump/Assembly-CSharp/COW/COWGameBase.txt,0xA10E74,0xA10F48,54,True,False
+Assembly-CSharp.dll,COW.COWGameBase,System.Void OnDestroy(),IsilDump/Assembly-CSharp/COW/COWGameBase.txt,0xA10F4C,0xA10FF4,43,True,False
+Assembly-CSharp.dll,COW.COWGameBase,System.Void OnSceneLoaded(),IsilDump/Assembly-CSharp/COW/COWGameBase.txt,0xA10FF8,0xA110F4,64,True,False
+Assembly-CSharp.dll,COW.GameConfig,System.Void OverrideServerAddr(System.String addr),IsilDump/Assembly-CSharp/COW/GameConfig.txt,0x11BDECC,0x11BDF58,36,True,False
+Assembly-CSharp.dll,COW.GameConfig,System.Void SelectServer(COW.ServerSettingsData region),IsilDump/Assembly-CSharp/COW/GameConfig.txt,0x11C9878,0x11C9A3C,114,True,False
+Assembly-CSharp.dll,COW.GameConfig,"System.Void UpdateServerConfigFromHTTPVerGet(System.String serverAddr, System.String cdnAddr, System.Boolean isIOSReview)",IsilDump/Assembly-CSharp/COW/GameConfig.txt,0x11C9A40,0x11C9CFC,176,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Void OnOnDestroy(),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x8131CC,0x8134C0,190,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Void OnAwake(),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x815E60,0x815E7C,8,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,"System.Void TakeDamage(COW.GamePlay.woZmHkA JkgWmeJ, COW.GamePlay.ohSG[ek {zLQM = null, System.Collections.Generic.List`1<System.Single> `KEFVvE = null, System.UInt32 iYO}d|F = 0)",IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x845C44,0x845DF4,109,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,"System.Int32 TakeDamage(System.Int32 muvn{r, COW.GamePlay.{QAb~u zlPiaN, COW.GamePlay.woZmHkA JkgWmeJ = null, System.Int32 dwdYABP = -1, UnityEngine.Vector3 `oVk^H = null, UnityEngine.Vector3 ft|sF}F = null, System.Collections.Generic.List`1<System.Single> `KEFVvE = null, COW.GamePlay.ohSG[ek {zLQM = null, System.UInt32 iYO}d|F = 0)",IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x845DF8,0x847734,1616,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Void StartPendingRevive(System.UInt32 yndbRHH),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x868888,0x868E10,355,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Void StopPendingRevive(System.Boolean [uS]pX),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x868E14,0x869740,588,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,"System.Void ReviveInitState(UnityEngine.Vector3 cC|iom, UnityEngine.Quaternion laYChSW, System.UInt32 vFYXyvS)",IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x869744,0x869A74,205,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Void ReviveClearDamageZone(),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x869A78,0x869AE8,29,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Int32 get_CurHP(),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x847738,0x8477AC,30,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Void set_CurHP(System.Int32 IyxY|Aa),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x81D27C,0x81D2F0,30,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Int32 get_MaxHP(),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x8477B0,0x847824,30,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Int32 get_CurrentDeathCount(),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x879134,0x8791A8,30,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,System.Int32 GetDeathCount(),IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x86DE28,0x86DE9C,30,True,False
+Assembly-CSharp.dll,COW.GamePlay.Player,"System.Void OnPlayerTotalDamageChanged(System.UInt32 l]jgxbG, System.UInt32 TzzPYjI)",IsilDump/Assembly-CSharp/COW/GamePlay/Player.txt,0x880E7C,0x881158,184,True,False
+Assembly-CSharp.dll,COW.GameStartup,System.Void Awake(),IsilDump/Assembly-CSharp/COW/GameStartup.txt,0x10E74F0,0x10E79B8,307,True,False
+Assembly-CSharp.dll,COW.GameStartup,System.Void Start(),IsilDump/Assembly-CSharp/COW/GameStartup.txt,0x10E79BC,0x10E7E70,302,True,False
+Assembly-CSharp.dll,COW.GameStartup,System.Collections.IEnumerator CheckAndDownloadOBB(),IsilDump/Assembly-CSharp/COW/GameStartup.txt,0x10E7FA4,0x10E8024,33,True,False
+Assembly-CSharp.dll,COW.GameStartup,System.Collections.IEnumerator WaitingForFetchingOBB(),IsilDump/Assembly-CSharp/COW/GameStartup.txt,0x10E8030,0x10E80B0,33,True,False
+Assembly-CSharp.dll,COW.GameStartup,System.Void StartGame(),IsilDump/Assembly-CSharp/COW/GameStartup.txt,0x10E85FC,0x10E8E04,515,True,False
+Assembly-CSharp.dll,COW.GameStartup,System.Void StartLauncher(System.Boolean isRestart),IsilDump/Assembly-CSharp/COW/GameStartup.txt,0x10E8E08,0x10E907C,158,True,False
+Assembly-CSharp.dll,COW.GameStartup,System.Void LaunchGame(System.Boolean isSoftRestart),IsilDump/Assembly-CSharp/COW/GameStartup.txt,0x10E93C4,0x10E97F8,270,True,False
+Assembly-CSharp.dll,COW.GameStartup,System.Void GetConfigServerData(),IsilDump/Assembly-CSharp/COW/GameStartup.txt,0x10E97FC,0x10E9900,66,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void OnAwake(),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102AC5C,0x102AE60,130,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void InitGRIData(),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102AE64,0x102B078,134,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void OnSceneLoaded(),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102B07C,0x102B2AC,141,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void OnUnInit(),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102B2B0,0x102B3F0,81,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void OnDestroy(),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102B3F4,0x102B588,102,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void RegisterRepEntity(GCommon.ReplicationEntity entity),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102C230,0x102C330,65,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void UnRegisterRepEntity(GCommon.ReplicationEntity entity),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102C334,0x102C3D0,40,True,False
+Assembly-CSharp.dll,COW.MatchGame,GCommon.ReplicationEntity GetRepEntity(System.UInt32 id),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102C3D4,0x102C470,40,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void OnSyncReplicationData(System.IO.BinaryReader reader),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102C474,0x102C4A4,13,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void OnRequestQuitMatchRes(message.qunw|Dp msg),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102C9C0,0x102C9C0,1,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void SendQuitRequest(COW.EQuitGameReason reason = 0),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102D57C,0x102D660,58,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void RoomSpectatorRequestQuitMatch(),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102D738,0x102D954,136,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void RequestQuitMatch(COW.EQuitGameReason reason = 0),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102D958,0x102DB84,140,True,False
+Assembly-CSharp.dll,COW.MatchGame,"COW.GamePlay.Player CreatePlayer(UnityEngine.Transform container, System.UInt64 userID, System.UInt64 serviceGroupID, COW.GamePlay.{QAb~u playerID, System.Boolean isAI = False, System.Object syncInfo = null)",IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102DC5C,0x102DD64,67,True,False
+Assembly-CSharp.dll,COW.MatchGame,System.Void OnAddPlayer(COW.GamePlay.Player p),IsilDump/Assembly-CSharp/COW/MatchGame.txt,0x102DD68,0x102DD68,1,True,False
+Assembly-CSharp.dll,COW.NetworkImpl,System.Void .ctor(),IsilDump/Assembly-CSharp/COW/NetworkImpl.txt,0x1030848,0x103084C,2,True,False
+Assembly-CSharp.dll,COW.NetworkImpl,System.Boolean get_EnableUnZipOptimize(),IsilDump/Assembly-CSharp/COW/NetworkImpl.txt,0x1030850,0x10308D8,35,True,False
+Assembly-CSharp.dll,COW.PCMatchGameClient,System.Void OnConnected(System.Boolean result),IsilDump/Assembly-CSharp/COW/PCMatchGameClient.txt,0x1044B30,0x1044B80,21,True,False
+Assembly-CSharp.dll,COW.PCMatchGameClient,System.Void OnDisconnected(GCommon.DisconnectedReason reason),IsilDump/Assembly-CSharp/COW/PCMatchGameClient.txt,0x1044B84,0x1044C00,32,True,False
+Assembly-CSharp.dll,COW.PCMatchGameClient,System.Void OnPingSent(System.Int32 lastSentTime),IsilDump/Assembly-CSharp/COW/PCMatchGameClient.txt,0x1044C04,0x1044C4C,19,True,False
+Assembly-CSharp.dll,COW.PCMatchGameClient,System.Void Update(),IsilDump/Assembly-CSharp/COW/PCMatchGameClient.txt,0x1044C50,0x1044CB0,25,True,False
+Assembly-CSharp.dll,COW.PCMatchGameClient,"System.Boolean Send(System.UInt32 messageID, GCommon.UDPClientMessageBase msg, System.Byte sendOption = 0, System.Boolean cacheMsgAnyWay = False)",IsilDump/Assembly-CSharp/COW/PCMatchGameClient.txt,0x1044CB4,0x1044D28,30,True,False
+Assembly-CSharp.dll,COW.PCMatchGameClient,System.Void HandleRecvPacket(),IsilDump/Assembly-CSharp/COW/PCMatchGameClient.txt,0x1044D2C,0x1045288,344,True,False
