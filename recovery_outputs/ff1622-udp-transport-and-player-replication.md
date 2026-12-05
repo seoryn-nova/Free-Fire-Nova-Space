@@ -41,8 +41,8 @@ The class declares these protocol constants in `dump.cs`:
 
 | Order | Size | Meaning | Evidence |
 |---|---:|---|---|
-| 1 | 1 | CRC7/check byte | first byte read/written in packet body, object offset `+0x09` |
-| 2 | 1 | message key | second byte read/written, object offset `+0x0A`; constant key `108` |
+| 1 | 1 | message key (`MsgKey`) | first byte read/written in packet body, object offset `+0x09`; constant key `108` (`0x6C`) |
+| 2 | 1 | CRC7/check byte (`CRC7`) | second byte read/written, object offset `+0x0A` |
 | 3 | 1 | send option | third byte read/written, object offset `+0x0B` |
 | 4 | 2 | command ID (`Cmd`) | `BinaryReader.ReadUInt16`/`BinaryWriter.Write(UInt16)`, object offset `+0x0C` |
 | 5 | 2 | sequence ID | present on reliable variants, object offset `+0x0E` |
@@ -51,7 +51,9 @@ The class declares these protocol constants in `dump.cs`:
 | 8 | 2 | payload length | object offset `+0x14` |
 | 9 | N | payload bytes | byte-array field at object offset `+0x18` |
 
-The 5-byte mini-header is the first three single-byte fields plus the 16-bit command. The non-reliable envelope adds flags (1) and length (2), producing 8 bytes. The reliable envelope adds sequence and order (4 more), producing 12 bytes. This agrees with the constants and both serializer/deserializer control paths.
+The 5-byte mini-header is `MsgKey`, `CRC7`, `SendOption`, plus the 16-bit command. The non-reliable envelope adds flags (1) and length (2), producing 8 bytes. The reliable envelope adds sequence and order (4 more), producing 12 bytes. This agrees with the constants and both serializer/deserializer control paths.
+
+`UDPMsgPacket.IsReliable(cmd, sendOption)` at `0x1E769A0` is directly verified: it returns false for command `2`; otherwise it is true only for send options `1`, `2`, and `5`. `IsVarPacket()` at `0x1E77210` evaluates `(SendOption | 1) == 5`, classifying send options `4` and `5` as variable packets. Metadata also lists reserved UDP commands `HELLO=1`, `ACK=2`, `PING=3`, `BYEBYE=4`, and `LONGTIMENOSEE=5`.
 
 **Important:** The offsets above are offsets in the managed packet object as used by ARM instructions, not a claim that the original native object layout dump's obfuscated field-offset annotations are reliable. The wire field order is supported by the actual `BinaryReader`/`BinaryWriter` call order. The exact CRC7 algorithm, cipher algorithm, compression codec, nonce/key derivation, and all byte-order corner cases are not yet established.
 
@@ -62,11 +64,12 @@ The 5-byte mini-header is the first three single-byte fields plus the 16-bit com
 - Reads three byte fields, then a 16-bit command.
 - Determines whether the selected command/send-option combination requires sequence and order IDs. The reliable branch reads both IDs and requires the longer header.
 - Reads a flags byte and 16-bit payload length, then allocates/reads payload storage.
-- Checks session/key state and routes flagged payload through helpers used for the encryption/ZIP processing path.
+- Checks session/key state and decrypts packets with the encryption flag through `NetworkCryptologyUtil.TeaDecrypt` (`0x19BADE8`) using the session key and per-session buffers.
+- Routes ZIP-flagged payload through the session's `GZipInputStream`, zip output/working buffers, and decompression helper `0x1ED41B8`.
 - Returns the consumed-byte count on success; zero on rejected/insufficient/failed paths.
 - Performs bounds checks against `availableLength` before accepting header and payload lengths.
 
-`UDPMsgPacket.Serialize` mirrors the header order. It chooses an 8-byte or 12-byte envelope based on packet reliability, emits the fields in the order shown above, and writes the payload bytes. The returned size is header length plus payload length. The serialize path also checks a configured packet-size budget before writing.
+`UDPMsgPacket.Serialize` mirrors the header order. It chooses an 8-byte or 12-byte envelope based on packet reliability, emits the fields in the order shown above, and writes the payload bytes. The returned size is header length plus payload length. The serialize path also checks a configured packet-size budget before writing. When `FLAG_ENCRYPTION` is set, the path obtains output sizing from `NetworkCryptologyUtil.TeaEncrypt_Len` (`0x19BBA48`) and invokes `TeaEncrypt` (`0x19BBB00`). The session owns the session key and encryption/decryption buffers. The exact relationship of ZIP and TEA when both bits are set still needs a byte-for-byte test vector; do not infer the transform order beyond the individual branches visible in each method.
 
 ## 3. UDPParameters static configuration values recovered from `.cctor`
 
@@ -107,7 +110,7 @@ The recovered `UDPReliableTracking` surface includes:
 
 Tracked state includes local sequence/order IDs, the required receive order, a resend-information map, a pending ACK list, an ACK-sent list, timing/inactivity state, and per-packet resend data. `UDPMsgPacketTrackingData` carries sequence ID, send time, timeout, and an optional pending packet. `UDPMsgPacketResendInfo` carries resend count, timeout ratio, and sequence history. The receive result enum is `ENQUEUE=0`, `PENDING=1`, `DROP=2`.
 
-The exact ACK bit-window encoding, wrap-around comparison behavior, duplicate suppression details, resend backoff calculation, and whether every message kind is retransmitted need line-by-line analysis of the complete method bodies before implementing a replacement reliability engine.
+The exact ACK bit-window encoding, wrap-around comparison behavior, duplicate suppression details, resend backoff calculation, and whether every message kind is retransmitted need line-by-line analysis of the complete method bodies before implementing a replacement reliability engine. Additional methods found in metadata are `CheckAck` (`0x1E78534`) and `UpdateActiveTime` (`0x1E79628`); the ACK handler compares pending tracking records and releases completed packet state, but the full bit-window and wrap-around semantics still need independent verification.
 
 ## 5. UDPSession connection and I/O lifecycle
 
