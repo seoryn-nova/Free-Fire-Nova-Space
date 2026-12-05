@@ -46,12 +46,12 @@ Folding the ASCII bytes of `123456789` from initial CRC `0x00` gives `0x75`. All
 
 The sender-side `UDPMsgPacket.Serialize` path folds, in order: send option, command ID (little-endian low byte then high byte), sequence and order IDs for reliable packets, flags, payload length (low then high byte), and payload. The resulting CRC is stored in the packet CRC field. The CRC field itself and the message-key field are not included in the visible sequence of CRC update calls.
 
-The receiver-side `UDPMsgPacket.Unserialize` path reads and stores the CRC field, but no recomputation is present inside that method body. A separate receive-side validation call has not yet been proven, so this report does not claim that the receiver verifies the CRC.
+The receiver-side `UDPMsgPacket.Unserialize` path reads and stores the CRC field, while the parent receive worker `UDPSession.OnRecvDataThreadNoSleep` performs validation before parsing. At `0x1E7C1E0`, the worker calls `UDPChecksum.CRC7(0, packetBytes, packetLength - 2, 2)` and compares the result with the CRC byte read earlier; a mismatch branches to the reject path. Immediately before this, it compares the packet key with `108` and rejects a different value. Therefore receive-side CRC validation is verified in the caller, not in `UDPMsgPacket.Unserialize` itself.
 
 ## Confidence and boundaries
 
 - Exact table bytes: recovered and independently verified.
 - CRC update equation and byte ordering: directly verified from ARMv7 instructions.
 - Sender field coverage/order: directly verified from serializer instructions.
-- Separate receive-side CRC validation: unresolved.
+- Receive-side message-key and CRC7 validation: verified in `UDPSession.OnRecvDataThreadNoSleep` (`0x1E7C164` key check; `0x1E7C1E0` CRC calculation; `0x1E7C1EC` result comparison).
 - This is a native-level restoration record, not a generated C# implementation.
