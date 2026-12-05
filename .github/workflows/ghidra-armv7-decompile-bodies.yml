@@ -149,7 +149,7 @@ jobs:
           source "$RUNNER_TEMP/pyghidra-venv/bin/activate"
           python -m pip install --disable-pip-version-check --no-index \
             --find-links "$ghidra_home/Ghidra/Features/PyGhidra/pypkg/dist" pyghidra
-          python -c "import pyghidra; print('PyGhidra', pyghidra.__version__)"
+          python -c "import pyghidra; print('PyGhidra import OK')"
 
           mkdir -p "$RUNNER_TEMP/ghidra-project" decompiled-methods
           args=(
