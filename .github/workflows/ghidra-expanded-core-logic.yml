@@ -5,7 +5,8 @@ on:
     branches:
       - work/ghidra-armv7-function-import
     paths:
-      - ".github/workflows/ghidra-full-systems-core-logic.yml"
+      - ".github/workflows/ghidra-expanded-core-logic.yml"
+      - "tools/build_ff1622_full_system_method_index.py"
   workflow_dispatch:
     inputs:
       recovery_run_id:
@@ -100,7 +101,7 @@ jobs:
           with index.open("r", encoding="utf-8-sig", newline="") as handle:
               rows = list(csv.DictReader(handle))
           addresses = {row["start_address"] for row in rows}
-          if len(rows) < 2500 or len(addresses) != len(rows):
+          if len(rows) < 13000 or len(addresses) != len(rows):
               raise SystemExit("Expanded index did not contain at least 13,000 unique native entries.")
           if any(row["end_address"].strip() for row in rows):
               raise SystemExit("Expected Ghidra-inferred ranges, but an end_address was populated.")
