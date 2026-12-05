@@ -1,0 +1,31 @@
+{
+  "target": "Free Fire 1.62.2",
+  "architecture": "ARMv7",
+  "source_methods_csv": "recovery-artifact/symbol-index/methods.csv",
+  "source_elf": "/home/runner/work/_temp/libil2cpp-decoded.so",
+  "source_ehabi_section": ".ARM.exidx",
+  "selected_managed_method_rows_with_valid_rva": 13517,
+  "unique_selected_native_entry_points": 13517,
+  "shared_rva_alias_rows": 0,
+  "selected_rows_without_valid_rva": 378,
+  "range_success_count": 13517,
+  "range_missing_count": 0,
+  "range_policy": "end_exclusive = min(next .ARM.exidx function entry, next managed RVA across all assemblies); end_address = end_exclusive - 4",
+  "exact_ehabi_function_entry_count": 9691,
+  "ranges_split_at_next_managed_entry_inside_ehabi_region": 3826,
+  "total_indexed_native_body_bytes": 4540176,
+  "native_instruction_count_note": "body_size_bytes / 4 is the upper bound on 32-bit ARM instruction slots; literal pools/data inside a range can make the actual instruction count smaller",
+  "selected_type_count": 1447,
+  "validation_sample_methods": 52,
+  "validation_sample_ranges_exact": 52,
+  "validation_sample_status": "PASS",
+  "entries_by_namespace": {
+    "<root>": 189,
+    "COW": 280,
+    "COW.GamePlay": 10344,
+    "GCommon": 347,
+    "proto": 278,
+    "tcp": 2079
+  },
+  "body_ranges_are_instruction_aligned": true
+}
