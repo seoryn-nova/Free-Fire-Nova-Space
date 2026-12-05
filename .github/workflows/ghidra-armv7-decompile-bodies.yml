@@ -6,6 +6,7 @@ on:
       - work/ghidra-armv7-function-import
     paths:
       - ".github/workflows/ghidra-armv7-decompile-bodies.yml"
+      - "tools/GhidraDecompileIl2CppFunctions.py"
       - "tools/build_ff1622_expanded_method_index.py"
       - "tools/GhidraImportIl2CppSymbols.py"
       - "tools/GhidraCreateArmv7Functions.py"
@@ -39,7 +40,8 @@ jobs:
             tools/GhidraCreateArmv7Functions.py
             tools/GhidraImportIl2CppSymbols.py
             tools/il2cpp_symbol_index.py
-      - "tools/build_ff1622_expanded_method_index.py"
+            tools/GhidraDecompileIl2CppFunctions.py
+            tools/build_ff1622_expanded_method_index.py
             recovery_outputs/**
           sparse-checkout-cone-mode: false
 
