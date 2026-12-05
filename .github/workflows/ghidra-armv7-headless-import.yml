@@ -124,6 +124,14 @@ jobs:
           set -euo pipefail
           ghidra="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC/support/pyghidraRun"
           ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
+
+          # Install Ghidra's bundled PyGhidra wheels into an isolated CI venv.
+          python -m venv "$RUNNER_TEMP/pyghidra-venv"
+          source "$RUNNER_TEMP/pyghidra-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-index \
+            --find-links "$ghidra_home/Ghidra/Features/PyGhidra/pypkg/dist" pyghidra
+          python -c "import pyghidra; print('PyGhidra import OK')"
+
           mkdir -p "$RUNNER_TEMP/ghidra-project"
           args=(
             "$RUNNER_TEMP/ghidra-project"
