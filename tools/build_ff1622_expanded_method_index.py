@@ -32,7 +32,7 @@ TARGET_TYPES = {
     },
     "COW": {
         "MatchGame", "PCMatchGameClient", "NetworkImpl", "GameConfig",
-        "GameStartup", "COWReplicationEntity",
+        "GameStartup", "COWGameBase", "COWReplicationEntity",
     },
     "GCommon": {
         "UDPSession", "UDPClientMessageBase", "UDPMsgPacket",
