@@ -54,6 +54,8 @@ else:
     memory = currentProgram.getMemory()
     listing = currentProgram.getListing()
     function_manager = currentProgram.getFunctionManager()
+    namespace_manager = currentProgram.getNamespaceManager()
+    symbol_table = currentProgram.getSymbolTable()
 
     counts = {
         "created": 0,
@@ -66,8 +68,120 @@ else:
         "non_executable": 0,
         "disassembly_failed": 0,
         "function_failed": 0,
+        "imported_stub_functions_demoted_to_labels": 0,
+        "namespace_overlap_unresolved": 0,
     }
     events = []
+
+    def demote_imported_one_byte_function_stubs(body, target_address):
+        """Preserve imported symbol names as labels and clear unsafe 1-byte function namespaces."""
+        demoted = []
+        unresolved = []
+        iterator = namespace_manager.getNamespacesOverlapping(body)
+        candidates = []
+        while iterator.hasNext():
+            namespace = iterator.next()
+            try:
+                symbol = namespace.getSymbol()
+                if symbol is None:
+                    unresolved.append({"namespace": str(namespace.getName(True)), "reason": "no_symbol"})
+                    continue
+                if str(symbol.getSymbolType()) != "Function":
+                    unresolved.append({
+                        "namespace": str(namespace.getName(True)),
+                        "reason": "overlapping_namespace_is_not_function",
+                        "symbol_type": str(symbol.getSymbolType()),
+                    })
+                    continue
+                entry = symbol.getAddress()
+                function = function_manager.getFunctionAt(entry)
+                if function is None:
+                    unresolved.append({
+                        "namespace": str(namespace.getName(True)),
+                        "reason": "function_symbol_has_no_function_object",
+                        "symbol": str(symbol.getName()),
+                        "entry": str(entry),
+                    })
+                    continue
+                body_size = int(function.getBody().getNumAddresses())
+                source = str(symbol.getSource())
+                if source != "IMPORTED" or body_size != 1 or entry == target_address:
+                    unresolved.append({
+                        "namespace": str(namespace.getName(True)),
+                        "reason": "not_a_safe_imported_one_byte_stub",
+                        "symbol": str(symbol.getName()),
+                        "entry": str(entry),
+                        "source": source,
+                        "body_bytes": body_size,
+                    })
+                    continue
+                candidates.append((entry, str(symbol.getName())))
+            except Exception as exc:
+                unresolved.append({
+                    "namespace": str(namespace.getName(True)),
+                    "reason": "inspection_failed",
+                    "error": str(exc),
+                })
+
+        # One imported symbol can intersect more than one selected method range.
+        seen = set()
+        for entry, name in candidates:
+            key = str(entry)
+            if key in seen:
+                continue
+            seen.add(key)
+            try:
+                function = function_manager.getFunctionAt(entry)
+                if function is None:
+                    unresolved.append({
+                        "symbol": name,
+                        "entry": key,
+                        "reason": "function_disappeared_before_demotion",
+                    })
+                    continue
+                if int(function.getBody().getNumAddresses()) != 1:
+                    unresolved.append({
+                        "symbol": name,
+                        "entry": key,
+                        "reason": "function_body_changed_before_demotion",
+                        "body_bytes": int(function.getBody().getNumAddresses()),
+                    })
+                    continue
+                function_manager.removeFunction(entry)
+
+                # The imported Function namespace is removed with its function.
+                # Recreate the original name as a global label if it did not survive.
+                symbol_iterator = symbol_table.getSymbols(entry)
+                same_name_exists = False
+                while symbol_iterator.hasNext():
+                    existing_symbol = symbol_iterator.next()
+                    if str(existing_symbol.getName()) == name:
+                        same_name_exists = True
+                        break
+                if not same_name_exists:
+                    createLabel(entry, name, False)
+
+                demoted.append({"symbol": name, "entry": key})
+            except Exception as exc:
+                unresolved.append({
+                    "symbol": name,
+                    "entry": key,
+                    "reason": "demotion_failed",
+                    "error": str(exc),
+                })
+
+        remaining = []
+        iterator = namespace_manager.getNamespacesOverlapping(body)
+        while iterator.hasNext():
+            namespace = iterator.next()
+            try:
+                remaining.append({
+                    "namespace": str(namespace.getName(True)),
+                    "symbol_type": str(namespace.getSymbol().getSymbolType()) if namespace.getSymbol() else None,
+                })
+            except Exception as exc:
+                remaining.append({"namespace": str(namespace), "inspection_error": str(exc)})
+        return demoted, unresolved, remaining
 
     for method in method_records:
         monitor.checkCancelled()
@@ -198,6 +312,25 @@ else:
                     raise ValueError("end_address precedes start_address")
                 body_end_value = end_value + 3
                 body = AddressSet(address, toAddr(body_end_value))
+                demoted_stubs, unresolved_overlaps, remaining_overlaps = (
+                    demote_imported_one_byte_function_stubs(body, address)
+                )
+                counts["imported_stub_functions_demoted_to_labels"] += len(demoted_stubs)
+                counts["namespace_overlap_unresolved"] += (
+                    len(unresolved_overlaps) + len(remaining_overlaps)
+                )
+                if unresolved_overlaps or remaining_overlaps:
+                    counts["function_failed"] += 1
+                    events.append({
+                        "address": method["address_hex"],
+                        "status": "namespace_overlap_unresolved",
+                        "demoted_imported_stubs": demoted_stubs,
+                        "unresolved_overlaps": unresolved_overlaps,
+                        "remaining_overlaps": remaining_overlaps,
+                    })
+                    println("Unresolved namespace overlap at %s; refusing unsafe function creation." %
+                            method["address_hex"])
+                    continue
                 function = function_manager.createFunction(
                     method["suggested_name"], address, body, SourceType.USER_DEFINED
                 )
@@ -243,6 +376,7 @@ else:
                         "cpp2il_exact_disassembly" if exact_body else "ghidra_flow_inferred"
                     ),
                     "native_instruction_count": method.get("native_instruction_count") or None,
+                    "demoted_imported_stubs": demoted_stubs if end_text else [],
                 })
         except Exception as exc:
             counts["function_failed"] += 1
