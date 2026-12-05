@@ -114,6 +114,7 @@ These documents are all native-level reconstructions. They do not contain the or
 ## Newly recovered UDP transport and player replication detail
 
 - [UDP transport, packet wire envelope, reliability configuration, and PlayerNetwork map](ff1622-udp-transport-and-player-replication.md)
+- [Recovered 256-byte UDP CRC7 table, polynomial, test vector and receive-side validation](ff1622-udp-crc7-table-recovery.md)
   - Verified serialize/unserialize field order for the 5-byte mini-header, 8-byte non-reliable envelope, and 12-byte reliable envelope.
   - Recovered `UDPParameters..cctor` constants directly from ARM instructions, including resend timeouts, MTU 1420, reconnect delay, and pool flags.
   - Mapped `UDPSession` socket, send, receive, keep-alive, reconnect, and resend entry points.
