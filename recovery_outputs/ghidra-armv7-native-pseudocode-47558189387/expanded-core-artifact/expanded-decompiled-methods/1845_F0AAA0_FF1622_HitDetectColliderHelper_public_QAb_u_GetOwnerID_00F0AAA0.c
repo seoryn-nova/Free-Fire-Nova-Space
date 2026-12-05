@@ -1,0 +1,73 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0xF0AAA0
+ * Type: HitDetectColliderHelper
+ * IL2CPP signature: public {QAb~u GetOwnerID() { }
+ * Ghidra function: FF1622_HitDetectColliderHelper_public_QAb_u_GetOwnerID_00F0AAA0
+ * Function entry: 00f0aaa0
+ * Range source: Ghidra flow inference; Cpp2IL end range unavailable
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+undefined4 FF1622_HitDetectColliderHelper_public_QAb_u_GetOwnerID_00F0AAA0(void)
+
+{
+  undefined4 uVar1;
+  undefined4 uVar2;
+  undefined4 uVar3;
+  int unaff_r4;
+  int unaff_r5;
+  int iVar4;
+  int *piVar5;
+  int *unaff_r10;
+  int unaff_r11;
+  undefined4 uStack00000014;
+  undefined4 in_stack_00000018;
+  undefined4 in_stack_0000001c;
+  undefined4 uStack00000020;
+  undefined4 in_stack_00000024;
+  undefined4 in_stack_00000028;
+  undefined4 uStack0000002c;
+  undefined4 in_stack_00000030;
+  undefined4 in_stack_00000034;
+  undefined4 in_stack_00000038;
+  undefined4 in_stack_0000003c;
+  undefined4 in_stack_00000040;
+  
+  func_0x00785150();
+  func_0x0293a390(&uStack0000002c,*(undefined4 *)(unaff_r11 + -0x2c),
+                  *(undefined4 *)(unaff_r11 + -0x28),*(undefined4 *)(unaff_r11 + -0x24));
+  uVar3 = in_stack_00000034;
+  uVar2 = in_stack_00000030;
+  uVar1 = uStack0000002c;
+  func_0x02a02a98(&uStack00000020,0);
+  func_0x02a07e40(&uStack00000014,uVar1,uVar2,uVar3);
+  if (unaff_r5 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x01f6da04();
+  (**(code **)(*unaff_r10 + 0x128))();
+  iVar4 = *(int *)(unaff_r4 + 0xc);
+  if (iVar4 == 0) {
+    func_0x0079f71c(0);
+  }
+  iVar4 = func_0x00885fb8(iVar4,0);
+  if (iVar4 == 1) {
+    piVar5 = *(int **)(unaff_r4 + 0x10);
+    if (piVar5 == (int *)0x0) {
+      func_0x0079f71c(0);
+    }
+    iVar4 = (**(code **)(*piVar5 + 0xe0))(piVar5,*(undefined4 *)(*piVar5 + 0xe4));
+    if (iVar4 == 0x13) {
+      piVar5 = *(int **)(unaff_r4 + 0xc);
+      if (piVar5 == (int *)0x0) {
+        func_0x0079f71c(0);
+      }
+      (**(code **)(*piVar5 + 0x708))(piVar5,*(undefined4 *)(*piVar5 + 0x70c));
+    }
+  }
+  return 0;
+}
+
+
