@@ -1,0 +1,542 @@
+{
+  "accounting_complete": true,
+  "counts": {
+    "already_present": 0,
+    "created": 52,
+    "disassembly_failed": 0,
+    "function_failed": 0,
+    "inside_existing_function": 0,
+    "non_executable": 0,
+    "renamed_existing": 0,
+    "unmapped": 0
+  },
+  "eligible_unique_method_entries": 52,
+  "events": [
+    {
+      "actual_body_byte_count": 376,
+      "actual_body_end": "00a10e73",
+      "actual_body_start": "00a10cfc",
+      "address": "0xA10CFC",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_COWGameBase_System_Boolean_IsMatchGame_00A10CFC",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 216,
+      "actual_body_end": "00a10f4b",
+      "actual_body_start": "00a10e74",
+      "address": "0xA10E74",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_COWGameBase_System_Void_OnAwake_00A10E74",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 172,
+      "actual_body_end": "00a10ff7",
+      "actual_body_start": "00a10f4c",
+      "address": "0xA10F4C",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_COWGameBase_System_Void_OnDestroy_00A10F4C",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 256,
+      "actual_body_end": "00a110f7",
+      "actual_body_start": "00a10ff8",
+      "address": "0xA10FF8",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_COWGameBase_System_Void_OnSceneLoaded_00A10FF8",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 144,
+      "actual_body_end": "011bdf5b",
+      "actual_body_start": "011bdecc",
+      "address": "0x11BDECC",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameConfig_System_Void_OverrideServerAddr_011BDECC",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 456,
+      "actual_body_end": "011c9a3f",
+      "actual_body_start": "011c9878",
+      "address": "0x11C9878",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameConfig_System_Void_SelectServer_011C9878",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 704,
+      "actual_body_end": "011c9cff",
+      "actual_body_start": "011c9a40",
+      "address": "0x11C9A40",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameConfig_System_Void_UpdateServerConfigFromHTTPVerGet_011C9A40",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 760,
+      "actual_body_end": "008134c3",
+      "actual_body_start": "008131cc",
+      "address": "0x8131CC",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Void_OnOnDestroy_008131CC",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 32,
+      "actual_body_end": "00815e7f",
+      "actual_body_start": "00815e60",
+      "address": "0x815E60",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Void_OnAwake_00815E60",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 436,
+      "actual_body_end": "00845df7",
+      "actual_body_start": "00845c44",
+      "address": "0x845C44",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Void_TakeDamage_00845C44",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 6464,
+      "actual_body_end": "00847737",
+      "actual_body_start": "00845df8",
+      "address": "0x845DF8",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Int32_TakeDamage_00845DF8",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 1420,
+      "actual_body_end": "00868e13",
+      "actual_body_start": "00868888",
+      "address": "0x868888",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Void_StartPendingRevive_00868888",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 2352,
+      "actual_body_end": "00869743",
+      "actual_body_start": "00868e14",
+      "address": "0x868E14",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Void_StopPendingRevive_00868E14",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 820,
+      "actual_body_end": "00869a77",
+      "actual_body_start": "00869744",
+      "address": "0x869744",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Void_ReviveInitState_00869744",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 116,
+      "actual_body_end": "00869aeb",
+      "actual_body_start": "00869a78",
+      "address": "0x869A78",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Void_ReviveClearDamageZone_00869A78",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 120,
+      "actual_body_end": "008477af",
+      "actual_body_start": "00847738",
+      "address": "0x847738",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Int32_get_CurHP_00847738",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 120,
+      "actual_body_end": "0081d2f3",
+      "actual_body_start": "0081d27c",
+      "address": "0x81D27C",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Void_set_CurHP_0081D27C",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 120,
+      "actual_body_end": "00847827",
+      "actual_body_start": "008477b0",
+      "address": "0x8477B0",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Int32_get_MaxHP_008477B0",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 120,
+      "actual_body_end": "008791ab",
+      "actual_body_start": "00879134",
+      "address": "0x879134",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Int32_get_CurrentDeathCount_00879134",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 120,
+      "actual_body_end": "0086de9f",
+      "actual_body_start": "0086de28",
+      "address": "0x86DE28",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Int32_GetDeathCount_0086DE28",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 736,
+      "actual_body_end": "0088115b",
+      "actual_body_start": "00880e7c",
+      "address": "0x880E7C",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GamePlay_Player_System_Void_OnPlayerTotalDamageChanged_00880E7C",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 1228,
+      "actual_body_end": "010e79bb",
+      "actual_body_start": "010e74f0",
+      "address": "0x10E74F0",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameStartup_System_Void_Awake_010E74F0",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 1208,
+      "actual_body_end": "010e7e73",
+      "actual_body_start": "010e79bc",
+      "address": "0x10E79BC",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameStartup_System_Void_Start_010E79BC",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 132,
+      "actual_body_end": "010e8027",
+      "actual_body_start": "010e7fa4",
+      "address": "0x10E7FA4",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameStartup_System_Collections_IEnumerator_CheckAndDownloadOBB_010E7FA4",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 132,
+      "actual_body_end": "010e80b3",
+      "actual_body_start": "010e8030",
+      "address": "0x10E8030",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameStartup_System_Collections_IEnumerator_WaitingForFetchingOBB_010E8030",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 2060,
+      "actual_body_end": "010e8e07",
+      "actual_body_start": "010e85fc",
+      "address": "0x10E85FC",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameStartup_System_Void_StartGame_010E85FC",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 632,
+      "actual_body_end": "010e907f",
+      "actual_body_start": "010e8e08",
+      "address": "0x10E8E08",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameStartup_System_Void_StartLauncher_010E8E08",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 1080,
+      "actual_body_end": "010e97fb",
+      "actual_body_start": "010e93c4",
+      "address": "0x10E93C4",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameStartup_System_Void_LaunchGame_010E93C4",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 264,
+      "actual_body_end": "010e9903",
+      "actual_body_start": "010e97fc",
+      "address": "0x10E97FC",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_GameStartup_System_Void_GetConfigServerData_010E97FC",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 520,
+      "actual_body_end": "0102ae63",
+      "actual_body_start": "0102ac5c",
+      "address": "0x102AC5C",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_OnAwake_0102AC5C",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 536,
+      "actual_body_end": "0102b07b",
+      "actual_body_start": "0102ae64",
+      "address": "0x102AE64",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_InitGRIData_0102AE64",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 564,
+      "actual_body_end": "0102b2af",
+      "actual_body_start": "0102b07c",
+      "address": "0x102B07C",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_OnSceneLoaded_0102B07C",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 324,
+      "actual_body_end": "0102b3f3",
+      "actual_body_start": "0102b2b0",
+      "address": "0x102B2B0",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_OnUnInit_0102B2B0",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 408,
+      "actual_body_end": "0102b58b",
+      "actual_body_start": "0102b3f4",
+      "address": "0x102B3F4",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_OnDestroy_0102B3F4",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 260,
+      "actual_body_end": "0102c333",
+      "actual_body_start": "0102c230",
+      "address": "0x102C230",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_RegisterRepEntity_0102C230",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 160,
+      "actual_body_end": "0102c3d3",
+      "actual_body_start": "0102c334",
+      "address": "0x102C334",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_UnRegisterRepEntity_0102C334",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 160,
+      "actual_body_end": "0102c473",
+      "actual_body_start": "0102c3d4",
+      "address": "0x102C3D4",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_GCommon_ReplicationEntity_GetRepEntity_0102C3D4",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 52,
+      "actual_body_end": "0102c4a7",
+      "actual_body_start": "0102c474",
+      "address": "0x102C474",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_OnSyncReplicationData_0102C474",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 4,
+      "actual_body_end": "0102c9c3",
+      "actual_body_start": "0102c9c0",
+      "address": "0x102C9C0",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_OnRequestQuitMatchRes_0102C9C0",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 232,
+      "actual_body_end": "0102d663",
+      "actual_body_start": "0102d57c",
+      "address": "0x102D57C",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_SendQuitRequest_0102D57C",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 544,
+      "actual_body_end": "0102d957",
+      "actual_body_start": "0102d738",
+      "address": "0x102D738",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_RoomSpectatorRequestQuitMatch_0102D738",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 560,
+      "actual_body_end": "0102db87",
+      "actual_body_start": "0102d958",
+      "address": "0x102D958",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_RequestQuitMatch_0102D958",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 268,
+      "actual_body_end": "0102dd67",
+      "actual_body_start": "0102dc5c",
+      "address": "0x102DC5C",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_COW_GamePlay_Player_CreatePlayer_0102DC5C",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 4,
+      "actual_body_end": "0102dd6b",
+      "actual_body_start": "0102dd68",
+      "address": "0x102DD68",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_MatchGame_System_Void_OnAddPlayer_0102DD68",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 8,
+      "actual_body_end": "0103084f",
+      "actual_body_start": "01030848",
+      "address": "0x1030848",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_NetworkImpl_System_Void_ctor_01030848",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 140,
+      "actual_body_end": "010308db",
+      "actual_body_start": "01030850",
+      "address": "0x1030850",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_NetworkImpl_System_Boolean_get_EnableUnZipOptimize_01030850",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 84,
+      "actual_body_end": "01044b83",
+      "actual_body_start": "01044b30",
+      "address": "0x1044B30",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_PCMatchGameClient_System_Void_OnConnected_01044B30",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 128,
+      "actual_body_end": "01044c03",
+      "actual_body_start": "01044b84",
+      "address": "0x1044B84",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_PCMatchGameClient_System_Void_OnDisconnected_01044B84",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 76,
+      "actual_body_end": "01044c4f",
+      "actual_body_start": "01044c04",
+      "address": "0x1044C04",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_PCMatchGameClient_System_Void_OnPingSent_01044C04",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 100,
+      "actual_body_end": "01044cb3",
+      "actual_body_start": "01044c50",
+      "address": "0x1044C50",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_PCMatchGameClient_System_Void_Update_01044C50",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 120,
+      "actual_body_end": "01044d2b",
+      "actual_body_start": "01044cb4",
+      "address": "0x1044CB4",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_PCMatchGameClient_System_Boolean_Send_01044CB4",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    },
+    {
+      "actual_body_byte_count": 1376,
+      "actual_body_end": "0104528b",
+      "actual_body_start": "01044d2c",
+      "address": "0x1044D2C",
+      "body_matches_method_index": true,
+      "name": "FF1622_COW_PCMatchGameClient_System_Void_HandleRecvPacket_01044D2C",
+      "range_kind": "exact_cpp2il",
+      "status": "created"
+    }
+  ],
+  "language_id": "ARM:LE:32:V8",
+  "method_index": "armv7-method-index.csv",
+  "program_bytes_modified": false,
+  "program_name": "libil2cpp-decoded.so",
+  "target": "Free Fire 1.62.2",
+  "total_accounted": 52
+}
