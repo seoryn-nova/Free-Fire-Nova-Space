@@ -1,0 +1,337 @@
+2026-12-05 19:58:27 INFO  (LoggingInitialization) Using log config file: jar:file:/home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml  
+2026-12-05 19:58:27 INFO  (LoggingInitialization) Using log file: /home/runner/work/_temp/ghidra-expanded-analysis.log  
+2026-12-05 19:58:27 DEBUG (GhidraObjectInputFilter) Including serial input filter: FileSystem/data/client.rmi.serial.filter  
+2026-12-05 19:58:27 INFO  (Preferences) Loading user preferences: /home/runner/.config/ghidra/ghidra_12.2_PUBLIC/preferences  
+2026-12-05 19:58:27 INFO  (ClassSearcher) Searching for classes...  
+2026-12-05 19:58:28 INFO  (ClassSearcher) Class search complete (1325 ms)  
+2026-12-05 19:58:29 INFO  (DefaultSSLContextInitializer) Initializing SSL Context  
+2026-12-05 19:58:29 INFO  (SecureRandomFactory) Initializing Random Number Generator...  
+2026-12-05 19:58:29 INFO  (SecureRandomFactory) Random Number Generator initialization complete: NativePRNGNonBlocking  
+2026-12-05 19:58:29 INFO  (UnixSystemTrustKeyStoreUtil) Loaded 120 trusted CA certificate(s) from /etc/ssl/certs/ca-certificates.crt  
+2026-12-05 19:58:29 INFO  (DefaultTrustManagerFactory) Loaded 120 trusted CA certificates from the OS trust store.  
+2026-12-05 19:58:29 INFO  (DefaultTrustManagerFactory) Loaded 120 trusted CA certificates from the Java default trust store.  
+2026-12-05 19:58:29 INFO  (AnalyzeHeadless) Headless startup complete (3998 ms)  
+2026-12-05 19:58:29 INFO  (ClassSearcher) Class searcher loaded 60 extension points (19 false positives)  
+2026-12-05 19:58:30 INFO  (HeadlessAnalyzer) HEADLESS Script Paths:
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/Swift/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/tools
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts  
+2026-12-05 19:58:30 INFO  (HeadlessAnalyzer) HEADLESS: execution starts  
+2026-12-05 19:58:30 INFO  (HeadlessAnalyzer) Creating project: /home/runner/work/_temp/ghidra-project-expanded/FF1622_EXPANDED  
+2026-12-05 19:58:30 INFO  (DefaultProject) Creating project: /home/runner/work/_temp/ghidra-project-expanded/FF1622_EXPANDED  
+2026-12-05 19:58:30 INFO  (HeadlessAnalyzer) REPORT: Processing input files:   
+2026-12-05 19:58:30 INFO  (HeadlessAnalyzer)      project: /home/runner/work/_temp/ghidra-project-expanded/FF1622_EXPANDED  
+2026-12-05 19:58:30 INFO  (HeadlessAnalyzer) IMPORTING: file:///home/runner/work/_temp/libil2cpp-decoded.so  
+2026-12-05 19:58:32 DEBUG (SleighLanguage) Took 584ms (242ms inside lock) to initialize language /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/ARM/data/languages/ARM8_le.slaspec -> /home/runner/work/_temp/ghidra/ghidra_12.2_PUBLIC/Ghidra/Processors/ARM/data/languages/ARM8_le.sla  
+2026-12-05 19:58:32 DEBUG (ElfHeader) Elf symbol table section .dynsym linked to string table section .dynstr  
+2026-12-05 19:58:32 DEBUG (ElfHeader) Elf relocation table section .rel.dyn linked to symbol table section .dynsym affecting PT_LOAD  
+2026-12-05 19:58:32 DEBUG (ElfHeader) Elf relocation table section .rel.plt linked to symbol table section .dynsym affecting .got  
+2026-12-05 19:58:32 INFO  (ProgramLoader) Using Loader: Executable and Linking Format (ELF)  
+2026-12-05 19:58:32 INFO  (ProgramLoader) Using Language/Compiler: ARM:LE:32:v8:default  
+2026-12-05 19:58:32 INFO  (ProgramLoader) Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64]  
+2026-12-05 19:58:33 DEBUG (ElfHeader) Elf symbol table section .dynsym linked to string table section .dynstr  
+2026-12-05 19:58:33 DEBUG (ElfHeader) Elf relocation table section .rel.dyn linked to symbol table section .dynsym affecting PT_LOAD  
+2026-12-05 19:58:33 DEBUG (ElfHeader) Elf relocation table section .rel.plt linked to symbol table section .dynsym affecting .got  
+2026-12-05 19:58:34 DEBUG (ElfProgramBuilder) Discarding 8-byte alignment/filler segment_2.3 at 03d7f1e8  
+2026-12-05 19:58:34 DEBUG (ElfProgramBuilder) Discarding 1-byte alignment/filler segment_1.11 at 0001ac07  
+2026-12-05 19:58:34 DEBUG (ElfProgramBuilder) Discarding 4-byte alignment/filler segment_1.15 at 005904bc  
+2026-12-05 19:58:34 DEBUG (ElfProgramBuilder) Discarding 4-byte alignment/filler segment_1.17 at 00806144  
+2026-12-05 19:58:34 DEBUG (ElfProgramBuilder) Discarding 4-byte alignment/filler segment_1.19 at 03617dbc  
+2026-12-05 19:58:52 INFO  (ProgramLoader) Additional info:
+Loading file:///home/runner/work/_temp/libil2cpp-decoded.so?MD5=b738363256d2daa3408f7dd9dac71b82...
+Setting block .data.rel.ro.local to read-only
+Setting block .fini_array to read-only
+Setting block .data.rel.ro to read-only
+Setting block segment_2.5 to read-only
+------------------------------------------------
+
+Linking the External Programs of 'libil2cpp-decoded.so' to imported libraries...
+  [liblog.so] -> not found in project
+  [libstdc++.so] -> not found in project
+  [libm.so] -> not found in project
+  [libdl.so] -> not found in project
+  [libc.so] -> not found in project
+  [libanort.so] -> not found in project
+------------------------------------------------
+
+Resolving External Symbols of [/libil2cpp-decoded.so] - 257 unresolved symbols, no external libraries configured - skipping
+  
+2026-12-05 19:58:52 INFO  (HeadlessAnalyzer) IMPORTING: Loaded 0 additional files  
+2026-12-05 19:58:53 INFO  (HeadlessAnalyzer) REPORT: Execute script: GhidraImportIl2CppSymbols.py '/home/runner/work/_temp/ghidra_symbols.csv' '/home/runner/work/_temp/expanded-ghidra-symbol-report.json'   
+2026-12-05 19:58:53 INFO  (HeadlessAnalyzer) SCRIPT: /home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/tools/GhidraImportIl2CppSymbols.py  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Machine-readable report: /home/runner/work/_temp/expanded-ghidra-symbol-report.json  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Free Fire 1.62.2 IL2CPP label import complete.  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Unique method symbols: 83651  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Labels created: 83651  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Already present: 0  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Addresses outside loaded memory: 0  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Addresses in non-executable blocks: 0  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Failed: 0  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Accounting complete: True  
+2026-12-05 19:59:03 INFO  (GhidraScript) GhidraImportIl2CppSymbols.py> Program bytes were not modified.  
+2026-12-05 19:59:03 INFO  (HeadlessAnalyzer) REPORT: Execute script: GhidraCreateArmv7Functions.py 'recovery-artifact/ff1622-expanded-method-index.csv' '/home/runner/work/_temp/expanded-ghidra-import-report.json'   
+2026-12-05 19:59:03 INFO  (HeadlessAnalyzer) SCRIPT: /home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/tools/GhidraCreateArmv7Functions.py  
+2026-12-05 19:59:14 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Could not split containing function at 0x81F280: java.lang.IllegalArgumentException: body must contain the entry point  
+2026-12-05 19:59:14 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Could not split containing function at 0x81F330: java.lang.IllegalArgumentException: body must contain the entry point  
+2026-12-05 19:59:14 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Could not split containing function at 0x81F360: java.lang.IllegalArgumentException: body must contain the entry point  
+2026-12-05 19:59:19 ERROR (CreateFunctionCmd) Failed to create function at 008511c8 since its body contains referring thunk at 00851268  
+2026-12-05 19:59:27 DEBUG (InstructionError) Instruction conflict details at 007c8df0
+  New Instruction: movs r3,r1
+     LRset(01,01)        == 0x0
+     TMode(00,00)        == 0x1
+  Existing Instruction: beq 0x007c8e24
+     LRset(01,01)        == 0x0
+     TMode(00,00)        == 0x0  
+2026-12-05 19:59:27 DEBUG (InstructionError) Instruction conflict details at 007c83a4
+  New Instruction: ldr r5,[0x007c8768]
+     LRset(01,01)        == 0x0
+     TMode(00,00)        == 0x1
+  Existing Instruction: stmdb sp!,{r4,r5,r6,r7,r8,r10,r11,lr}
+     LRset(01,01)        == 0x0
+     TMode(00,00)        == 0x0  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Machine-readable report: /home/runner/work/_temp/expanded-ghidra-import-report.json  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Free Fire 1.62.2 ARMv7 function import complete.  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Eligible unique method entries: 2770  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Functions created: 2766  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Autogenerated functions renamed: 0  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Existing named functions preserved: 1  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Existing function bodies split at Cpp2IL entries: 1623  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Function body split failures: 3  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Entries still inside existing functions skipped: 3  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Addresses outside loaded memory: 0  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Addresses in non-executable blocks: 0  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Disassembly failures: 0  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Function creation/rename failures: 0  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Accounting complete: False  
+2026-12-05 19:59:30 INFO  (GhidraScript) GhidraCreateArmv7Functions.py> Program bytes were not modified.  
+2026-12-05 19:59:30 INFO  (HeadlessAnalyzer) REPORT: Execute script: GhidraDecompileIl2CppFunctions.py 'recovery-artifact/ff1622-expanded-method-index.csv' '/home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/expanded-decompiled-methods' '/home/runner/work/_temp/expanded-decompiler-report.json'   
+2026-12-05 19:59:30 INFO  (HeadlessAnalyzer) SCRIPT: /home/runner/work/Free-Fire-Nova-Space/Free-Fire-Nova-Space/tools/GhidraDecompileIl2CppFunctions.py  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f6148, pcode error at 007f614c: Unable to resolve constructor at 007f614c  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f6150, pcode error at 007f615c: Unable to resolve constructor at 007f615c  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f6210, pcode error at 007f6214: Unable to resolve constructor at 007f6214  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f62d0, pcode error at 007f62d8: Unable to resolve constructor at 007f62d8  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f63e0, pcode error at 007f63e4: Unable to resolve constructor at 007f63e4  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f640c, pcode error at 007f6424: Unable to resolve constructor at 007f6424  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f6410, pcode error at 007f6424: Unable to resolve constructor at 007f6424  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f6520, pcode error at 007f6528: Unable to resolve constructor at 007f6528  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f6528, pcode error at 007f6528: Unable to resolve constructor at 007f6528  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f6654, pcode error at 007f6660: Unable to resolve constructor at 007f6660  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f6794, pcode error at 007f6794: Unable to resolve constructor at 007f6794  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f8914, pcode error at 007f8914: Unable to resolve constructor at 007f8914  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f89d8, pcode error at 007f89dc: Unable to resolve constructor at 007f89dc  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f89e0, pcode error at 007f89e4: Unable to resolve constructor at 007f89e4  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f8a1c, pcode error at 007f8a1c: Unable to resolve constructor at 007f8a1c  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f8a58, pcode error at 007f8a5c: Unable to resolve constructor at 007f8a5c  
+2026-12-05 19:59:30 WARN  (DecompileCallback) Decompiling 007f8ae4, pcode error at 007f8ae8: Unable to resolve constructor at 007f8ae8  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f8b20, pcode error at 007f8b2c: Unable to resolve constructor at 007f8b2c  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f8b8c, pcode error at 007f8bb0: Unable to resolve constructor at 007f8bb0  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f8b94, pcode error at 007f8bb0: Unable to resolve constructor at 007f8bb0  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f8c00, pcode error at 007f8c10: Unable to resolve constructor at 007f8c10  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f8c6c, pcode error at 007f8c70: Unable to resolve constructor at 007f8c70  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f8c74, pcode error at 007f8c78: Unable to resolve constructor at 007f8c78  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f8cc0, pcode error at 007f8cd4: Unable to resolve constructor at 007f8cd4  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f8d0c, pcode error at 007f8d10: Unable to resolve constructor at 007f8d10  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f8da8, pcode error at 007f8da8: Unable to resolve constructor at 007f8da8  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f936c, pcode error at 007f9370: Unable to resolve constructor at 007f9370  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007f9b00, pcode error at 007f9b0c: Unable to resolve constructor at 007f9b0c  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007fb8f8, pcode error at 007fb914: Unable to resolve constructor at 007fb914  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ff064, pcode error at 007ff084: Unable to resolve constructor at 007ff084  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ff870, pcode error at 007ff878: Unable to resolve constructor at 007ff878  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ff89c, pcode error at 007ff8a0: Unable to resolve constructor at 007ff8a0  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ff8d8, pcode error at 007ff920: Unable to resolve constructor at 007ff920  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ffac0, pcode error at 007ffafc: Unable to resolve constructor at 007ffafc  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ffad8, pcode error at 007ffafc: Unable to resolve constructor at 007ffafc  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ffae0, pcode error at 007ffafc: Unable to resolve constructor at 007ffafc  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ffae8, pcode error at 007ffafc: Unable to resolve constructor at 007ffafc  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ffb14, pcode error at 007ffb18: Unable to resolve constructor at 007ffb18  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 007ffb50, pcode error at 007ffb80: Unable to resolve constructor at 007ffb80  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 00802304, pcode error at 00802304: Unable to resolve constructor at 00802304  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 008025f8, pcode error at 008025f8: Unable to resolve constructor at 008025f8  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 008028b0, pcode error at 008028b0: Unable to resolve constructor at 008028b0  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 008028c8, pcode error at 008028c8: Unable to resolve constructor at 008028c8  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 008028e0, pcode error at 008028e0: Unable to resolve constructor at 008028e0  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 008028f8, pcode error at 008028f8: Unable to resolve constructor at 008028f8  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 00802928, pcode error at 00802928: Unable to resolve constructor at 00802928  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 0080294c, pcode error at 0080294c: Unable to resolve constructor at 0080294c  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 00802964, pcode error at 00802964: Unable to resolve constructor at 00802964  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 008035dc, pcode error at 008035e4: Unable to resolve constructor at 008035e4  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 0080378c, pcode error at 00803794: Unable to resolve constructor at 00803794  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 00803cec, pcode error at 00803cec: Unable to resolve constructor at 00803cec  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 00803cf0, pcode error at 00803cf8: Unable to resolve constructor at 00803cf8  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 00803cf4, pcode error at 00803cf8: Unable to resolve constructor at 00803cf8  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 0080c464, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 19:59:31 WARN  (DecompileCallback) Decompiling 0080eed0, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 19:59:36 WARN  (DecompileCallback) Decompiling 00811d34, pcode error at 007d78e4: Unable to resolve constructor at 007d78e4  
+2026-12-05 19:59:36 WARN  (DecompileCallback) Decompiling 00811d3c, pcode error at 007d78e4: Unable to resolve constructor at 007d78e4  
+2026-12-05 19:59:40 WARN  (DecompileCallback) Decompiling 0081a120, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 19:59:40 WARN  (DecompileCallback) Decompiling 0081ac68, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 19:59:40 WARN  (DecompileCallback) Decompiling 0081ad38, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:22 WARN  (DecompileCallback) Decompiling 00845534, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:22 WARN  (DecompileCallback) Decompiling 00845a04, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:22 WARN  (DecompileCallback) Decompiling 00845c44, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:22 WARN  (DecompileCallback) Decompiling 00845df8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:22 WARN  (DecompileCallback) Decompiling 00847738, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:22 WARN  (DecompileCallback) Decompiling 008477b0, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:22 WARN  (DecompileCallback) Decompiling 00847828, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:23 WARN  (DecompileCallback) Decompiling 00847ae4, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:23 WARN  (DecompileCallback) Decompiling 00847af8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:26 WARN  (DecompileCallback) Decompiling 0084b254, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:26 WARN  (DecompileCallback) Decompiling 0084b258, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:26 WARN  (DecompileCallback) Decompiling 0084b478, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:26 WARN  (DecompileCallback) Decompiling 0084b6c0, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:26 WARN  (DecompileCallback) Decompiling 0084b6c4, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:27 WARN  (DecompileCallback) Decompiling 0084b78c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:27 WARN  (DecompileCallback) Decompiling 0084b7b0, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:27 WARN  (DecompileCallback) Decompiling 0084b88c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:27 WARN  (DecompileCallback) Decompiling 0084b8ac, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:41 WARN  (DecompileCallback) Decompiling 0085fd7c, pcode error at 0085fd7c: Unable to resolve constructor at 0085fd7c  
+2026-12-05 20:00:42 WARN  (DecompileCallback) Decompiling 008604dc, pcode error at 008604e0: Unable to resolve constructor at 008604e0  
+2026-12-05 20:00:42 WARN  (DecompileCallback) Decompiling 008608c4, pcode error at 008608c4: Unable to resolve constructor at 008608c4  
+2026-12-05 20:00:42 WARN  (DecompileCallback) Decompiling 00866a00, pcode error at 00866a04: Unable to resolve constructor at 00866a04  
+2026-12-05 20:00:42 WARN  (DecompileCallback) Decompiling 0086756c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:43 WARN  (DecompileCallback) Decompiling 0086778c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:43 WARN  (DecompileCallback) Decompiling 00867b70, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:43 WARN  (DecompileCallback) Decompiling 00867b7c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:00:43 WARN  (DecompileCallback) Decompiling 00868580, pcode error at 00868584: Unable to resolve constructor at 00868584  
+2026-12-05 20:00:43 WARN  (DecompileCallback) Decompiling 00868584, pcode error at 00868584: Unable to resolve constructor at 00868584  
+2026-12-05 20:00:43 WARN  (DecompileCallback) Decompiling 0086859c, pcode error at 0086859c: Unable to resolve constructor at 0086859c  
+2026-12-05 20:00:50 WARN  (DecompileCallback) Decompiling 0086ca84, pcode error at 0086ca9c: Unable to resolve constructor at 0086ca9c  
+2026-12-05 20:00:55 WARN  (DecompileCallback) Decompiling 00872c58, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:01 WARN  (DecompileCallback) Decompiling 00872d70, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:07 WARN  (DecompileCallback) Decompiling 00872e48, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:12 WARN  (DecompileCallback) Decompiling 00872f24, pcode error at 00872f24: Failed to resolve varnode <Rd2>, index=1  
+2026-12-05 20:01:13 WARN  (DecompileCallback) Decompiling 00875fb8, pcode error at 00875fb8: Unable to resolve constructor at 00875fb8  
+2026-12-05 20:01:13 WARN  (DecompileCallback) Decompiling 00878874, pcode error at 00878874: Unable to resolve constructor at 00878874  
+2026-12-05 20:01:14 WARN  (DecompileCallback) Decompiling 0087a560, pcode error at 0087a564: Unable to resolve constructor at 0087a564  
+2026-12-05 20:01:14 WARN  (DecompileCallback) Decompiling 0087a838, pcode error at 0087a83c: Unable to resolve constructor at 0087a83c  
+2026-12-05 20:01:14 WARN  (DecompileCallback) Decompiling 0087a838, pcode error at fe93f1fc: Could not follow disassembly flow into non-existing memory at fe93f1fc  
+2026-12-05 20:01:14 WARN  (DecompileCallback) Decompiling 0087a840, pcode error at 0087a840: Unable to resolve constructor at 0087a840  
+2026-12-05 20:01:15 WARN  (DecompileCallback) Decompiling 008841a0, pcode error at 008841a0: Unable to resolve constructor at 008841a0  
+2026-12-05 20:01:16 WARN  (DecompileCallback) Decompiling 00886e7c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:17 WARN  (DecompileCallback) Decompiling 00886ef4, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:17 WARN  (DecompileCallback) Decompiling 00886f20, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:17 WARN  (DecompileCallback) Decompiling 00886f4c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:17 WARN  (DecompileCallback) Decompiling 0088704c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:17 WARN  (DecompileCallback) Decompiling 00887054, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:17 WARN  (DecompileCallback) Decompiling 0088705c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:17 WARN  (DecompileCallback) Decompiling 00887174, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:17 WARN  (DecompileCallback) Decompiling 00887230, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:18 WARN  (DecompileCallback) Decompiling 00887244, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:18 WARN  (DecompileCallback) Decompiling 00887260, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:18 WARN  (DecompileCallback) Decompiling 00887278, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:18 WARN  (DecompileCallback) Decompiling 008872a0, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:18 WARN  (DecompileCallback) Decompiling 008875f4, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:18 WARN  (DecompileCallback) Decompiling 008876ac, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:19 WARN  (DecompileCallback) Decompiling 00889eb8, pcode error at 00889ebc: Unable to resolve constructor at 00889ebc  
+2026-12-05 20:01:19 WARN  (DecompileCallback) Decompiling 00889f34, pcode error at 00889f34: Unable to resolve constructor at 00889f34  
+2026-12-05 20:01:19 WARN  (DecompileCallback) Decompiling 0088a828, pcode error at 0088a82c: Unable to resolve constructor at 0088a82c  
+2026-12-05 20:01:25 WARN  (DecompileCallback) Decompiling 0088b3b0, pcode error at 0088b3b0: Unable to resolve constructor at 0088b3b0  
+2026-12-05 20:01:25 WARN  (DecompileCallback) Decompiling 0088b4b4, pcode error at 0088b4b4: Unable to resolve constructor at 0088b4b4  
+2026-12-05 20:01:25 WARN  (DecompileCallback) Decompiling 0088b4f4, pcode error at 0088b508: Unable to resolve constructor at 0088b508  
+2026-12-05 20:01:41 WARN  (DecompileCallback) Decompiling 0088d0e0, pcode error at 0088d0e0: Unable to resolve constructor at 0088d0e0  
+2026-12-05 20:01:41 WARN  (DecompileCallback) Decompiling 0088deac, pcode error at 0088deb0: Unable to resolve constructor at 0088deb0  
+2026-12-05 20:01:42 WARN  (DecompileCallback) Decompiling 00b536d0, pcode error at 00b536d0: Unable to resolve constructor at 00b536d0  
+2026-12-05 20:01:42 WARN  (DecompileCallback) Decompiling 00b53de0, pcode error at 00b53de0: Unable to resolve constructor at 00b53de0  
+2026-12-05 20:01:42 WARN  (DecompileCallback) Decompiling 00b54184, pcode error at 00b54184: Unable to resolve constructor at 00b54184  
+2026-12-05 20:01:43 WARN  (DecompileCallback) Decompiling 00b54d38, pcode error at 00b54d38: Unable to resolve constructor at 00b54d38  
+2026-12-05 20:01:43 WARN  (DecompileCallback) Decompiling 00b54d44, pcode error at 00b54d44: Unable to resolve constructor at 00b54d44  
+2026-12-05 20:01:43 WARN  (DecompileCallback) Decompiling 00b54e9c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:45 WARN  (DecompileCallback) Decompiling 00b54ed8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:46 WARN  (DecompileCallback) Decompiling 00b54f50, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:48 WARN  (DecompileCallback) Decompiling 00b54fc8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:49 WARN  (DecompileCallback) Decompiling 00b55040, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:51 WARN  (DecompileCallback) Decompiling 00b55048, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:52 WARN  (DecompileCallback) Decompiling 00b55114, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:53 WARN  (DecompileCallback) Decompiling 00b551ac, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:54 WARN  (DecompileCallback) Decompiling 00b551cc, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:55 WARN  (DecompileCallback) Decompiling 00b554e4, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:56 WARN  (DecompileCallback) Decompiling 00b55a24, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:01:56 WARN  (DecompileCallback) Decompiling 00b55d3c, pcode error at 00b55d3c: Unable to resolve constructor at 00b55d3c  
+2026-12-05 20:01:56 WARN  (DecompileCallback) Decompiling 00b56ccc, pcode error at 00b56ccc: Unable to resolve constructor at 00b56ccc  
+2026-12-05 20:01:57 WARN  (DecompileCallback) Decompiling 00b57a10, pcode error at 00b57a10: Unable to resolve constructor at 00b57a10  
+2026-12-05 20:02:16 WARN  (DecompileCallback) Decompiling 00c04ebc, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:16 WARN  (DecompileCallback) Decompiling 00c05070, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:16 WARN  (DecompileCallback) Decompiling 00c07608, pcode error at 007d78e4: Unable to resolve constructor at 007d78e4  
+2026-12-05 20:02:20 WARN  (DecompileCallback) Decompiling 00c0ca60, pcode error at 00c0ca60: Unable to resolve constructor at 00c0ca60  
+2026-12-05 20:02:20 WARN  (DecompileCallback) Decompiling 00c0df90, pcode error at 00c0df94: Unable to resolve constructor at 00c0df94  
+2026-12-05 20:02:20 WARN  (DecompileCallback) Decompiling 00c10684, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:21 WARN  (DecompileCallback) Decompiling 00c10684, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:21 WARN  (DecompileCallback) Decompiling 00c107a8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:21 WARN  (DecompileCallback) Decompiling 00c107a8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:22 WARN  (DecompileCallback) Decompiling 00c107e8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:22 WARN  (DecompileCallback) Decompiling 00c107e8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:22 WARN  (DecompileCallback) Decompiling 00c1086c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:22 WARN  (DecompileCallback) Decompiling 00c1086c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:34 WARN  (DecompileCallback) Decompiling 00c17c14, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:34 WARN  (DecompileCallback) Decompiling 00c17d88, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:34 WARN  (DecompileCallback) Decompiling 00c17f5c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:34 WARN  (DecompileCallback) Decompiling 00c1911c, pcode error at 00c1911c: Unable to resolve constructor at 00c1911c  
+2026-12-05 20:02:35 WARN  (DecompileCallback) Decompiling 00c1c2d0, pcode error at 00c1c2d4: Unable to resolve constructor at 00c1c2d4  
+2026-12-05 20:02:36 WARN  (DecompileCallback) Decompiling 00c298ac, pcode error at 00c298b0: Unable to resolve constructor at 00c298b0  
+2026-12-05 20:02:40 WARN  (DecompileCallback) Decompiling 00c320b0, pcode error at 00c320b4: Unable to resolve constructor at 00c320b4  
+2026-12-05 20:02:41 WARN  (DecompileCallback) Decompiling 00c3c848, pcode error at 007d78e4: Unable to resolve constructor at 007d78e4  
+2026-12-05 20:02:41 WARN  (DecompileCallback) Decompiling 00c3ca20, pcode error at 007d78e4: Unable to resolve constructor at 007d78e4  
+2026-12-05 20:02:41 WARN  (DecompileCallback) Decompiling 00c43c48, pcode error at 00c43c48: Unable to resolve constructor at 00c43c48  
+2026-12-05 20:02:41 WARN  (DecompileCallback) Decompiling 00c44634, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:42 WARN  (DecompileCallback) Decompiling 00c44a40, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:42 WARN  (DecompileCallback) Decompiling 00c44a6c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:42 WARN  (DecompileCallback) Decompiling 00c44ae4, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:43 WARN  (DecompileCallback) Decompiling 00c44c94, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:43 WARN  (DecompileCallback) Decompiling 00c44d80, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:43 WARN  (DecompileCallback) Decompiling 00c44f4c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:43 WARN  (DecompileCallback) Decompiling 00c451d8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:43 WARN  (DecompileCallback) Decompiling 00c45470, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:43 WARN  (DecompileCallback) Decompiling 00c45e78, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:02:44 WARN  (DecompileCallback) Decompiling 00c4707c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:00 WARN  (DecompileCallback) Decompiling 00e70d80, pcode error at 00e70d80: Unable to resolve constructor at 00e70d80  
+2026-12-05 20:04:00 WARN  (DecompileCallback) Decompiling 00f0a8c0, pcode error at 00f0a8c0: Unable to resolve constructor at 00f0a8c0  
+2026-12-05 20:04:01 WARN  (DecompileCallback) Decompiling 00fd82e8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:01 WARN  (DecompileCallback) Decompiling 00fd8310, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:01 WARN  (DecompileCallback) Decompiling 00fd8364, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:01 WARN  (DecompileCallback) Decompiling 00fd879c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:01 WARN  (DecompileCallback) Decompiling 00fd87d8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:02 WARN  (DecompileCallback) Decompiling 00fdb7e0, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:03 WARN  (DecompileCallback) Decompiling 00fe21e0, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:03 WARN  (DecompileCallback) Decompiling 00fe22fc, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:03 WARN  (DecompileCallback) Decompiling 00fe2388, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:03 WARN  (DecompileCallback) Decompiling 00fe25b8, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:16 WARN  (DecompileCallback) Decompiling 011c38a0, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:23 WARN  (DecompileCallback) Decompiling 011c4fa8, pcode error at 011c4fb0: Unable to resolve constructor at 011c4fb0  
+2026-12-05 20:04:24 WARN  (DecompileCallback) Decompiling 011c5180, pcode error at 011c51a0: Failed to resolve varnode <Rd2>, index=1  
+2026-12-05 20:04:26 WARN  (DecompileCallback) Decompiling 011c8b34, pcode error at 007d78e4: Unable to resolve constructor at 007d78e4  
+2026-12-05 20:04:31 WARN  (DecompileCallback) Decompiling 01292220, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:31 WARN  (DecompileCallback) Decompiling 01292228, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:42 WARN  (DecompileCallback) Decompiling 016804e4, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:42 WARN  (DecompileCallback) Decompiling 0168071c, pcode error at 0079f71c: Unable to resolve constructor at 0079f71c  
+2026-12-05 20:04:47 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Ghidra native decompilation pass complete.  
+2026-12-05 20:04:47 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Eligible methods: 2770  
+2026-12-05 20:04:47 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Functions found: 2767  
+2026-12-05 20:04:47 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Decompiled outputs: 2674  
+2026-12-05 20:04:47 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Decompilation failures: 93  
+2026-12-05 20:04:47 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Missing functions: 0  
+2026-12-05 20:04:47 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Empty outputs: 0  
+2026-12-05 20:04:47 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Original C# source recovered: no  
+2026-12-05 20:04:47 INFO  (GhidraScript) GhidraDecompileIl2CppFunctions.py> Program bytes modified: no  
+2026-12-05 20:04:48 INFO  (LocalFileSystem) /libil2cpp-decoded.so: file created (runner)  
+2026-12-05 20:04:48 INFO  (HeadlessAnalyzer) REPORT: Save succeeded for: /libil2cpp-decoded.so (FF1622_EXPANDED:/libil2cpp-decoded.so)  
+2026-12-05 20:04:48 INFO  (HeadlessAnalyzer) REPORT: Import succeeded  

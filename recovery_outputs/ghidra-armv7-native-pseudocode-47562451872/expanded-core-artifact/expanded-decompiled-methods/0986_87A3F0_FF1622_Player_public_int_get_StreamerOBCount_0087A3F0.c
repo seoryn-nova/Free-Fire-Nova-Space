@@ -1,0 +1,76 @@
+/*
+ * Free Fire 1.62.2 / ARMv7
+ * Method entry: 0x87A3F0
+ * Type: Player
+ * IL2CPP signature: public int get_StreamerOBCount() { }
+ * Ghidra function: FF1622_Player_public_int_get_StreamerOBCount_0087A3F0
+ * Function entry: 0087a3f0
+ * Range source: Ghidra flow inference; Cpp2IL end range unavailable
+ * NOTE: native decompiler pseudocode; not original C# source.
+ */
+
+
+/* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
+
+void FF1622_Player_public_int_get_StreamerOBCount_0087A3F0(int param_1)
+
+{
+  undefined4 uVar1;
+  int unaff_r4;
+  int unaff_r5;
+  undefined8 uStack00000010;
+  undefined8 in_stack_00000018;
+  undefined4 uStack00000024;
+  undefined4 in_stack_00000028;
+  undefined4 in_stack_0000002c;
+  undefined8 uStack00000030;
+  undefined8 in_stack_00000038;
+  undefined4 uStack00000040;
+  undefined4 in_stack_00000044;
+  undefined4 in_stack_00000048;
+  undefined1 uStack00000050;
+  undefined4 in_stack_00000058;
+  undefined4 uStack0000005c;
+  undefined4 uStack00000068;
+  undefined4 in_stack_0000006c;
+  undefined4 in_stack_00000070;
+  undefined4 uStack00000074;
+  undefined4 in_stack_00000078;
+  undefined4 in_stack_0000007c;
+  
+  if (((*(byte *)(**(int **)(_UNK_0087a57c + 0x87a400) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(_UNK_0087a57c + 0x87a400) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  func_0x00bcdfec(&uStack00000074,0);
+  if (param_1 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x00bcdff8(param_1,uStack00000074,in_stack_00000078,in_stack_0000007c);
+  if (unaff_r5 == 0) {
+    func_0x0079f71c(0);
+  }
+  func_0x0166e7ac(&uStack00000068);
+  func_0x01f6da04();
+  func_0x01f6d9c8(&uStack0000005c);
+  uVar1 = uStack0000005c;
+  func_0x01f6d9c8(&uStack00000050);
+  in_stack_00000044 = 0;
+  uStack00000040 = 0;
+  in_stack_00000048 = 0;
+  func_0x00bce010(&uStack00000040,uVar1,0,in_stack_00000058);
+  if (((*(byte *)(**(int **)(_UNK_0087a580 + 0x87a4dc) + 0xbf) & 2) != 0) &&
+     (*(int *)(**(int **)(_UNK_0087a580 + 0x87a4dc) + 0x70) == 0)) {
+    func_0x00785150();
+  }
+  func_0x019c9670(&uStack00000030,uStack00000040,in_stack_00000044,in_stack_00000048);
+  *(undefined8 *)(unaff_r4 + 0x188) = uStack00000030;
+  *(undefined8 *)(unaff_r4 + 400) = in_stack_00000038;
+  func_0x01f6d9c8(&uStack00000024);
+  func_0x019c9670(&uStack00000010,uStack00000024,in_stack_00000028,in_stack_0000002c);
+  *(undefined8 *)(unaff_r4 + 0x2e4) = uStack00000010;
+  *(undefined8 *)(unaff_r4 + 0x2ec) = in_stack_00000018;
+  return;
+}
+
+
