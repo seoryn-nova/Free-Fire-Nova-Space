@@ -140,6 +140,9 @@ try:
             # exact span. Otherwise retain the function body inferred by Ghidra.
             end_text = (method.get("end_address") or "").strip()
             body_is_exact = bool(end_text) and not shared_function
+            range_source = method.get("range_source") or (
+                "cpp2il_exact_disassembly" if body_is_exact else "ghidra_flow_inferred"
+            )
             if body_is_exact:
                 end_value = int(end_text[2:], 16) if end_text.lower().startswith("0x") else int(end_text, 16)
                 expected_end = end_value + 3
@@ -233,9 +236,7 @@ try:
                 method["signature"],
                 function.getName(),
                 str(function.getEntryPoint()),
-                "containing_function_shared" if shared_function else (
-                    "cpp2il_exact" if body_is_exact else "ghidra_flow_inferred"
-                ),
+                "containing_function_shared" if shared_function else range_source,
                 " * WARNING: output size is disproportionate to native instruction count; verify before reuse.\n" if suspicious else "",
             )
             _write_utf8(destination, header + body + "\n")
@@ -251,9 +252,7 @@ try:
                 "function_body_end": str(function.getBody().getMaxAddress()),
                 "function_body_byte_count": int(function.getBody().getNumAddresses()),
                 "function_body_exact": body_is_exact,
-                "function_body_source": "containing_function_shared" if shared_function else (
-                    "cpp2il_exact" if body_is_exact else "ghidra_flow_inferred"
-                ),
+                "function_body_source": "containing_function_shared" if shared_function else range_source,
                 "function_entry": str(function.getEntryPoint()),
                 "method_entry_offset_in_function": int(address.subtract(function.getEntryPoint())),
                 "native_instruction_count": instruction_count,
