@@ -175,10 +175,11 @@ else:
             if end_value < start_value:
                 raise ValueError("end_address precedes start_address")
 
-            # end_address is exclusive in the Cpp2IL index. One entry in
-            # this target index has a zero-length range but one instruction;
-            # retain a single address for that degenerate record.
-            body_end_value = end_value - 1 if end_value > start_value else start_value
+            # Cpp2IL's end_address is inclusive. For all 52 ARMv7
+            # entries, native_instruction_count equals
+            # ((end_address - start_address) / 4) + 1.
+            # Preserve the final instruction in every bounded function.
+            body_end_value = end_value
             body = AddressSet(address, toAddr(body_end_value))
 
             function = function_manager.createFunction(
