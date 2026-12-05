@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/ghidra-expanded-core-logic.yml"
       - "tools/build_ff1622_full_system_method_index.py"
+      - "tools/GhidraDecompileIl2CppFunctions.py"
   workflow_dispatch:
     inputs:
       recovery_run_id:
@@ -129,6 +130,79 @@ jobs:
           unzip -q "$archive" -d "$RUNNER_TEMP/ghidra"
           ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
           test -x "$ghidra_home/support/pyghidraRun"
+
+      - name: Run 52-method exact-range Ghidra smoke test
+        run: |
+          set -euo pipefail
+          ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
+          python -m venv "$RUNNER_TEMP/pyghidra-smoke-venv"
+          source "$RUNNER_TEMP/pyghidra-smoke-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-index \
+            --find-links "$ghidra_home/Ghidra/Features/PyGhidra/pypkg/dist" pyghidra
+          mkdir -p "$RUNNER_TEMP/ghidra-smoke-project" "$RUNNER_TEMP/ghidra-smoke-output"
+          args=(
+            "$RUNNER_TEMP/ghidra-smoke-project"
+            FF1622_SMOKE
+            -import "$RUNNER_TEMP/libil2cpp-decoded.so"
+            -noanalysis
+            -scriptPath "$GITHUB_WORKSPACE/tools"
+            -postScript GhidraImportIl2CppSymbols.py
+              "$RUNNER_TEMP/ghidra_symbols.csv"
+              "$RUNNER_TEMP/ghidra-smoke-symbol-report.json"
+            -postScript GhidraCreateArmv7Functions.py
+              "recovery-artifact/armv7-method-index.csv"
+              "$RUNNER_TEMP/ghidra-smoke-import-report.json"
+            -postScript GhidraDecompileIl2CppFunctions.py
+              "recovery-artifact/armv7-method-index.csv"
+              "$RUNNER_TEMP/ghidra-smoke-output"
+              "$RUNNER_TEMP/ghidra-smoke-decompiler-report.json"
+            -scriptlog "$RUNNER_TEMP/ghidra-smoke-script.log"
+            -log "$RUNNER_TEMP/ghidra-smoke-analysis.log"
+          )
+          "$RUNNER_TEMP/pyghidra-smoke-venv/bin/python" -m pyghidra.ghidra_launch \
+            --install-dir "$ghidra_home" \
+            ghidra.app.util.headless.AnalyzeHeadless "${args[@]}"
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("${{ runner.temp }}")
+          created = json.loads((root / "ghidra-smoke-import-report.json").read_text())
+          report = json.loads((root / "ghidra-smoke-decompiler-report.json").read_text())
+          counts = report["counts"]
+          expected = 52
+          failures = {
+              "functions_created": created["counts"]["created"],
+              "functions_found": counts["functions_found"],
+              "decompiled": counts["decompiled"],
+              "decompile_failed": counts["decompile_failed"],
+              "function_missing": counts["function_missing"],
+              "empty_output": counts["empty_output"],
+              "shared_function_entry": counts["shared_function_entry"],
+              "suspect_pseudocode": counts["suspect_pseudocode"],
+          }
+          if created["counts"]["created"] != expected:
+              raise SystemExit("Smoke test did not create all 52 bounded methods: " + json.dumps(failures))
+          if counts["eligible_methods"] != expected or counts["functions_found"] != expected:
+              raise SystemExit("Smoke test did not find all 52 independent functions: " + json.dumps(failures))
+          if counts["decompiled"] != expected or any(counts[k] for k in (
+              "decompile_failed", "function_missing", "empty_output",
+              "shared_function_entry", "suspect_pseudocode"
+          )):
+              raise SystemExit("Smoke test pseudocode validation failed: " + json.dumps(failures))
+
+          summary = json.loads((root / "ghidra-smoke-decompiler-report.json").read_text())
+          events = {item["address"]: item for item in summary["events"]}
+          for address in ("0x102DD68", "0x1030848", "0x1030850"):
+              item = events[address]
+              if not item.get("function_body_exact") or item.get("pseudocode_suspect"):
+                  raise SystemExit("Exact short-function validation failed for " + address)
+              if item["output_bytes"] > 4096:
+                  raise SystemExit("Short method produced disproportionate pseudocode at " + address)
+          print(json.dumps(failures, indent=2))
+          print("52-method exact-range Ghidra smoke test: PASS")
+          PY
 
       - name: Import symbols, create EHABI-bounded function bodies, and decompile full systems
         run: |
