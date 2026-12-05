@@ -1,0 +1,433 @@
+name: Ghidra expanded core gameplay and network recovery
+
+on:
+  push:
+    branches:
+      - work/ghidra-armv7-function-import
+    paths:
+      - ".github/workflows/ghidra-expanded-core-logic.yml"
+      - "tools/build_ff1622_full_system_method_index.py"
+      - "tools/build_ff1622_generic_method_index.py"
+      - "tools/GhidraCreateArmv7Functions.py"
+      - "tools/GhidraDecompileIl2CppFunctions.py"
+  workflow_dispatch:
+    inputs:
+      recovery_run_id:
+        description: "Successful Free Fire 1.62.2 IL2CPP recovery run ID"
+        required: true
+        default: "44750107222"
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  recover-full-systems-logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      RECOVERY_RUN_ID: ${{ github.event.inputs.recovery_run_id || '44750107222' }}
+    steps:
+      - name: Check out recovery tooling
+        uses: actions/checkout@v4
+        with:
+          ref: work/ghidra-armv7-function-import
+          sparse-checkout: |
+            tools/armv7_function_import.py
+            tools/GhidraCreateArmv7Functions.py
+            tools/GhidraImportIl2CppSymbols.py
+            tools/il2cpp_symbol_index.py
+            tools/GhidraDecompileIl2CppFunctions.py
+            tools/build_ff1622_full_system_method_index.py
+            tools/build_ff1622_generic_method_index.py
+            recovery_outputs/**
+          sparse-checkout-cone-mode: false
+
+      - name: Download validated Free Fire 1.62.2 recovery artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: il2cpp-dummy-dlls-free-fire-1.62.2
+          run-id: ${{ env.RECOVERY_RUN_ID }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: recovery-artifact
+
+      - name: Verify native ELF and build full gameplay and online systems method index
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib
+          import zipfile
+          from pathlib import Path
+
+          artifact = Path("recovery-artifact")
+          native_zip = artifact / "Il2CppDumper-Native-Analysis-FF1622.zip"
+          methods = artifact / "symbol-index" / "methods.csv"
+          symbols = artifact / "symbol-index" / "ghidra_symbols.csv"
+          if not native_zip.is_file() or not methods.is_file() or not symbols.is_file():
+              raise SystemExit("Recovery artifact is missing native analysis or symbol index inputs.")
+
+          temp = Path("${{ runner.temp }}")
+          elf = temp / "libil2cpp-decoded.so"
+          with zipfile.ZipFile(native_zip) as archive:
+              info = archive.getinfo("libil2cpp-decoded.so")
+              if info.file_size != 68578004:
+                  raise SystemExit("Unexpected decoded ELF size: {}".format(info.file_size))
+              with archive.open(info) as source, elf.open("wb") as target:
+                  while True:
+                      chunk = source.read(1024 * 1024)
+                      if not chunk:
+                          break
+                      target.write(chunk)
+          digest = hashlib.sha256(elf.read_bytes()).hexdigest()
+          expected = "4d4dac5bc9c447721a0f3b27b0de3c55c885dc46b997d6f3bf0d893eefb2d665"
+          if digest != expected:
+              raise SystemExit("Decoded ELF SHA-256 mismatch: " + digest)
+          print("Decoded ELF SHA-256 verified: " + digest)
+          PY
+          python tools/build_ff1622_full_system_method_index.py \
+            --methods recovery-artifact/symbol-index/methods.csv \
+            --elf "${{ runner.temp }}/libil2cpp-decoded.so" \
+            --validation-method-index recovery-artifact/armv7-method-index.csv \
+            --output recovery-artifact/ff1622-full-system-method-index.csv \
+            --report recovery-artifact/ff1622-full-system-method-index-report.json
+          unzip -p recovery-artifact/Il2CppDumper-Analysis-FF1622.zip dump.cs > "${{ runner.temp }}/dump.cs"
+          test -s "${{ runner.temp }}/dump.cs"
+          python tools/build_ff1622_generic_method_index.py \
+            --methods recovery-artifact/symbol-index/methods.csv \
+            --dump-cs "${{ runner.temp }}/dump.cs" \
+            --elf "${{ runner.temp }}/libil2cpp-decoded.so" \
+            --regular-index recovery-artifact/ff1622-full-system-method-index.csv \
+            --output recovery-artifact/ff1622-full-system-method-index-combined.csv \
+            --report recovery-artifact/ff1622-generic-instantiation-method-index-report.json
+          cp recovery-artifact/symbol-index/ghidra_symbols.csv "${{ runner.temp }}/ghidra_symbols.csv"
+
+      - name: Verify the full-systems method catalogue
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv
+          import json
+          from pathlib import Path
+
+          index = Path("recovery-artifact/ff1622-full-system-method-index-combined.csv")
+          report = json.loads(Path("recovery-artifact/ff1622-full-system-method-index-report.json").read_text())
+          generic = json.loads(Path("recovery-artifact/ff1622-generic-instantiation-method-index-report.json").read_text())
+          with index.open("r", encoding="utf-8-sig", newline="") as handle:
+              rows = list(csv.DictReader(handle))
+          addresses = {row["start_address"] for row in rows}
+          if len(rows) < 13730 or len(addresses) != len(rows):
+              raise SystemExit("Combined full-systems index did not contain at least 13,730 unique native entries.")
+          if any(not row["end_address"].strip() for row in rows):
+              raise SystemExit("Combined EHABI-backed index contains a method without an end address.")
+          if any(int(row["body_size_bytes"]) <= 0 or int(row["body_size_bytes"]) % 4 for row in rows):
+              raise SystemExit("A combined EHABI-derived method range is not ARM instruction aligned.")
+          if report.get("validation_sample_status") != "PASS" or report.get("validation_sample_ranges_exact") != 52:
+              raise SystemExit("The 52-method native disassembly boundary validation failed.")
+          if report.get("range_success_count") != 13517:
+              raise SystemExit("The regular method catalogue is incomplete.")
+          if generic.get("combined_unique_native_entries") != len(rows):
+              raise SystemExit("Generic-instantiation method index and combined catalogue counts differ.")
+          if generic.get("generic_instantiation_unique_native_entries") != 213 or generic.get("generic_ranges_missing_ehabi_bounds") != 0:
+              raise SystemExit("The selected GenericInstMethod catalogue failed its 213-entry range checks.")
+          if not generic.get("combined_ranges_disjoint"):
+              raise SystemExit("Combined normal/generic method ranges overlap.")
+          print(json.dumps({"regular": report, "generic": generic}, indent=2))
+          PY
+
+      - name: Download and verify Ghidra 12.2
+        env:
+          GHIDRA_URL: https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip
+          GHIDRA_SHA256: 2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/ghidra_12.2_PUBLIC_20261016.zip"
+          curl --fail --location --retry 3 --show-error "$GHIDRA_URL" -o "$archive"
+          echo "$GHIDRA_SHA256  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/ghidra"
+          unzip -q "$archive" -d "$RUNNER_TEMP/ghidra"
+          ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
+          test -x "$ghidra_home/support/pyghidraRun"
+
+      - name: Run 52-method exact-range Ghidra smoke test
+        run: |
+          set -euo pipefail
+          ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
+          python -m venv "$RUNNER_TEMP/pyghidra-smoke-venv"
+          source "$RUNNER_TEMP/pyghidra-smoke-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-index \
+            --find-links "$ghidra_home/Ghidra/Features/PyGhidra/pypkg/dist" pyghidra
+          mkdir -p "$RUNNER_TEMP/ghidra-smoke-project" "$RUNNER_TEMP/ghidra-smoke-output"
+          args=(
+            "$RUNNER_TEMP/ghidra-smoke-project"
+            FF1622_SMOKE
+            -import "$RUNNER_TEMP/libil2cpp-decoded.so"
+            -noanalysis
+            -scriptPath "$GITHUB_WORKSPACE/tools"
+            -postScript GhidraImportIl2CppSymbols.py
+              "$RUNNER_TEMP/ghidra_symbols.csv"
+              "$RUNNER_TEMP/ghidra-smoke-symbol-report.json"
+            -postScript GhidraCreateArmv7Functions.py
+              "recovery-artifact/armv7-method-index.csv"
+              "$RUNNER_TEMP/ghidra-smoke-import-report.json"
+            -postScript GhidraDecompileIl2CppFunctions.py
+              "recovery-artifact/armv7-method-index.csv"
+              "$RUNNER_TEMP/ghidra-smoke-output"
+              "$RUNNER_TEMP/ghidra-smoke-decompiler-report.json"
+            -scriptlog "$RUNNER_TEMP/ghidra-smoke-script.log"
+            -log "$RUNNER_TEMP/ghidra-smoke-analysis.log"
+          )
+          "$RUNNER_TEMP/pyghidra-smoke-venv/bin/python" -m pyghidra.ghidra_launch \
+            --install-dir "$ghidra_home" \
+            ghidra.app.util.headless.AnalyzeHeadless "${args[@]}"
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("${{ runner.temp }}")
+          created = json.loads((root / "ghidra-smoke-import-report.json").read_text())
+          report = json.loads((root / "ghidra-smoke-decompiler-report.json").read_text())
+          counts = report["counts"]
+          expected = 52
+          suspects = [
+              {
+                  "address": item.get("address"),
+                  "method": item.get("method"),
+                  "output": item.get("output"),
+                  "output_bytes": item.get("output_bytes"),
+                  "native_instruction_count": item.get("native_instruction_count"),
+                  "function_body_byte_count": item.get("function_body_byte_count"),
+                  "function_body_start": item.get("function_body_start"),
+                  "function_body_end": item.get("function_body_end"),
+                  "range_source": item.get("function_body_source"),
+              }
+              for item in report.get("events", [])
+              if item.get("pseudocode_suspect")
+          ]
+          print("SMOKE_PSEUDOCODE_SUSPECTS=" + json.dumps(suspects))
+          for item in suspects:
+              source = Path("${{ runner.temp }}") / "ghidra-smoke-output" / item["output"]
+              text = source.read_text(encoding="utf-8", errors="replace") if source.is_file() else ""
+              print("SMOKE_SUSPECT_BODY " + str(item["address"]) + ": " + repr(text[:500]))
+          failures = {
+              "functions_created": created["counts"]["created"],
+              "functions_found": counts["functions_found"],
+              "decompiled": counts["decompiled"],
+              "decompile_failed": counts["decompile_failed"],
+              "function_missing": counts["function_missing"],
+              "empty_output": counts["empty_output"],
+              "shared_function_entry": counts["shared_function_entry"],
+              "suspect_pseudocode": counts["suspect_pseudocode"],
+          }
+          if created["counts"]["created"] != expected:
+              raise SystemExit("Smoke test did not create all 52 bounded methods: " + json.dumps(failures))
+          if counts["eligible_methods"] != expected or counts["functions_found"] != expected:
+              raise SystemExit("Smoke test did not find all 52 independent functions: " + json.dumps(failures))
+          if counts["decompiled"] != expected or any(counts[k] for k in (
+              "decompile_failed", "function_missing", "empty_output",
+              "shared_function_entry"
+          )):
+              raise SystemExit("Smoke test exact-range decompilation failed: " + json.dumps(failures))
+
+          summary = json.loads((root / "ghidra-smoke-decompiler-report.json").read_text())
+          events = {item["address"]: item for item in summary["events"]}
+          for address, expected_bytes in (
+              ("0x102DD68", 4),
+              ("0x1030848", 8),
+              ("0x1030850", 140),
+          ):
+              item = events[address]
+              if not item.get("function_body_exact"):
+                  raise SystemExit("Exact short-function boundary validation failed for " + address)
+              if item.get("function_body_byte_count") != expected_bytes:
+                  raise SystemExit("Short-function body size mismatch for " + address)
+          print(json.dumps(failures, indent=2))
+          if suspects:
+              print("WARNING: exact native ranges passed, but {} Ghidra pseudocode outputs remain suspicious and must be checked against ARM instructions.".format(len(suspects)))
+          print("52-method exact-range Ghidra smoke test: PASS (native boundaries/decompiler completion; pseudocode text quality separately flagged)")
+          PY
+
+      - name: Import symbols, create EHABI-bounded function bodies, and decompile full systems
+        run: |
+          set -euo pipefail
+          ghidra_home="$RUNNER_TEMP/ghidra/ghidra_12.2_PUBLIC"
+          python -m venv "$RUNNER_TEMP/pyghidra-venv"
+          source "$RUNNER_TEMP/pyghidra-venv/bin/activate"
+          python -m pip install --disable-pip-version-check --no-index \
+            --find-links "$ghidra_home/Ghidra/Features/PyGhidra/pypkg/dist" pyghidra
+          mkdir -p "$RUNNER_TEMP/ghidra-project" full-system-decompiled-methods
+          args=(
+            "$RUNNER_TEMP/ghidra-project"
+            FF1622_EXPANDED
+            -import "$RUNNER_TEMP/libil2cpp-decoded.so"
+            -noanalysis
+            -scriptPath "$GITHUB_WORKSPACE/tools"
+            -postScript GhidraImportIl2CppSymbols.py
+              "$RUNNER_TEMP/ghidra_symbols.csv"
+              "$RUNNER_TEMP/ghidra-symbol-report.json"
+            -postScript GhidraCreateArmv7Functions.py
+              "recovery-artifact/ff1622-full-system-method-index-combined.csv"
+              "$RUNNER_TEMP/ghidra-import-report.json"
+            -postScript GhidraDecompileIl2CppFunctions.py
+              "recovery-artifact/ff1622-full-system-method-index-combined.csv"
+              "$GITHUB_WORKSPACE/full-system-decompiled-methods"
+              "$RUNNER_TEMP/full-system-decompiler-report.json"
+            -scriptlog "$RUNNER_TEMP/ghidra-full-systems-script.log"
+            -log "$RUNNER_TEMP/ghidra-full-systems-analysis.log"
+          )
+          "$RUNNER_TEMP/pyghidra-venv/bin/python" -m pyghidra.ghidra_launch \
+            --install-dir "$ghidra_home" \
+            ghidra.app.util.headless.AnalyzeHeadless "${args[@]}"
+
+      - name: Validate expanded recovery output
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          report_path = temp / "full-system-decompiler-report.json"
+          output = Path("full-system-decompiled-methods")
+          sources = sorted(output.glob("*.c")) if output.exists() else []
+          summary = {
+              "target": "Free Fire 1.62.2",
+              "architecture": "ARMv7",
+              "native_pseudocode_files": len(sources),
+              "outputs": [{"file": p.name, "bytes": p.stat().st_size} for p in sources],
+              "range_policy": "ARM EHABI .ARM.exidx plus next managed RVA; 52 Cpp2IL-disassembly ranges validated exactly",
+              "original_csharp_recovered": False,
+              "program_bytes_modified": False,
+          }
+          if report_path.is_file():
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              summary["decompiler_report"] = report
+              counts = report.get("counts", {})
+              if report.get("total_accounted") != counts.get("eligible_methods"):
+                  raise SystemExit("Full systems decompiler report did not account for every method entry.")
+              required_zero = (
+                  "decompile_failed", "function_missing", "empty_output",
+                  "shared_function_entry"
+              )
+              nonzero = {key: counts.get(key, 0) for key in required_zero if counts.get(key, 0)}
+              if nonzero:
+                  raise SystemExit("Full-systems decompilation has unresolved function failures: " + json.dumps(nonzero))
+              print("PSEUDOCODE_QUALITY_FLAGS=" + str(counts.get("suspect_pseudocode", 0)))
+          else:
+              raise SystemExit("Full systems decompiler report was not produced.")
+          if not sources:
+              raise SystemExit("No full-systems native pseudocode files were produced.")
+          Path("full-system-decompilation-summary.json").write_text(
+              json.dumps(summary, indent=2), encoding="utf-8"
+          )
+          print(json.dumps({
+              "native_pseudocode_files": len(sources),
+              "counts": summary["decompiler_report"]["counts"],
+              "original_csharp_recovered": False,
+              "program_bytes_modified": False,
+          }, indent=2))
+          PY
+
+      - name: Collect expanded reports and pseudocode
+        if: always()
+        run: |
+          mkdir -p ghidra-full-systems-artifact
+          if [ -d full-system-decompiled-methods ]; then
+            cp -R full-system-decompiled-methods ghidra-full-systems-artifact/
+          fi
+          for file in full-system-decompilation-summary.json; do
+            if [ -f "$file" ]; then cp "$file" ghidra-full-systems-artifact/; fi
+          done
+          for file in ff1622-full-system-method-index.csv ff1622-full-system-method-index-report.json ff1622-full-system-method-index-combined.csv ff1622-generic-instantiation-method-index-report.json; do
+            if [ -f "recovery-artifact/$file" ]; then cp "recovery-artifact/$file" ghidra-full-systems-artifact/; fi
+          done
+          for file in ghidra-symbol-report.json ghidra-import-report.json full-system-decompiler-report.json ghidra-full-systems-script.log ghidra-full-systems-analysis.log; do
+            if [ -f "$RUNNER_TEMP/$file" ]; then cp "$RUNNER_TEMP/$file" ghidra-full-systems-artifact/; fi
+          done
+
+      - name: Compress full-systems source and reports for repository storage
+        if: success()
+        run: |
+          set -euo pipefail
+          test -d ghidra-full-systems-artifact/full-system-decompiled-methods
+          tar --sort=name --mtime='UTC 2020-01-01' --owner=0 --group=0 --numeric-owner \
+            -czf full-system-native-pseudocode.tar.gz -C ghidra-full-systems-artifact .
+          sha256sum full-system-native-pseudocode.tar.gz > full-system-native-pseudocode.tar.gz.sha256
+          size=$(stat -c '%s' full-system-native-pseudocode.tar.gz)
+          echo "Compressed pseudocode archive bytes: $size"
+          # GitHub's regular git object limit is 100 MiB. Split larger archives
+          # into 48 MiB pieces to keep each blob below that limit.
+          mkdir -p full-system-archive-parts
+          split -b 48m -d -a 3 full-system-native-pseudocode.tar.gz \
+            full-system-archive-parts/full-system-native-pseudocode.tar.gz.part-
+          cp full-system-native-pseudocode.tar.gz.sha256 full-system-archive-parts/
+          find full-system-archive-parts -type f -printf '%f %s bytes\n' | sort
+
+      - name: Stage complete Ghidra audit artifact
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p ghidra-audit-artifact
+          for file in full-system-native-pseudocode.tar.gz full-system-native-pseudocode.tar.gz.sha256 full-system-decompilation-summary.json; do
+            if [ -f "$file" ]; then cp "$file" ghidra-audit-artifact/; fi
+          done
+          for file in ghidra-import-report.json full-system-decompiler-report.json ghidra-symbol-report.json ghidra-full-systems-script.log ghidra-full-systems-analysis.log; do
+            if [ -f "$RUNNER_TEMP/$file" ]; then cp "$RUNNER_TEMP/$file" ghidra-audit-artifact/; fi
+          done
+          find ghidra-audit-artifact -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+
+      - name: Upload complete Ghidra audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-full-systems-ghidra-audit-${{ github.run_id }}
+          path: ghidra-audit-artifact/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Publish compressed full-systems recovery to an isolated branch
+        if: success()
+        run: |
+          set -euo pipefail
+          branch_name="recovery/ghidra-armv7-full-systems-${GITHUB_RUN_ID}"
+          output_dir="recovery_outputs/ghidra-armv7-full-systems-${GITHUB_RUN_ID}"
+          test -d full-system-archive-parts
+          mkdir -p "$output_dir"
+          cp ghidra-full-systems-artifact/full-system-decompilation-summary.json "$output_dir/"
+          cp ghidra-full-systems-artifact/ff1622-full-system-method-index.csv "$output_dir/"
+          cp ghidra-full-systems-artifact/ff1622-full-system-method-index-report.json "$output_dir/"
+          cp ghidra-full-systems-artifact/ff1622-full-system-method-index-combined.csv "$output_dir/"
+          cp ghidra-full-systems-artifact/ff1622-generic-instantiation-method-index-report.json "$output_dir/"
+          cp ghidra-full-systems-artifact/full-system-decompiler-report.json "$output_dir/"
+          cp -R full-system-archive-parts/. "$output_dir/"
+          cat > "$output_dir/EXTRACT.txt" <<'EOF'
+          Free Fire 1.62.2 / ARMv7 full-systems native pseudocode archive
+
+          1. Download all files named full-system-native-pseudocode.tar.gz.part-NNN.
+          2. Concatenate them in ascending NNN order:
+             cat full-system-native-pseudocode.tar.gz.part-* > full-system-native-pseudocode.tar.gz
+          3. Verify the archive:
+             sha256sum --check full-system-native-pseudocode.tar.gz.sha256
+          4. Extract:
+             tar -xzf full-system-native-pseudocode.tar.gz
+
+          The archive contains Ghidra native C-like pseudocode, the combined
+          13,730-entry regular+generic method catalogue, and reports. It does
+          not contain original C# source.
+          Methods without Cpp2IL end ranges were assigned Ghidra flow-inferred
+          bodies; those boundaries are not exact original method extents.
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch_name"
+          git add "$output_dir"
+          if git diff --cached --quiet; then
+            echo "No full-systems recovery files were produced."
+            exit 1
+          fi
+          git commit -m "Publish compressed full Free Fire 1.62.2 native pseudocode"
+          git push origin "HEAD:$branch_name"
+          echo "Published full-systems output branch: $branch_name"
