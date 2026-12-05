@@ -78,6 +78,13 @@ counts = {
 }
 events = []
 
+# Keep one decompiler process for the batch. Exact, non-overlapping EHABI
+# method bodies are applied before every call and the cache is flushed between
+# methods. This avoids spawning thousands of native decompiler processes.
+decompiler = DecompInterface()
+if not decompiler.openProgram(currentProgram):
+    raise Exception("Ghidra DecompInterface could not open the current program.")
+
 try:
     for index, method in enumerate(methods, start=1):
         monitor.checkCancelled()
@@ -127,15 +134,10 @@ try:
             index, len(methods), function.getName()
         ))
 
-        decompiler = None
         try:
-            # Use a fresh native decompiler process for every function. In
-            # this IL2CPP/ARM corpus, a reused DecompInterface returned stale
-            # C text for different entry points even after flushCache().
-            decompiler = DecompInterface()
-            if not decompiler.openProgram(currentProgram):
-                raise Exception("Ghidra DecompInterface could not open the current program.")
-
+            # Apply the exact Cpp2IL/EHABI function range before decompilation.
+            # The full 32-bit final ARM instruction occupies end..end+3.
+            # If no end is supplied, retain Ghidra's flow-inferred body.
             # If Cpp2IL supplied an end address, clamp and validate the
             # exact span. Otherwise retain the function body inferred by Ghidra.
             end_text = (method.get("end_address") or "").strip()
@@ -269,11 +271,12 @@ try:
                 "error": str(exc),
             })
         finally:
-            if decompiler is not None:
-                decompiler.dispose()
+            # Prevent cached p-code/function data from leaking into the next
+            # native entry. The DecompInterface process itself is reused.
+            decompiler.flushCache()
 
 finally:
-    pass
+    decompiler.dispose()
 
 total_accounted = (
     counts["decompiled"] + counts["decompile_failed"] +
