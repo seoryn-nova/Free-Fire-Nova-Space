@@ -1,0 +1,2399 @@
+{
+  "target": "Free Fire 1.62.2",
+  "architecture": "ARMv7",
+  "source_report": {
+    "branch": "recovery/ghidra-armv7-full-systems-47559476429",
+    "path": "recovery_outputs/ghidra-armv7-full-systems-47559476429/full-system-decompiler-report.json",
+    "blob_sha": "a4deef76dc35fbe37283ffdb8256a0f020dfafe1"
+  },
+  "latest_run_log_evidence": {
+    "run_id": 47563988793,
+    "selected_native_entries": 13730,
+    "decompiled": 13730,
+    "decompile_failed": 0,
+    "function_missing": 0,
+    "empty_output": 0,
+    "shared_function_entry": 0,
+    "heuristic_flags": 1358,
+    "persistence": "Actions artifact upload failed at the storage-quota step; full 13,730-run output was not published to a branch"
+  },
+  "persisted_source_report_counts": {
+    "decompile_failed": 20,
+    "decompiled": 13710,
+    "eligible_methods": 13730,
+    "empty_output": 0,
+    "function_missing": 0,
+    "functions_found": 13730,
+    "functions_shared": 0,
+    "shared_function_entry": 0,
+    "suspect_pseudocode": 1358
+  },
+  "rows_in_review_queue": 13730,
+  "priority_counts": {
+    "P0": 1091,
+    "P1": 145,
+    "P2": 252,
+    "P3": 12242
+  },
+  "status_counts": {
+    "decompile_failed": 20,
+    "decompiled": 13710
+  },
+  "flag_counts": {
+    "decompilation_not_successful": 20,
+    "decompiler_size_heuristic": 1358,
+    "range_source_missing": 20,
+    "short_native_function_large_output": 377,
+    "tiny_native_range_large_output": 694
+  },
+  "overlapping_system_counts": {
+    "network_transport": 533,
+    "player_combat": 2532,
+    "player_replication": 416,
+    "vehicle": 860,
+    "world_match_state": 385
+  },
+  "function_body_source_counts": {
+    "ARM_EHABI_EXIDX_next_entry": 9672,
+    "ARM_EHABI_EXIDX_plus_next_managed_RVA": 3825,
+    "ARM_EHABI_EXIDX_plus_next_managed_or_generic_RVA": 213,
+    "missing": 20
+  },
+  "top_p0_p1": [
+    {
+      "priority": "P0",
+      "address": "0x11F2804",
+      "method": "protected virtual void Ndgk``B() { }",
+      "function": "FF1622_uUiIzTv_protected_virtual_void_Ndgk_B_011F2804",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 51093,
+      "output_per_native_byte": 12773.25,
+      "output_per_instruction": 51093,
+      "output": "7960_11F2804_FF1622_uUiIzTv_protected_virtual_void_Ndgk_B_011F2804.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F2808",
+      "method": "protected virtual void Iw^TaEw(float }x[tOF, float OsUltaA) { }",
+      "function": "FF1622_uUiIzTv_protected_virtual_void_Iw_TaEw_011F2808",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 51074,
+      "output_per_native_byte": 12768.5,
+      "output_per_instruction": 51074,
+      "output": "7961_11F2808_FF1622_uUiIzTv_protected_virtual_void_Iw_TaEw_011F2808.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x8BBAE8",
+      "method": "private void FnHKt(acZmYH} ~S`Xinb) { }",
+      "function": "FF1622_vtmOXQ_private_void_F_nHKt_008BBAE8",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 49997,
+      "output_per_native_byte": 12499.25,
+      "output_per_instruction": 49997,
+      "output": "1749_8BBAE8_FF1622_vtmOXQ_private_void_F_nHKt_008BBAE8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F293C",
+      "method": "public virtual void }XtoD}R(ref Vector3 CSC{tFT, float I`InVk, float bmuY~UR) { }",
+      "function": "FF1622_uUiIzTv_public_virtual_void_XtoD_R_011F293C",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 49808,
+      "output_per_native_byte": 12452,
+      "output_per_instruction": 49808,
+      "output": "7963_11F293C_FF1622_uUiIzTv_public_virtual_void_XtoD_R_011F293C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE62D44",
+      "method": "public void PlayHorn(bool K`OUvI) { }",
+      "function": "FF1622_VehicleEffect_public_void_PlayHorn_00E62D44",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 36102,
+      "output_per_native_byte": 9025.5,
+      "output_per_instruction": 36102,
+      "output": "5596_E62D44_FF1622_VehicleEffect_public_void_PlayHorn_00E62D44.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63708",
+      "method": "public void UpdateVehicleSpeed(float CsuQbnP, float UyhfhN) { }",
+      "function": "FF1622_VehicleJumpController_public_void_UpdateVehicleSpeed_00E63708",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 28702,
+      "output_per_native_byte": 7175.5,
+      "output_per_instruction": 28702,
+      "output": "5639_E63708_FF1622_VehicleJumpController_public_void_UpdateVehicleSpeed_00E63708.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63704",
+      "method": "public void KillEngine() { }",
+      "function": "FF1622_VehicleJumpController_public_void_KillEngine_00E63704",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 28641,
+      "output_per_native_byte": 7160.25,
+      "output_per_instruction": 28641,
+      "output": "5638_E63704_FF1622_VehicleJumpController_public_void_KillEngine_00E63704.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE6370C",
+      "method": "public void UpdateVehicleSteerAngle(float TflL) { }",
+      "function": "FF1622_VehicleJumpController_public_void_UpdateVehicleSteerAngle_00E6370C",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 28550,
+      "output_per_native_byte": 7137.5,
+      "output_per_instruction": 28550,
+      "output": "5640_E6370C_FF1622_VehicleJumpController_public_void_UpdateVehicleSteerAngle_00E6370C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63434",
+      "method": "public void SetControllerInfo(VehicleControllerInfo XKRdspY) { }",
+      "function": "FF1622_VehicleJumpController_public_void_SetControllerInfo_00E63434",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 27582,
+      "output_per_native_byte": 6895.5,
+      "output_per_instruction": 27582,
+      "output": "5628_E63434_FF1622_VehicleJumpController_public_void_SetControllerInfo_00E63434.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63428",
+      "method": "public void StopBoost() { }",
+      "function": "FF1622_VehicleJumpController_public_void_StopBoost_00E63428",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 27558,
+      "output_per_native_byte": 6889.5,
+      "output_per_instruction": 27558,
+      "output": "5626_E63428_FF1622_VehicleJumpController_public_void_StopBoost_00E63428.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63438",
+      "method": "public void SetDriverSpeedScale(float kPAMT) { }",
+      "function": "FF1622_VehicleJumpController_public_void_SetDriverSpeedScale_00E63438",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 27349,
+      "output_per_native_byte": 6837.25,
+      "output_per_instruction": 27349,
+      "output": "5629_E63438_FF1622_VehicleJumpController_public_void_SetDriverSpeedScale_00E63438.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63448",
+      "method": "public void SetHightSpeedSteerAngleRate(float dydHdTd) { }",
+      "function": "FF1622_VehicleJumpController_public_void_SetHightSpeedSteerAngleRate_00E63448",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 27324,
+      "output_per_native_byte": 6831,
+      "output_per_instruction": 27324,
+      "output": "5632_E63448_FF1622_VehicleJumpController_public_void_SetHightSpeedSteerAngleRate_00E63448.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63444",
+      "method": "public void SetMaxSpeedScale(float kPAMT) { }",
+      "function": "FF1622_VehicleJumpController_public_void_SetMaxSpeedScale_00E63444",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 27321,
+      "output_per_native_byte": 6830.25,
+      "output_per_instruction": 27321,
+      "output": "5631_E63444_FF1622_VehicleJumpController_public_void_SetMaxSpeedScale_00E63444.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE6344C",
+      "method": "public void SetEngineTorqueRate(float dydHdTd) { }",
+      "function": "FF1622_VehicleJumpController_public_void_SetEngineTorqueRate_00E6344C",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 27318,
+      "output_per_native_byte": 6829.5,
+      "output_per_instruction": 27318,
+      "output": "5633_E6344C_FF1622_VehicleJumpController_public_void_SetEngineTorqueRate_00E6344C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63450",
+      "method": "public void SetBrakeTorqueRate(float dydHdTd) { }",
+      "function": "FF1622_VehicleJumpController_public_void_SetBrakeTorqueRate_00E63450",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 27280,
+      "output_per_native_byte": 6820,
+      "output_per_instruction": 27280,
+      "output": "5634_E63450_FF1622_VehicleJumpController_public_void_SetBrakeTorqueRate_00E63450.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63454",
+      "method": "public void SetVehicleEnable(bool oDf^Hp, bool BjZcqGB = False) { }",
+      "function": "FF1622_VehicleJumpController_public_void_SetVehicleEnable_00E63454",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 27261,
+      "output_per_native_byte": 6815.25,
+      "output_per_instruction": 27261,
+      "output": "5635_E63454_FF1622_VehicleJumpController_public_void_SetVehicleEnable_00E63454.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F25D8",
+      "method": "public override uint QNaeVP() { }",
+      "function": "FF1622_uF_H_jO_public_override_uint_QNae_VP_011F25D8",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 53468,
+      "output_per_native_byte": 6683.5,
+      "output_per_instruction": 26734,
+      "output": "7955_11F25D8_FF1622_uF_H_jO_public_override_uint_QNae_VP_011F25D8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F25D0",
+      "method": "public void .ctor() { }",
+      "function": "FF1622_uF_H_jO_public_void_ctor_011F25D0",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 53422,
+      "output_per_native_byte": 6677.75,
+      "output_per_instruction": 26711,
+      "output": "7954_11F25D0_FF1622_uF_H_jO_public_void_ctor_011F25D0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x9FC7C4",
+      "method": "public Dictionary<ushort, LevelVehicle> ry]L]Q() { }",
+      "function": "FF1622_Z_tmgF_public_Dictionary_ushort_LevelVehicle_ry_L_Q_009FC7C4",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 51156,
+      "output_per_native_byte": 6394.5,
+      "output_per_instruction": 25578,
+      "output": "2433_9FC7C4_FF1622_Z_tmgF_public_Dictionary_ushort_LevelVehicle_ry_L_Q_009FC7C4.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F2B5C",
+      "method": "public uint GetId() { }",
+      "function": "FF1622_u_NPo_public_uint_GetId_011F2B5C",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 47367,
+      "output_per_native_byte": 5920.88,
+      "output_per_instruction": 23683.5,
+      "output": "7967_11F2B5C_FF1622_u_NPo_public_uint_GetId_011F2B5C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x9DB9B4",
+      "method": "private void UkYWs(Player bqdVnD) { }",
+      "function": "FF1622_Q_U_U_private_void_UkY_Ws_009DB9B4",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 22567,
+      "output_per_native_byte": 5641.75,
+      "output_per_instruction": 22567,
+      "output": "2128_9DB9B4_FF1622_Q_U_U_private_void_UkY_Ws_009DB9B4.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63CD4",
+      "method": "public void BindVehicleSkin(VehicleSkinInfoBase {OTWSq]) { }",
+      "function": "FF1622_VehicleJumpController_public_void_BindVehicleSkin_00E63CD4",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 22110,
+      "output_per_native_byte": 5527.5,
+      "output_per_instruction": 22110,
+      "output": "5646_E63CD4_FF1622_VehicleJumpController_public_void_BindVehicleSkin_00E63CD4.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63CD8",
+      "method": "public void LockMaxSpeed(float aixgwfQ) { }",
+      "function": "FF1622_VehicleJumpController_public_void_LockMaxSpeed_00E63CD8",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 22060,
+      "output_per_native_byte": 5515,
+      "output_per_instruction": 22060,
+      "output": "5647_E63CD8_FF1622_VehicleJumpController_public_void_LockMaxSpeed_00E63CD8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63CDC",
+      "method": "public void UnLockMaxSpeed() { }",
+      "function": "FF1622_VehicleJumpController_public_void_UnLockMaxSpeed_00E63CDC",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 21992,
+      "output_per_native_byte": 5498,
+      "output_per_instruction": 21992,
+      "output": "5648_E63CDC_FF1622_VehicleJumpController_public_void_UnLockMaxSpeed_00E63CDC.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63CE0",
+      "method": "public void ForceStop() { }",
+      "function": "FF1622_VehicleJumpController_public_void_ForceStop_00E63CE0",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 21939,
+      "output_per_native_byte": 5484.75,
+      "output_per_instruction": 21939,
+      "output": "5649_E63CE0_FF1622_VehicleJumpController_public_void_ForceStop_00E63CE0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xD0B794",
+      "method": "public override ytMNhlw.Utan}] We^``kD() { }",
+      "function": "FF1622_adTQSSW_public_override_ytMNhlw_Utan_We_kD_00D0B794",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 41492,
+      "output_per_native_byte": 5186.5,
+      "output_per_instruction": 20746,
+      "output": "4340_D0B794_FF1622_adTQSSW_public_override_ytMNhlw_Utan_We_kD_00D0B794.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xD0B78C",
+      "method": "public void .ctor() { }",
+      "function": "FF1622_adTQSSW_public_void_ctor_00D0B78C",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 41435,
+      "output_per_native_byte": 5179.38,
+      "output_per_instruction": 20717.5,
+      "output": "4339_D0B78C_FF1622_adTQSSW_public_void_ctor_00D0B78C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x9DBE1C",
+      "method": "public override Yt^q Ye|cT{C() { }",
+      "function": "FF1622_ZFlP_public_override_Y_t_q_Ye_cT_C_009DBE1C",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 39867,
+      "output_per_native_byte": 4983.38,
+      "output_per_instruction": 19933.5,
+      "output": "2139_9DBE1C_FF1622_ZFlP_public_override_Y_t_q_Ye_cT_C_009DBE1C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x9DBE2C",
+      "method": "public void .ctor() { }",
+      "function": "FF1622_p_vG_W_public_void_ctor_009DBE2C",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 39822,
+      "output_per_native_byte": 4977.75,
+      "output_per_instruction": 19911,
+      "output": "2141_9DBE2C_FF1622_p_vG_W_public_void_ctor_009DBE2C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x9DBE24",
+      "method": "public void .ctor() { }",
+      "function": "FF1622_icFImR_public_void_ctor_009DBE24",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 39821,
+      "output_per_native_byte": 4977.63,
+      "output_per_instruction": 19910.5,
+      "output": "2140_9DBE24_FF1622_icFImR_public_void_ctor_009DBE24.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F336C",
+      "method": "public virtual uint QNaeVP() { }",
+      "function": "FF1622_uhGBuZj_public_virtual_uint_QNae_VP_011F336C",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 39501,
+      "output_per_native_byte": 4937.63,
+      "output_per_instruction": 19750.5,
+      "output": "7973_11F336C_FF1622_uhGBuZj_public_virtual_uint_QNae_VP_011F336C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x9DBF60",
+      "method": "public override Yt^q Ye|cT{C() { }",
+      "function": "FF1622_vOl_cO_public_override_Y_t_q_Ye_cT_C_009DBF60",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 38805,
+      "output_per_native_byte": 4850.63,
+      "output_per_instruction": 19402.5,
+      "output": "2144_9DBF60_FF1622_vOl_cO_public_override_Y_t_q_Ye_cT_C_009DBF60.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x9DBF70",
+      "method": "public override uint QNaeVP() { }",
+      "function": "FF1622_zcc_public_override_uint_QNae_VP_009DBF70",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 38738,
+      "output_per_native_byte": 4842.25,
+      "output_per_instruction": 19369,
+      "output": "2146_9DBF70_FF1622_zcc_public_override_uint_QNae_VP_009DBF70.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x9DBF68",
+      "method": "public void .ctor() { }",
+      "function": "FF1622_zcc_public_void_ctor_009DBF68",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 38725,
+      "output_per_native_byte": 4840.63,
+      "output_per_instruction": 19362.5,
+      "output": "2145_9DBF68_FF1622_zcc_public_void_ctor_009DBF68.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xF11ADC",
+      "method": "private void kbFChjc() { }",
+      "function": "FF1622_IFTr_bK_private_void_kbFChjc_00F11ADC",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 18945,
+      "output_per_native_byte": 4736.25,
+      "output_per_instruction": 18945,
+      "output": "6447_F11ADC_FF1622_IFTr_bK_private_void_kbFChjc_00F11ADC.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xD0B784",
+      "method": "public void .ctor() { }",
+      "function": "FF1622_aaC_evA_public_void_ctor_00D0B784",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 36381,
+      "output_per_native_byte": 4547.63,
+      "output_per_instruction": 18190.5,
+      "output": "4338_D0B784_FF1622_aaC_evA_public_void_ctor_00D0B784.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE62D48",
+      "method": "public void .ctor() { }",
+      "function": "FF1622_VehicleInWaterEffectParams_public_void_ctor_00E62D48",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 36107,
+      "output_per_native_byte": 4513.38,
+      "output_per_instruction": 18053.5,
+      "output": "5597_E62D48_FF1622_VehicleInWaterEffectParams_public_void_ctor_00E62D48.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE62D50",
+      "method": "public void .ctor() { }",
+      "function": "FF1622_VehicleItemUpdater_public_void_ctor_00E62D50",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 36073,
+      "output_per_native_byte": 4509.13,
+      "output_per_instruction": 18036.5,
+      "output": "5598_E62D50_FF1622_VehicleItemUpdater_public_void_ctor_00E62D50.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x102DC58",
+      "method": "protected override void OnInputUpdate() { }",
+      "function": "FF1622_MatchGame_protected_override_void_OnInputUpdate_0102DC58",
+      "status": "decompiled",
+      "systems": [
+        "world_match_state"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 18018,
+      "output_per_native_byte": 4504.5,
+      "output_per_instruction": 18018,
+      "output": "6958_102DC58_FF1622_MatchGame_protected_override_void_OnInputUpdate_0102DC58.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x102D664",
+      "method": "public virtual void SendQuitFakeBotRequest() { }",
+      "function": "FF1622_MatchGame_public_virtual_void_SendQuitFakeBotRequest_0102D664",
+      "status": "decompiled",
+      "systems": [
+        "world_match_state"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 17482,
+      "output_per_native_byte": 4370.5,
+      "output_per_instruction": 17482,
+      "output": "6951_102D664_FF1622_MatchGame_public_virtual_void_SendQuitFakeBotRequest_0102D664.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x102DD68",
+      "method": "public virtual void OnAddPlayer(Player p) { }",
+      "function": "FF1622_MatchGame_public_virtual_void_OnAddPlayer_0102DD68",
+      "status": "decompiled",
+      "systems": [
+        "player_combat",
+        "world_match_state"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 17396,
+      "output_per_native_byte": 4349,
+      "output_per_instruction": 17396,
+      "output": "6960_102DD68_FF1622_MatchGame_public_virtual_void_OnAddPlayer_0102DD68.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x102DEE8",
+      "method": "private void <RequestQuitMatch>m__2() { }",
+      "function": "FF1622_MatchGame_private_void_RequestQuitMatch_m_2_0102DEE8",
+      "status": "decompiled",
+      "systems": [
+        "world_match_state"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 17337,
+      "output_per_native_byte": 4334.25,
+      "output_per_instruction": 17337,
+      "output": "6963_102DEE8_FF1622_MatchGame_private_void_RequestQuitMatch_m_2_0102DEE8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x102DEE4",
+      "method": "private void <RoomSpectatorRequestQuitMatch>m__1() { }",
+      "function": "FF1622_MatchGame_private_void_RoomSpectatorRequestQuitMatch_m_1_0102DEE4",
+      "status": "decompiled",
+      "systems": [
+        "world_match_state"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 17139,
+      "output_per_native_byte": 4284.75,
+      "output_per_instruction": 17139,
+      "output": "6962_102DEE4_FF1622_MatchGame_private_void_RoomSpectatorRequestQuitMatch_m_1_0102DEE4.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x128CFA0",
+      "method": "private void j|BaORC() { }",
+      "function": "FF1622_MultiControllerVehicle_private_void_j_BaORC_0128CFA0",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 17130,
+      "output_per_native_byte": 4282.5,
+      "output_per_instruction": 17130,
+      "output": "8119_128CFA0_FF1622_MultiControllerVehicle_private_void_j_BaORC_0128CFA0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63078",
+      "method": "public VehicleControllerInfo get_ControllerInfo() { }",
+      "function": "FF1622_VehicleJumpController_public_VehicleControllerInfo_get_ControllerInfo_00E63078",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 33110,
+      "output_per_native_byte": 4138.75,
+      "output_per_instruction": 16555,
+      "output": "5605_E63078_FF1622_VehicleJumpController_public_VehicleControllerInfo_get_ControllerInfo_00E63078.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63070",
+      "method": "public void set_BrakeInput(float IyxY|Aa) { }",
+      "function": "FF1622_VehicleJumpController_public_void_set_BrakeInput_00E63070",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 33060,
+      "output_per_native_byte": 4132.5,
+      "output_per_instruction": 16530,
+      "output": "5604_E63070_FF1622_VehicleJumpController_public_void_set_BrakeInput_00E63070.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63068",
+      "method": "public float get_BrakeInput() { }",
+      "function": "FF1622_VehicleJumpController_public_float_get_BrakeInput_00E63068",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 33039,
+      "output_per_native_byte": 4129.88,
+      "output_per_instruction": 16519.5,
+      "output": "5603_E63068_FF1622_VehicleJumpController_public_float_get_BrakeInput_00E63068.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63080",
+      "method": "public int get_Direction() { }",
+      "function": "FF1622_VehicleJumpController_public_int_get_Direction_00E63080",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 33002,
+      "output_per_native_byte": 4125.25,
+      "output_per_instruction": 16501,
+      "output": "5606_E63080_FF1622_VehicleJumpController_public_int_get_Direction_00E63080.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63088",
+      "method": "public void set_Direction(int IyxY|Aa) { }",
+      "function": "FF1622_VehicleJumpController_public_void_set_Direction_00E63088",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32987,
+      "output_per_native_byte": 4123.38,
+      "output_per_instruction": 16493.5,
+      "output": "5607_E63088_FF1622_VehicleJumpController_public_void_set_Direction_00E63088.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63090",
+      "method": "public float get_GasInput() { }",
+      "function": "FF1622_VehicleJumpController_public_float_get_GasInput_00E63090",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32954,
+      "output_per_native_byte": 4119.25,
+      "output_per_instruction": 16477,
+      "output": "5608_E63090_FF1622_VehicleJumpController_public_float_get_GasInput_00E63090.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630E8",
+      "method": "public void set_CurEngineRPM(float IyxY|Aa) { }",
+      "function": "FF1622_VehicleJumpController_public_void_set_CurEngineRPM_00E630E8",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32810,
+      "output_per_native_byte": 4101.25,
+      "output_per_instruction": 16405,
+      "output": "5619_E630E8_FF1622_VehicleJumpController_public_void_set_CurEngineRPM_00E630E8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630D0",
+      "method": "public Transform get_VehicleCOM() { }",
+      "function": "FF1622_VehicleJumpController_public_Transform_get_VehicleCOM_00E630D0",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32807,
+      "output_per_native_byte": 4100.88,
+      "output_per_instruction": 16403.5,
+      "output": "5616_E630D0_FF1622_VehicleJumpController_public_Transform_get_VehicleCOM_00E630D0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630D8",
+      "method": "public float get_Velocity() { }",
+      "function": "FF1622_VehicleJumpController_public_float_get_Velocity_00E630D8",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32744,
+      "output_per_native_byte": 4093,
+      "output_per_instruction": 16372,
+      "output": "5617_E630D8_FF1622_VehicleJumpController_public_float_get_Velocity_00E630D8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630E0",
+      "method": "public void set_Velocity(float IyxY|Aa) { }",
+      "function": "FF1622_VehicleJumpController_public_void_set_Velocity_00E630E0",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32732,
+      "output_per_native_byte": 4091.5,
+      "output_per_instruction": 16366,
+      "output": "5618_E630E0_FF1622_VehicleJumpController_public_void_set_Velocity_00E630E0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63098",
+      "method": "public void set_GasInput(float IyxY|Aa) { }",
+      "function": "FF1622_VehicleJumpController_public_void_set_GasInput_00E63098",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32723,
+      "output_per_native_byte": 4090.38,
+      "output_per_instruction": 16361.5,
+      "output": "5609_E63098_FF1622_VehicleJumpController_public_void_set_GasInput_00E63098.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630B8",
+      "method": "public void set_SteerAngle(float IyxY|Aa) { }",
+      "function": "FF1622_VehicleJumpController_public_void_set_SteerAngle_00E630B8",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32721,
+      "output_per_native_byte": 4090.13,
+      "output_per_instruction": 16360.5,
+      "output": "5613_E630B8_FF1622_VehicleJumpController_public_void_set_SteerAngle_00E630B8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630F0",
+      "method": "public float get_CurEngineRPM() { }",
+      "function": "FF1622_VehicleJumpController_public_float_get_CurEngineRPM_00E630F0",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32713,
+      "output_per_native_byte": 4089.13,
+      "output_per_instruction": 16356.5,
+      "output": "5620_E630F0_FF1622_VehicleJumpController_public_float_get_CurEngineRPM_00E630F0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630F8",
+      "method": "public float CaculateVehicleRevs() { }",
+      "function": "FF1622_VehicleJumpController_public_float_CaculateVehicleRevs_00E630F8",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32710,
+      "output_per_native_byte": 4088.75,
+      "output_per_instruction": 16355,
+      "output": "5621_E630F8_FF1622_VehicleJumpController_public_float_CaculateVehicleRevs_00E630F8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630A0",
+      "method": "public bool get_ModelVisible() { }",
+      "function": "FF1622_VehicleJumpController_public_bool_get_ModelVisible_00E630A0",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32686,
+      "output_per_native_byte": 4085.75,
+      "output_per_instruction": 16343,
+      "output": "5610_E630A0_FF1622_VehicleJumpController_public_bool_get_ModelVisible_00E630A0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630A8",
+      "method": "public void set_ModelVisible(bool IyxY|Aa) { }",
+      "function": "FF1622_VehicleJumpController_public_void_set_ModelVisible_00E630A8",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32676,
+      "output_per_native_byte": 4084.5,
+      "output_per_instruction": 16338,
+      "output": "5611_E630A8_FF1622_VehicleJumpController_public_void_set_ModelVisible_00E630A8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE63100",
+      "method": "public int GetWheelType(GameObject OvVn`fc) { }",
+      "function": "FF1622_VehicleJumpController_public_int_GetWheelType_00E63100",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32665,
+      "output_per_native_byte": 4083.13,
+      "output_per_instruction": 16332.5,
+      "output": "5622_E63100_FF1622_VehicleJumpController_public_int_GetWheelType_00E63100.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630B0",
+      "method": "public float get_SteerAngle() { }",
+      "function": "FF1622_VehicleJumpController_public_float_get_SteerAngle_00E630B0",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32664,
+      "output_per_native_byte": 4083,
+      "output_per_instruction": 16332,
+      "output": "5612_E630B0_FF1622_VehicleJumpController_public_float_get_SteerAngle_00E630B0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xD825F0",
+      "method": "public SceneEditPrefabConfigData get_PrefabData() { }",
+      "function": "FF1622_SceneEditObjectBase_public_SceneEditPrefabConfigData_get_PrefabData_00D825F0",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32650,
+      "output_per_native_byte": 4081.25,
+      "output_per_instruction": 16325,
+      "output": "5185_D825F0_FF1622_SceneEditObjectBase_public_SceneEditPrefabConfigData_get_PrefabData_00D825F0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630C8",
+      "method": "public void set_SteerInput(float IyxY|Aa) { }",
+      "function": "FF1622_VehicleJumpController_public_void_set_SteerInput_00E630C8",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32636,
+      "output_per_native_byte": 4079.5,
+      "output_per_instruction": 16318,
+      "output": "5615_E630C8_FF1622_VehicleJumpController_public_void_set_SteerInput_00E630C8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE630C0",
+      "method": "public float get_SteerInput() { }",
+      "function": "FF1622_VehicleJumpController_public_float_get_SteerInput_00E630C0",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 32626,
+      "output_per_native_byte": 4078.25,
+      "output_per_instruction": 16313,
+      "output": "5614_E630C0_FF1622_VehicleJumpController_public_float_get_SteerInput_00E630C0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x86D068",
+      "method": "public virtual void ForceUpdateAnimatorUMAChangeCallBack(UMAData QmG~NaB) { }",
+      "function": "FF1622_Player_public_virtual_void_ForceUpdateAnimatorUMAChangeCallBack_0086D068",
+      "status": "decompiled",
+      "systems": [
+        "network_transport",
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 16265,
+      "output_per_native_byte": 4066.25,
+      "output_per_instruction": 16265,
+      "output": "1106_86D068_FF1622_Player_public_virtual_void_ForceUpdateAnimatorUMAChangeCallBack_0086D068.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F2B64",
+      "method": "public override string GetPrimaryKey() { }",
+      "function": "FF1622_u_NPo_public_override_string_GetPrimaryKey_011F2B64",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "short_native_function_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 12,
+      "native_instruction_count": 3,
+      "output_bytes": 47247,
+      "output_per_native_byte": 3937.25,
+      "output_per_instruction": 15749,
+      "output": "7968_11F2B64_FF1622_u_NPo_public_override_string_GetPrimaryKey_011F2B64.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F2E6C",
+      "method": "public void .ctor(NetworkAIPawn Foy[QIo) { }",
+      "function": "FF1622_u_OcZCm_public_void_ctor_011F2E6C",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "short_native_function_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 12,
+      "native_instruction_count": 3,
+      "output_bytes": 44206,
+      "output_per_native_byte": 3683.83,
+      "output_per_instruction": 14735.33,
+      "output": "7970_11F2E6C_FF1622_u_OcZCm_public_void_ctor_011F2E6C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xB55040",
+      "method": "public bool get_IsPredictedInLocalClient() { }",
+      "function": "FF1622_PlayerWereWolves_public_bool_get_IsPredictedInLocalClient_00B55040",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 29407,
+      "output_per_native_byte": 3675.88,
+      "output_per_instruction": 14703.5,
+      "output": "2562_B55040_FF1622_PlayerWereWolves_public_bool_get_IsPredictedInLocalClient_00B55040.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xBEF960",
+      "method": "private void DdHOBK}() { }",
+      "function": "FF1622_UIHudServeMiniGameInviteController_private_void_DdHOBK_00BEF960",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 29315,
+      "output_per_native_byte": 3664.38,
+      "output_per_instruction": 14657.5,
+      "output": "2973_BEF960_FF1622_UIHudServeMiniGameInviteController_private_void_DdHOBK_00BEF960.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xBEF968",
+      "method": "private void |KzUyJS() { }",
+      "function": "FF1622_UIHudServeMiniGameInviteController_private_void_KzUyJS_00BEF968",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 29309,
+      "output_per_native_byte": 3663.63,
+      "output_per_instruction": 14654.5,
+      "output": "2974_BEF968_FF1622_UIHudServeMiniGameInviteController_private_void_KzUyJS_00BEF968.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xB6EAE8",
+      "method": "public SafeZone.ZoneDefinition getZoneStatus() { }",
+      "function": "FF1622_SafeZone_public_SafeZone_ZoneDefinition_getZoneStatus_00B6EAE8",
+      "status": "decompiled",
+      "systems": [
+        "world_match_state"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 28216,
+      "output_per_native_byte": 3527,
+      "output_per_instruction": 14108,
+      "output": "2845_B6EAE8_FF1622_SafeZone_public_SafeZone_ZoneDefinition_getZoneStatus_00B6EAE8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xD0CBA4",
+      "method": "public void m^]LnST(float ]ctFVGw) { }",
+      "function": "FF1622_alKel_public_void_m_LnST_00D0CBA4",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 14070,
+      "output_per_native_byte": 3517.5,
+      "output_per_instruction": 14070,
+      "output": "4354_D0CBA4_FF1622_alKel_public_void_m_LnST_00D0CBA4.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x166D4F4",
+      "method": "protected virtual void GDSGxf(byte l]jgxbG, byte TzzPYjI) { }",
+      "function": "FF1622_LevelControlPoint_protected_virtual_void_GDS_Gxf_0166D4F4",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 13821,
+      "output_per_native_byte": 3455.25,
+      "output_per_instruction": 13821,
+      "output": "9996_166D4F4_FF1622_LevelControlPoint_protected_virtual_void_GDS_Gxf_0166D4F4.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE6342C",
+      "method": "public bool get_IsGrounded() { }",
+      "function": "FF1622_VehicleJumpController_public_bool_get_IsGrounded_00E6342C",
+      "status": "decompiled",
+      "systems": [
+        "vehicle",
+        "world_match_state"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 27571,
+      "output_per_native_byte": 3446.38,
+      "output_per_instruction": 13785.5,
+      "output": "5627_E6342C_FF1622_VehicleJumpController_public_bool_get_IsGrounded_00E6342C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xE6343C",
+      "method": "public float GetDriverSpeedScale() { }",
+      "function": "FF1622_VehicleJumpController_public_float_GetDriverSpeedScale_00E6343C",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 27334,
+      "output_per_native_byte": 3416.75,
+      "output_per_instruction": 13667,
+      "output": "5630_E6343C_FF1622_VehicleJumpController_public_float_GetDriverSpeedScale_00E6343C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x19C54D0",
+      "method": "protected virtual void OnUpdate() { }",
+      "function": "FF1622_NetworkSession_protected_virtual_void_OnUpdate_019C54D0",
+      "status": "decompiled",
+      "systems": [
+        "network_transport"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 13475,
+      "output_per_native_byte": 3368.75,
+      "output_per_instruction": 13475,
+      "output": "10890_19C54D0_FF1622_NetworkSession_protected_virtual_void_OnUpdate_019C54D0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x19C54D4",
+      "method": "protected virtual void OnClose() { }",
+      "function": "FF1622_NetworkSession_protected_virtual_void_OnClose_019C54D4",
+      "status": "decompiled",
+      "systems": [
+        "network_transport"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 13474,
+      "output_per_native_byte": 3368.5,
+      "output_per_instruction": 13474,
+      "output": "10891_19C54D4_FF1622_NetworkSession_protected_virtual_void_OnClose_019C54D4.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x81D880",
+      "method": "protected void {EiKxC}() { }",
+      "function": "FF1622_Player_protected_void_EiKxC_0081D880",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 13425,
+      "output_per_native_byte": 3356.25,
+      "output_per_instruction": 13425,
+      "output": "0676_81D880_FF1622_Player_protected_void_EiKxC_0081D880.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x81D884",
+      "method": "protected void cTcPNE() { }",
+      "function": "FF1622_Player_protected_void_cTcPNE_0081D884",
+      "status": "decompiled",
+      "systems": [
+        "network_transport",
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 13416,
+      "output_per_native_byte": 3354,
+      "output_per_instruction": 13416,
+      "output": "0677_81D884_FF1622_Player_protected_void_cTcPNE_0081D884.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xD8BB04",
+      "method": "protected virtual void {DAYUfZ(float }x[tOF, float OsUltaA) { }",
+      "function": "FF1622_SkateboardControllerBase_protected_virtual_void_DAYUfZ_00D8BB04",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 13290,
+      "output_per_native_byte": 3322.5,
+      "output_per_instruction": 13290,
+      "output": "5328_D8BB04_FF1622_SkateboardControllerBase_protected_virtual_void_DAYUfZ_00D8BB04.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F3374",
+      "method": "public override string GetPrimaryKey() { }",
+      "function": "FF1622_uhGBuZj_public_override_string_GetPrimaryKey_011F3374",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "short_native_function_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 12,
+      "native_instruction_count": 3,
+      "output_bytes": 39539,
+      "output_per_native_byte": 3294.92,
+      "output_per_instruction": 13179.67,
+      "output": "7974_11F3374_FF1622_uhGBuZj_public_override_string_GetPrimaryKey_011F3374.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x843824",
+      "method": "private MDsfkBx hDvUyE() { }",
+      "function": "FF1622_Player_private_MDsfkBx_hDvUy_E_00843824",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 25581,
+      "output_per_native_byte": 3197.63,
+      "output_per_instruction": 12790.5,
+      "output": "0815_843824_FF1622_Player_private_MDsfkBx_hDvUy_E_00843824.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x11F27F4",
+      "method": "public void xYfCbs(float }x[tOF, float OsUltaA) { }",
+      "function": "FF1622_uUiIzTv_public_void_xY_fCbs_011F27F4",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "short_native_function_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 16,
+      "native_instruction_count": 4,
+      "output_bytes": 51105,
+      "output_per_native_byte": 3194.06,
+      "output_per_instruction": 12776.25,
+      "output": "7959_11F27F4_FF1622_uUiIzTv_public_void_xY_fCbs_011F27F4.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x84B254",
+      "method": "public virtual void StartWarmUp(ytMNhlw ~yWoSG) { }",
+      "function": "FF1622_Player_public_virtual_void_StartWarmUp_0084B254",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 12648,
+      "output_per_native_byte": 3162,
+      "output_per_instruction": 12648,
+      "output": "0854_84B254_FF1622_Player_public_virtual_void_StartWarmUp_0084B254.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x84381C",
+      "method": "public MDsfkBx get_LastAimingInfoFromWeapon() { }",
+      "function": "FF1622_Player_public_MDsfkBx_get_LastAimingInfoFromWeapon_0084381C",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 25282,
+      "output_per_native_byte": 3160.25,
+      "output_per_instruction": 12641,
+      "output": "0814_84381C_FF1622_Player_public_MDsfkBx_get_LastAimingInfoFromWeapon_0084381C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x84382C",
+      "method": "public {oGdwC get_LastAimingTargetFromWeapon() { }",
+      "function": "FF1622_Player_public_oGdwC_get_LastAimingTargetFromWeapon_0084382C",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 24951,
+      "output_per_native_byte": 3118.88,
+      "output_per_instruction": 12475.5,
+      "output": "0816_84382C_FF1622_Player_public_oGdwC_get_LastAimingTargetFromWeapon_0084382C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x843834",
+      "method": "private void NJmw{y({oGdwC IyxY|Aa) { }",
+      "function": "FF1622_Player_private_void_N_Jmw_y_00843834",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 24895,
+      "output_per_native_byte": 3111.88,
+      "output_per_instruction": 12447.5,
+      "output": "0817_843834_FF1622_Player_private_void_N_Jmw_y_00843834.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xFEEE4C",
+      "method": "public void UpdateOffset(bool OvDOPT, bool BJhw`yf) { }",
+      "function": "FF1622_AvatarManager_public_void_UpdateOffset_00FEEE4C",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 12409,
+      "output_per_native_byte": 3102.25,
+      "output_per_instruction": 12409,
+      "output": "6839_FEEE4C_FF1622_AvatarManager_public_void_UpdateOffset_00FEEE4C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xFEEE48",
+      "method": "public void CharacterCreatedCB(UMAData EqX{Ga) { }",
+      "function": "FF1622_AvatarManager_public_void_CharacterCreatedCB_00FEEE48",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 12406,
+      "output_per_native_byte": 3101.5,
+      "output_per_instruction": 12406,
+      "output": "6838_FEEE48_FF1622_AvatarManager_public_void_CharacterCreatedCB_00FEEE48.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xC135EC",
+      "method": "protected override int GetMaxRepDataCount() { }",
+      "function": "FF1622_Vehicle_protected_override_int_GetMaxRepDataCount_00C135EC",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 24794,
+      "output_per_native_byte": 3099.25,
+      "output_per_instruction": 12397,
+      "output": "3266_C135EC_FF1622_Vehicle_protected_override_int_GetMaxRepDataCount_00C135EC.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x175CC8C",
+      "method": "public Transform get_VehicleCOM() { }",
+      "function": "FF1622_RMCRealisticMotorcycleController_public_Transform_get_VehicleCOM_0175CC8C",
+      "status": "decompiled",
+      "systems": [
+        "vehicle"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 24224,
+      "output_per_native_byte": 3028,
+      "output_per_instruction": 12112,
+      "output": "10634_175CC8C_FF1622_RMCRealisticMotorcycleController_public_Transform_get_VehicleCOM_0175CC8C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x1F5DFBC",
+      "method": "public virtual void OnFixedUpdate(float gameTime, float deltaTime) { }",
+      "function": "FF1622_Entity_public_virtual_void_OnFixedUpdate_01F5DFBC",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 12093,
+      "output_per_native_byte": 3023.25,
+      "output_per_instruction": 12093,
+      "output": "13402_1F5DFBC_FF1622_Entity_public_virtual_void_OnFixedUpdate_01F5DFBC.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xC2B56C",
+      "method": "public void EndChangeWeapon() { }",
+      "function": "FF1622_PlayerAnimComponent_public_void_EndChangeWeapon_00C2B56C",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 12088,
+      "output_per_native_byte": 3022,
+      "output_per_instruction": 12088,
+      "output": "3382_C2B56C_FF1622_PlayerAnimComponent_public_void_EndChangeWeapon_00C2B56C.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x1F5DFB8",
+      "method": "protected virtual void OnOnDestroy() { }",
+      "function": "FF1622_Entity_protected_virtual_void_OnOnDestroy_01F5DFB8",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 12023,
+      "output_per_native_byte": 3005.75,
+      "output_per_instruction": 12023,
+      "output": "13401_1F5DFB8_FF1622_Entity_protected_virtual_void_OnOnDestroy_01F5DFB8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0xC2B568",
+      "method": "public void StartChangeWeapon() { }",
+      "function": "FF1622_PlayerAnimComponent_public_void_StartChangeWeapon_00C2B568",
+      "status": "decompiled",
+      "systems": [
+        "player_combat"
+      ],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 12017,
+      "output_per_native_byte": 3004.25,
+      "output_per_instruction": 12017,
+      "output": "3381_C2B568_FF1622_PlayerAnimComponent_public_void_StartChangeWeapon_00C2B568.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x1F5DFB4",
+      "method": "protected virtual void OnStart() { }",
+      "function": "FF1622_Entity_protected_virtual_void_OnStart_01F5DFB4",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 12001,
+      "output_per_native_byte": 3000.25,
+      "output_per_instruction": 12001,
+      "output": "13400_1F5DFB4_FF1622_Entity_protected_virtual_void_OnStart_01F5DFB4.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x1F5DFB0",
+      "method": "protected virtual void OnAwake() { }",
+      "function": "FF1622_Entity_protected_virtual_void_OnAwake_01F5DFB0",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 11996,
+      "output_per_native_byte": 2999,
+      "output_per_instruction": 11996,
+      "output": "13399_1F5DFB0_FF1622_Entity_protected_virtual_void_OnAwake_01F5DFB0.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x1F5DFC8",
+      "method": "public virtual void OnResumed() { }",
+      "function": "FF1622_Entity_public_virtual_void_OnResumed_01F5DFC8",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_plus_next_managed_RVA",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 4,
+      "native_instruction_count": 1,
+      "output_bytes": 11991,
+      "output_per_native_byte": 2997.75,
+      "output_per_instruction": 11991,
+      "output": "13405_1F5DFC8_FF1622_Entity_public_virtual_void_OnResumed_01F5DFC8.c"
+    },
+    {
+      "priority": "P0",
+      "address": "0x1289514",
+      "method": "protected override int GetMaxRepDataCount() { }",
+      "function": "FF1622_MovableShootingTarget_protected_override_int_GetMaxRepDataCount_01289514",
+      "status": "decompiled",
+      "systems": [],
+      "flags": [
+        "decompiler_size_heuristic",
+        "tiny_native_range_large_output"
+      ],
+      "function_body_source": "ARM_EHABI_EXIDX_next_entry",
+      "function_body_exact": true,
+      "function_body_range_complete": "",
+      "function_body_range_gap_bytes": 0,
+      "function_body_byte_count": 8,
+      "native_instruction_count": 2,
+      "output_bytes": 23927,
+      "output_per_native_byte": 2990.88,
+      "output_per_instruction": 11963.5,
+      "output": "8079_1289514_FF1622_MovableShootingTarget_protected_override_int_GetMaxRepDataCount_01289514.c"
+    }
+  ],
+  "warning": "This review queue is generated from the persisted earlier 13,710-output report, not the unpersisted latest 13,730-output run. Flags are triage heuristics, not proof of incorrect pseudocode. Native C-like pseudocode is not original C#."
+}
