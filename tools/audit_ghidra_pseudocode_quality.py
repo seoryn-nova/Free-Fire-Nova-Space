@@ -55,18 +55,23 @@ def systems_for(event: dict[str, Any]) -> list[str]:
     return [name for name, pattern in SYSTEM_PATTERNS if pattern.search(searchable)]
 
 
-def classify_event(event: dict[str, Any]) -> dict[str, Any]:
-    status = str(event.get("status") or "unknown")
-    body_bytes = as_int(event.get("function_body_byte_count"))
+def classify_event(event: dict[str, Any], superseding_complete_run_id: str | None = None) -> dict[str, Any]:
+    """Normalize one event; optionally mark a historical failure as superseded."""
+    original_status = str(event.get("status") or "unknown")
+    superseded = original_status == "decompile_failed" and superseding_complete_run_id is not None
+    status = "historical_decompile_failed_superseded" if superseded else original_status
+    body = as_int(event.get("function_body_byte_count"))
     instructions = as_int(event.get("native_instruction_count"))
-    output_bytes = as_int(event.get("output_bytes"))
+    output = as_int(event.get("output_bytes"))
     gaps = as_int(event.get("function_body_range_gap_bytes")) or 0
     source = str(event.get("function_body_source") or "")
     flags: list[str] = []
 
-    if status != "decompiled":
+    if superseded:
+        flags.append("historical_failure_superseded")
+    elif status != "decompiled":
         flags.append("decompilation_not_successful")
-    if source in ("", "undefined", "None"):
+    if not superseded and source in ("", "undefined", "None"):
         flags.append("range_source_missing")
     if event.get("function_body_exact") is False:
         flags.append("flow_inferred_range")
@@ -75,17 +80,17 @@ def classify_event(event: dict[str, Any]) -> dict[str, Any]:
     if event.get("pseudocode_suspect") is True:
         flags.append("decompiler_size_heuristic")
 
-    if body_bytes is not None and body_bytes <= 8 and output_bytes is not None and output_bytes >= 4096:
+    if body is not None and body <= 8 and output is not None and output >= 4096:
         flags.append("tiny_native_range_large_output")
-    elif instructions is not None and instructions <= 16 and output_bytes is not None and output_bytes >= 4096:
+    elif instructions is not None and instructions <= 16 and output is not None and output >= 4096:
         flags.append("short_native_function_large_output")
 
     systems = systems_for(event)
-    p0_flags = {
+    urgent = {
         "decompilation_not_successful", "range_source_missing", "range_contains_gaps",
         "tiny_native_range_large_output", "short_native_function_large_output",
     }
-    if p0_flags.intersection(flags):
+    if urgent.intersection(flags):
         priority = "P0"
     elif "decompiler_size_heuristic" in flags and systems:
         priority = "P1"
@@ -108,68 +113,84 @@ def classify_event(event: dict[str, Any]) -> dict[str, Any]:
         "function_body_exact": event.get("function_body_exact"),
         "function_body_range_complete": event.get("function_body_range_complete"),
         "function_body_range_gap_bytes": gaps,
-        "function_body_byte_count": body_bytes,
+        "function_body_byte_count": body,
         "native_instruction_count": instructions,
-        "output_bytes": output_bytes,
-        "output_per_native_byte": round(output_bytes / body_bytes, 2)
-            if output_bytes is not None and body_bytes not in (None, 0) else None,
-        "output_per_instruction": round(output_bytes / instructions, 2)
-            if output_bytes is not None and instructions not in (None, 0) else None,
+        "output_bytes": output,
+        "output_per_native_byte": round(output / body, 2) if output is not None and body else None,
+        "output_per_instruction": round(output / instructions, 2) if output is not None and instructions else None,
         "output": str(event.get("output") or ""),
     }
 
 
-def build_audit(report: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def build_audit(
+    report: dict[str, Any],
+    superseding_complete_run_id: str | None = None,
+    superseding_complete_method_count: int | None = None,
+    superseding_complete_failure_count: int | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     events = report.get("events")
     if not isinstance(events, list):
         raise ValueError("Report must contain an 'events' array.")
+    counts = report.get("counts") if isinstance(report.get("counts"), dict) else {}
+    if superseding_complete_run_id is not None:
+        expected = as_int(counts.get("eligible_methods"))
+        if superseding_complete_method_count != expected or superseding_complete_failure_count != 0:
+            raise ValueError(
+                "Superseding run must have zero failures and the same method count "
+                "as this report's eligible_methods."
+            )
 
     rows = []
-    for index, event in enumerate(events):
+    for i, event in enumerate(events):
         if not isinstance(event, dict):
-            raise ValueError("Report event at index {} is not an object.".format(index))
-        rows.append(classify_event(event))
+            raise ValueError("Report event at index {} is not an object.".format(i))
+        rows.append(classify_event(event, superseding_complete_run_id))
 
-    priority_order = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
-    rows.sort(key=lambda row: (
-        priority_order.get(row["priority"], 9),
-        -(row["output_per_native_byte"] or 0),
-        row["address"],
+    rank = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
+    rows.sort(key=lambda r: (
+        rank.get(r["priority"], 9),
+        -(r["output_per_native_byte"] or 0),
+        r["address"],
     ))
-
-    priorities, statuses, flags, systems, sources = (
-        Counter(), Counter(), Counter(), Counter(), Counter()
-    )
+    priority_counts, status_counts = Counter(), Counter()
+    flag_counts, system_counts, source_counts = Counter(), Counter(), Counter()
     for row in rows:
-        priorities[row["priority"]] += 1
-        statuses[row["status"]] += 1
-        flags.update(row["flags"])
-        systems.update(row["systems"])
-        sources[row["function_body_source"] or "missing"] += 1
+        priority_counts[row["priority"]] += 1
+        status_counts[row["status"]] += 1
+        flag_counts.update(row["flags"])
+        system_counts.update(row["systems"])
+        source_counts[row["function_body_source"] or "missing"] += 1
 
-    report_counts = report.get("counts") if isinstance(report.get("counts"), dict) else {}
     summary = {
         "target": report.get("target", ""),
         "architecture": report.get("architecture", ""),
         "output_kind": report.get("output_kind", "Ghidra native C-like pseudocode"),
         "original_csharp_recovered": report.get("original_csharp_recovered", False),
         "total_events": len(rows),
-        "report_counts": report_counts,
-        "priority_counts": dict(sorted(priorities.items())),
-        "status_counts": dict(sorted(statuses.items())),
-        "flag_counts": dict(sorted(flags.items())),
-        "system_counts": dict(sorted(systems.items())),
-        "range_source_counts": dict(sorted(sources.items())),
+        "report_counts": counts,
+        "superseding_complete_run": ({
+            "run_id": superseding_complete_run_id,
+            "method_count": superseding_complete_method_count,
+            "failure_count": superseding_complete_failure_count,
+            "superseded_historical_failures": sum(
+                r["status"] == "historical_decompile_failed_superseded" for r in rows
+            ),
+        } if superseding_complete_run_id is not None else None),
+        "priority_counts": dict(sorted(priority_counts.items())),
+        "status_counts": dict(sorted(status_counts.items())),
+        "flag_counts": dict(sorted(flag_counts.items())),
+        "system_counts": dict(sorted(system_counts.items())),
+        "range_source_counts": dict(sorted(source_counts.items())),
         "top_review_items": [
-            {k: row[k] for k in (
-                "priority", "address", "method", "function", "status", "systems", "flags",
-                "function_body_source", "function_body_byte_count", "native_instruction_count",
-                "output_bytes", "output_per_native_byte",
+            {k: r[k] for k in (
+                "priority", "address", "method", "function", "status", "systems",
+                "flags", "function_body_source", "function_body_byte_count",
+                "native_instruction_count", "output_bytes", "output_per_native_byte",
             )}
-            for row in rows if row["priority"] in ("P0", "P1")
+            for r in rows if r["priority"] in ("P0", "P1")
         ][:100],
         "interpretation": (
-            "Priority is a triage order, not a correctness verdict. Size-ratio flags "
+            "Priority is triage order, not a correctness verdict. Size-ratio flags "
             "must be checked against ARM instructions and function boundaries. "
             "Native pseudocode is not recovered original C# source."
         ),
@@ -181,8 +202,8 @@ def write_outputs(rows: list[dict[str, Any]], summary: dict[str, Any],
                   csv_path: Path, json_path: Path) -> None:
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     json_path.parent.mkdir(parents=True, exist_ok=True)
-    with csv_path.open("w", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+    with csv_path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
         writer.writeheader()
         for row in rows:
             item = dict(row)
@@ -197,12 +218,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--report", required=True, type=Path, help="Ghidra decompiler-report.json")
     parser.add_argument("--output-csv", required=True, type=Path, help="Prioritized CSV review queue")
     parser.add_argument("--output-json", required=True, type=Path, help="Compact audit summary JSON")
+    parser.add_argument("--superseding-complete-run-id",
+                        help="Verified later Actions run that decompiled the same complete catalogue")
+    parser.add_argument("--superseding-complete-method-count", type=int,
+                        help="Later run method count; must equal report eligible_methods")
+    parser.add_argument("--superseding-complete-failure-count", type=int,
+                        help="Later run failure count; must be zero")
     args = parser.parse_args(argv)
     try:
         report = json.loads(args.report.read_text(encoding="utf-8-sig"))
         if not isinstance(report, dict):
             raise ValueError("Top-level report JSON must be an object.")
-        rows, summary = build_audit(report)
+        rows, summary = build_audit(
+            report, args.superseding_complete_run_id,
+            args.superseding_complete_method_count,
+            args.superseding_complete_failure_count,
+        )
         write_outputs(rows, summary, args.output_csv, args.output_json)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print("ERROR: {}".format(exc), file=sys.stderr)
