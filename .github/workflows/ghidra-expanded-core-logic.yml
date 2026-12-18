@@ -379,15 +379,7 @@ jobs:
           done
           find ghidra-audit-artifact -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
 
-      - name: Upload complete Ghidra audit artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ff1622-full-systems-ghidra-audit-${{ github.run_id }}
-          path: ghidra-audit-artifact/
-          if-no-files-found: warn
-          retention-days: 7
-
+      # Persist the pseudocode branch before the optional Actions artifact upload.
       - name: Publish compressed full-systems recovery to an isolated branch
         if: success()
         run: |
@@ -431,3 +423,14 @@ jobs:
           git commit -m "Publish compressed full Free Fire 1.62.2 native pseudocode"
           git push origin "HEAD:$branch_name"
           echo "Published full-systems output branch: $branch_name"
+
+      - name: Upload complete Ghidra audit artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-full-systems-ghidra-audit-${{ github.run_id }}
+          path: ghidra-audit-artifact/
+          if-no-files-found: warn
+          retention-days: 7
+
