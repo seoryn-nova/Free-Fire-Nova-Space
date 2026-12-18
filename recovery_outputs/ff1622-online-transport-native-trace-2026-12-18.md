@@ -136,3 +136,63 @@ The analysis run produced:
 - `disassembly_selected.txt`: the selected complete disassembly text.
 
 Those files were generated from the ELF and method-range CSV named in the input identity section.
+
+## Validated packet checksum and reliable-window behavior
+
+This section was added after re-disassembling the four `GCommon.UDPChecksum::CRC7` overloads from the current `4d4dac…` ELF and comparing the selected P5 method assembly against the current ELF.
+
+### CRC7 table and update rule
+
+- The 256-byte lookup table is embedded in the same v24 metadata file at offset `0x74C1CF`.
+- Table SHA-256: `6c1d63a3bf15fa8b86f4976dff8b76aedfc6cd7f49c8944838ae2d32858a8985`.
+- The byte overload uses `table[(value XOR (crc << 1)) & 0xFF]`.
+- The ushort overload processes the low byte first, then the high byte.
+- The four-argument buffer overload receives `(crc, buffer, count, offset)`, walks `offset .. offset+count-1`, and returns the accumulated CRC.
+- The packet serializer starts with CRC zero, then accumulates send option, command, optional sequence/order values, flags, length, and the final serialized payload. The message-key byte and CRC byte itself are excluded from this calculation.
+
+The table bytes read from the current sanitized metadata matched the P5 table SHA-256 exactly. An independent bitwise polynomial-`0x09` reference was compared for every valid CRC state and byte value: **32,768 / 32,768 cases matched**. Additional vectors matched: byte `0x01 → 0x09`, byte `0xFF → 0x79`, ushort `0x1234 → 0x6C`, ASCII `FFNOVA → 0x0E`, reliable packet fixture `0x58`, and non-reliable packet fixture `0x40`.
+
+### UDP message header
+
+The packet serializer and parser agree on this logical order:
+
+| Field | Width | Condition / note |
+|---|---:|---|
+| Message key | 1 byte | `0x6C` |
+| CRC7 | 1 byte | Excludes the message-key and CRC bytes from its own input |
+| Send option | 1 byte | Values 0 through 5 are declared |
+| Command | 2 bytes | Little-endian ushort in the native serializer |
+| Sequence ID | 2 bytes | Present for reliable send options 1, 2, 5 except command 2 |
+| Order ID | 2 bytes | Same condition as Sequence ID |
+| Flags | 1 byte | Encryption flag 1; ZIP flag 2 |
+| Payload length | 2 bytes | Little-endian ushort |
+| Payload | variable | Serialized/transformed message bytes |
+
+This yields an 8-byte normal header and a 12-byte reliable header. Command `2` is a special ACK command and suppresses the sequence/order extension. `IsReliable` returns false for command 2; otherwise send options 1, 2 and 5 are reliable. `IsVarPacket` is equivalent to `(sendOption | 1) == 5`, selecting options 4 and 5.
+
+The send method writes the command at packet object offset `+0x0C`, send option at `+0x0B`, and payload length at `+0x14`; receive parsing reads command and length from the corresponding serialized packet positions.
+
+### ACK bit window and receive ordering
+
+The native `CheckAck(sequence, ack, ackBits)` body establishes:
+
+1. Sequence equal to the cumulative ACK is acknowledged.
+2. A sequence ahead of the ACK within the 16-bit half-range (`0x8000`) is treated as cumulatively acknowledged.
+3. For a sequence behind the ACK, the implementation computes the preceding-sequence bit index modulo 16 bits. Indices 0 through 31 are checked against `ackBits`; bit 0 refers to `ack-1`, bit 31 to `ack-32`.
+4. Sequences outside that 32-entry history are not acknowledged by the bit field.
+
+`GenAckBits` iterates the received/pending sequence collection and sets the corresponding bit for entries in the 32-packet history window. Both routines use 16-bit wrap-aware comparisons around `0x8000`. The exact half-range boundary is branch-sensitive; an implementation should preserve the observed branch behavior instead of replacing it with an unqualified signed comparison.
+
+`PacketRecv` returns the declared outcomes `ENQUEUE=0`, `PENDING=1`, or `DROP=2`. An unreliable packet is immediately eligible for enqueue. A reliable packet matching the required order ID advances that ID (with ushort wrap) and is enqueued. Nearby future packets are held pending; old/too-distant packets are dropped according to the same half-range wrap logic. The exact `0x8000` tie must be retained from the native branch sequence.
+
+### Input hash note
+
+The P5 archive identifies its original ELF as SHA-256 `a9e906…`, while the currently re-materialized decoded ELF is `4d4dac…`. These are not asserted to be the same whole-file binary. However, the independent normalized disassembly comparison covered 50 selected function ranges: **22,683 / 22,683 instruction sites matched**, with zero mismatches, missing instructions, or extra instructions. This supports applying the P5 method-level findings to those exact selected ranges only; it does not prove whole-file identity or validate all methods.
+
+### Remaining transport gates
+
+- Extract and independently validate the CRC7 checksum byte position and exact pre/post-transform payload bytes with original packet captures.
+- Resolve the precise reliable-send resend windows, retry delays, duplicate handling, and keepalive thresholds.
+- Trace all `NetworkMessageDispatcher.RegisterHandler<T>` instantiations and the full command-to-message-type mapping.
+- Recover concrete UDP message serializers/deserializers; the shared base `Serialize`/`UnSerialize` hooks throw `NotImplementedException` in the native bodies.
+- Verify AES candidate key/IV and transform settings against original traffic before enabling server-side encryption.
