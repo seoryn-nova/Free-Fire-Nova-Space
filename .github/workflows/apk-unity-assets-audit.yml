@@ -1,0 +1,139 @@
+name: FFNOVA APK Unity Asset Audit
+
+on:
+  push:
+    branches:
+      - main
+      - "work/**"
+    paths:
+      - "com.dts.freefireth/assets/bin/Data/**"
+      - "bin/Data/level5"
+      - "bin/Data/level7"
+      - "bin/Data/level36"
+      - "bin/Data/sharedassets5.assets"
+      - "bin/Data/sharedassets7.assets"
+      - "bin/Data/sharedassets36.assets"
+      - "bin/Data/**"
+      - "data/original_build_scene_index.csv"
+      - "tools/ffnova_monoscript_catalog.py"
+      - "tools/ffnova_apk_assets_audit.py"
+      - ".github/workflows/apk-unity-assets-audit.yml"
+  pull_request:
+    paths:
+      - "com.dts.freefireth/assets/bin/Data/**"
+      - "bin/Data/level5"
+      - "bin/Data/level7"
+      - "bin/Data/level36"
+      - "bin/Data/sharedassets5.assets"
+      - "bin/Data/sharedassets7.assets"
+      - "bin/Data/sharedassets36.assets"
+      - "bin/Data/**"
+      - "data/original_build_scene_index.csv"
+      - "tools/ffnova_monoscript_catalog.py"
+      - "tools/ffnova_apk_assets_audit.py"
+      - ".github/workflows/apk-unity-assets-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffnova-apk-assets-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parse-apk-unity-assets:
+    name: Reassemble and parse Unity SerializedFiles
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout APK Data and read-only parser
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            com.dts.freefireth/assets/bin/Data/
+            bin/Data/level5
+            bin/Data/level7
+            bin/Data/level36
+            bin/Data/sharedassets5.assets
+            bin/Data/sharedassets7.assets
+            bin/Data/sharedassets36.assets
+            bin/Data/level2494
+            bin/Data/level2495
+            bin/Data/level2496
+            bin/Data/level2497
+            bin/Data/level2498
+            bin/Data/level2499
+            bin/Data/level2500
+            bin/Data/level2501
+            bin/Data/level2502
+            bin/Data/level2503
+            bin/Data/level2504
+            bin/Data/level2505
+            bin/Data/level2506
+            bin/Data/level2507
+            bin/Data/level2508
+            bin/Data/level2509
+            bin/Data/level2510
+            bin/Data/level2511
+            bin/Data/level2512
+            bin/Data/level2513
+            bin/Data/level2514
+            bin/Data/level2515
+            bin/Data/level2516
+            bin/Data/level2517
+            bin/Data/level2518
+            bin/Data/level2519
+            data/original_build_scene_index.csv
+            tools/
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Expand sparse checkout to AlphaIsland external dependencies
+        run: |
+          python - <<'PY' > "$RUNNER_TEMP/ffnova-alpha-dependency-paths.txt"
+          from pathlib import Path
+          import re
+          from tools.ffnova_monoscript_catalog import parse_serialized_file
+
+          data_dir = Path("bin/Data")
+          seen = set()
+          for source_name in ("level36", "sharedassets36.assets", *(f"level{i}" for i in range(2494, 2520))):
+              parsed = parse_serialized_file(data_dir / source_name)
+              for external in parsed["externals"]:
+                  raw_path = external.get("path_name", "").replace("\\", "/")
+                  dependency_name = Path(raw_path).name
+                  if (
+                    re.fullmatch(r"[0-9a-f]{32}", dependency_name)
+                    or re.fullmatch(r"sharedassets[0-9]+\.assets", dependency_name)
+                    or re.fullmatch(r"level[0-9]+", dependency_name)
+                ):
+                      seen.add(dependency_name)
+
+          for dependency_name in sorted(seen):
+              print(f"bin/Data/{dependency_name}")
+          PY
+          if [[ -s "$RUNNER_TEMP/ffnova-alpha-dependency-paths.txt" ]]; then
+            cat "$RUNNER_TEMP/ffnova-alpha-dependency-paths.txt" >> .git/info/sparse-checkout
+            git read-tree -mu HEAD
+          fi
+          echo "Included $(wc -l < "$RUNNER_TEMP/ffnova-alpha-dependency-paths.txt") direct hashed dependencies."
+      - name: Reassemble split assets and extract MonoScript catalog
+        run: |
+          python tools/ffnova_apk_assets_audit.py \
+            com.dts.freefireth/assets/bin/Data \
+            --out-dir "$RUNNER_TEMP/ffnova-apk-assets" \
+            --obb-data-dir bin/Data \
+            --scene-index-csv data/original_build_scene_index.csv
+
+      - name: Upload reconstructed-file hashes and MonoScript reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-apk-unity-asset-audit
+          path: |
+            ${{ runner.temp }}/ffnova-apk-assets/FFNOVA_*
+          if-no-files-found: error
+          retention-days: 14
