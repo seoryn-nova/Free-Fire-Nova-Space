@@ -269,3 +269,31 @@ The post-copy report confirms all 40 allow-listed references resolve to the copi
 - No Unity Editor compile, Android Gradle build, APK installation, or device test has yet been verified.
 
 **Next release gate:** open the final export with Unity `2018.4.11f1`, record the first compile/import errors and `Editor.log`, then repair only failures backed by exact compiler or serialized-layout evidence. Do not reorder the 2,521 scenes or globally rewrite GUIDs.
+
+
+## 15. Repository branch relationship audit — 28 November 2026
+
+A fresh GitHub compare was performed before integrating the 27 November Spine/movement recovery work.
+
+**Compared refs:**
+- Base: `main`
+- Recovery branch: `integration/spine-runtime-3.7-20261127`
+- Merge base: `2c76595c0942808a62bf13f9e67d08945316f06e`
+
+**Observed relationship:** the recovery branch is **239 commits ahead and 24 commits behind** `main`. GitHub reports the refs as `diverged`, not `ahead` or `behind`.
+
+This corrects the earlier statement in the 27 November continuation notes that the integration branch was based directly on the latest main commit. It shares an older merge base with main; 24 later main commits are not present in the recovery branch.
+
+### Integration decision
+
+- Do not merge the complete recovery branch into `main` as one operation.
+- Do not reset `main` to the recovery branch or force-push either ref.
+- Preserve the existing Spine, movement and IL2CPP analysis branches while their changes are reviewed.
+- Integrate only isolated, reviewed changes after comparing each change against the 24 commits unique to `main`.
+- Keep documentation-only and test-harness changes in small pull requests based directly on `main`, where practical.
+
+The current movement test PR and native movement-analysis documentation PR are separate review units. Neither changes Unity gameplay source or claims a playable build.
+
+### Build status remains unchanged
+
+This branch audit does not alter the Unity export or establish a successful compile. The release gates remain: Unity 2018.4.11f1 import/compile, Android ARMv7 smoke build, device verification, and then online backend/session integration.
