@@ -1,0 +1,19 @@
+{
+  "target": "Free Fire 1.62.2",
+  "architecture": "ARMv7",
+  "regular_selected_entries": 13517,
+  "selected_rva_less_method_definitions": 378,
+  "selected_definitions_mapped_to_dump_cs": 378,
+  "abstract_method_definitions_without_body_expected": 260,
+  "generic_method_definitions_with_instantiations": 118,
+  "non_abstract_definitions_without_generic_instantiation": 0,
+  "generic_instantiation_rva_references": 213,
+  "generic_instantiation_unique_native_entries": 213,
+  "all_generic_instantiation_rvas_used_as_boundaries": 69639,
+  "generic_ranges_missing_ehabi_bounds": 0,
+  "generic_ranges_outside_executable_segments": 0,
+  "regular_ranges_clipped_at_generic_entries": 0,
+  "combined_unique_native_entries": 13730,
+  "combined_ranges_disjoint": true,
+  "original_csharp_recovered": false
+}
