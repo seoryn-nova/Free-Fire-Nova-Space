@@ -360,3 +360,40 @@ The concrete methods above establish field widths, order, and several callback d
 3. Trace handler branches and argument propagation, not only direct callee names.
 4. Resolve the list-element type and schema for command 568.
 5. Keep the command 900 BinaryReader replication stream separate from ordinary UDP message payloads.
+
+
+## BinaryWriter primitive overloads independently resolved
+
+The earlier schemas were further checked against the native IL2CPP vtable calls made by each concrete Serialize implementation. The object pointer passed as the BinaryWriter uses the following exact virtual slots from System.IO.BinaryWriter TypeDef 254; the native serializer loads the function pointer from the corresponding vtable offset before BLX.
+
+| BinaryWriter overload | Metadata virtual slot | Native vtable offset |
+|---|---:|---:|
+| Write(Boolean) | 8 | +0x100 |
+| Write(Byte) | 9 | +0x108 |
+| Write(Int16) | 17 | +0x148 |
+| Write(Int32) | 18 | +0x150 |
+| Write(SByte) | 20 | +0x160 |
+| Write(UInt16) | 23 | +0x178 |
+| Write(UInt32) | 24 | +0x180 |
+| Write(UInt64) | 25 | +0x188 |
+
+This mapping was established from the BinaryWriter metadata declarations and the concrete Serialize instruction sequences. It independently agrees with the concrete UnSerialize helper calls.
+
+### Writer/read agreement by command
+
+| Command | Serialize writer sequence | UnSerialize reader sequence | Result |
+|---:|---|---|---|
+| 106 | UInt32, UInt32, UInt16, Int32, Int32, SByte | ReadUInt32, ReadUInt32, ReadUInt16, ReadInt32, ReadInt32, ReadSByte | Exact primitive-order match |
+| 139 | UInt32, UInt32, Int32, Byte, UInt64, UInt32, Boolean | ReadUInt32, ReadUInt32, ReadInt32, ReadByte, ReadUInt64, ReadUInt32, ReadBoolean | Exact primitive-order match |
+| 142 | Boolean, UInt32, UInt32, UInt64, UInt64, UInt32 | ReadBoolean, ReadUInt32, ReadUInt32, ReadUInt64, ReadUInt64, ReadUInt32 | Exact primitive-order match |
+| 204 | UInt32 | ReadUInt32 | Exact primitive-order match |
+| 540 | UInt32, Boolean, UInt32 | ReadUInt32, ReadBoolean, ReadUInt32 | Exact primitive-order match |
+| 568 | UInt32, Int16 collection count, repeated generic element serializer | ReadUInt32, ReadInt16 collection count, repeated generic element deserializer | Header/count match; element schema still open |
+
+For command 568, the collection count is explicitly written through the Int16 overload (native vtable offset +0x148) and read through GCommon.UDPClientMessageBase.ReadInt16. The element loop calls a generic/virtual message serializer/deserializer. This confirms the count width and collection shape, but not the element fields.
+
+### Scope of the validation
+
+For commands 106, 139, 142, 204, and 540, both sides independently agree on every primitive type and position. This resolves the earlier question about whether the final 32-bit field of command 142 is a generic enum or another integer at the wire boundary: it is written as UInt32 and read with ReadUInt32. It does not resolve the enum's semantic values.
+
+The writer/read agreement validates the declared field layout, not complete end-to-end packet bytes. Packet headers, encryption/compression transforms, concrete list item schema for command 568, and byte-for-byte interoperability with original traffic remain separate gates.
