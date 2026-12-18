@@ -397,3 +397,32 @@ For command 568, the collection count is explicitly written through the Int16 ov
 For commands 106, 139, 142, 204, and 540, both sides independently agree on every primitive type and position. This resolves the earlier question about whether the final 32-bit field of command 142 is a generic enum or another integer at the wire boundary: it is written as UInt32 and read with ReadUInt32. It does not resolve the enum's semantic values.
 
 The writer/read agreement validates the declared field layout, not complete end-to-end packet bytes. Packet headers, encryption/compression transforms, concrete list item schema for command 568, and byte-for-byte interoperability with original traffic remain separate gates.
+
+
+## Full concrete-message serializer coverage and replication reader commands
+
+A sweep over all unique TypeDefs in the 408 registration records found:
+
+| Measure | Count |
+|---|---:|
+| Registration sites | 408 |
+| Unique registered TypeDefs | 403 |
+| Unique UDPClientMessageBase subclasses | 402 |
+| Unique System.IO.BinaryReader TypeDefs | 1 |
+| Concrete message classes with nonzero Serialize pointers | 402 / 402 |
+| Concrete message classes with nonzero UnSerialize pointers | 402 / 402 |
+| Serialize methods with an individual .ARM.exidx boundary | 402 / 402 |
+| UnSerialize methods with an individual .ARM.exidx boundary | 394 / 402 |
+
+The eight UnSerialize methods without an individual EHABI/.ARM.exidx start record are not classified as missing implementations: each has a nonzero Metadata method pointer, but a separate native-range strategy is still required before claiming its exact body extent. Their addresses are TypeDefs 5463, 5588, 5603, 5805, 5806, 5810, 5969 and 5979. Do not infer that all eight share a body or are trivial from the missing unwind record alone.
+
+The 408 registration sites comprise 405 registrations in namespace message, one in GCommon, and two registrations whose generic type is System.IO.BinaryReader. At the unique-TypeDef level, these are 401 message namespace types, one GCommon type, and one BinaryReader TypeDef (253). The two BinaryReader registrations reuse TypeDef 253; they do not represent two separate classes.
+
+### Special BinaryReader commands
+
+The two BinaryReader registrations are distinct replication routes:
+
+- Command 900 — callback MethodDef row 29739, native entry 0x008CC850. Its body calls COW.MatchGame.GetRepEntity (0x0102C3D4) and GCommon.ReplicationEntity.OnSyncReplicationData (0x01EF0B64).
+- Command 901 — callback MethodDef row 29740, native entry 0x008CCAE8. Its body ends by tail-branching to COW.MatchGame.OnSyncReplicationData (0x0102C474).
+
+These routes receive a BinaryReader and are not instances of the concrete UDPClientMessageBase serializer family. Keep them in a separate replication-stream decoder path rather than forcing them into the ordinary message DTO model.
