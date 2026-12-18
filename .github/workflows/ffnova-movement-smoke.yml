@@ -2,6 +2,20 @@ name: FFNOVA Movement Source Smoke Test
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - chatgpt/tss-movement-smoke-main-20261130
+    paths:
+      - ".github/workflows/ffnova-movement-smoke.yml"
+      - "tools/ffnova-movement-smoke/**"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/ffnova-movement-smoke.yml"
+      - "tools/ffnova-movement-smoke/**"
+      - "FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/**"
 
 permissions:
   contents: read
