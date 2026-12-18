@@ -249,3 +249,114 @@ Metadata resolves it as:
 ### Evidence boundary
 
 The registration map establishes the command-to-message-type-to-callback relationship at native registration time. It does **not** recover the concrete message field schema, serializer/deserializer behavior, server response semantics, or the full dynamic call graph of each callback. Those must be recovered from the concrete message class and callback method bodies. Obfuscated class and handler names are intentionally kept as Metadata names rather than guessed semantic names.
+
+
+## Concrete message schemas and handler targets
+
+The following message classes were selected because their registration entries resolve through Metadata and their concrete native Serialize and UnSerialize methods are bounded and readable. The wire order below is supported by matching field-load order in Serialize to primitive-read order and destination stores in UnSerialize.
+
+### Command 106 — current-HP-related handler
+
+- Message TypeDef: 5474, class message.\x81mW\`FLJ.
+- Handler MethodDef row: 29715, COW.GamePlay.}vtmOXQ::v~Ttn{o, native entry 0x008C4980.
+- Handler contains a direct call to COW.GamePlay.Player::get_CurHP.
+- Serialize: 0x0201A75C, 71 ARM instructions.
+- UnSerialize: 0x0201A878, 45 ARM instructions.
+
+| Order | Object offset | Primitive |
+|---:|---:|---|
+| 1 | +0x0C | UInt32 |
+| 2 | +0x10 | UInt32 |
+| 3 | +0x14 | UInt16 |
+| 4 | +0x18 | Int32 |
+| 5 | +0x1C | Int32 |
+| 6 | +0x20 | SByte |
+
+Native read helpers: ReadUInt32 (0x1E75CA4), ReadUInt16 (0x1E658F0), ReadInt32 (0x1E75BA4), ReadSByte (0x1E75AFC). The callback's use of get_CurHP documents a relationship to current-HP state, but does not prove that every payload field is an HP value.
+
+### Command 139 — knockdown/revive event path
+
+- Message TypeDef: 5572, class message.pfFZ~uJ.
+- Handler MethodDef row: 29673, COW.GamePlay.}vtmOXQ::ZSCKFQR, entry 0x008BD154.
+- Handler directly calls PlayerNetwork.SyncKnockDown, SyncRevive, SyncRevive3P, SyncBeginFootball, SparkEventManager.RecordKnockDown, RecordRevive, and UIModelMatch.OnKnockOtherDown.
+- Serialize: 0x0247FFA8, 88 ARM instructions.
+- UnSerialize: 0x02480108, 51 ARM instructions.
+
+| Order | Object offset | Primitive |
+|---:|---:|---|
+| 1 | +0x0C | UInt32 |
+| 2 | +0x10 | UInt32 |
+| 3 | +0x14 | Int32 |
+| 4 | +0x18 | Byte |
+| 5 | +0x20 | UInt64 |
+| 6 | +0x28 | UInt32 |
+| 7 | +0x2C | Boolean |
+
+The native UnSerialize method calls the concrete UDPClientMessageBase.ReadUInt32/ReadInt32/ReadByte/ReadUInt64/ReadBoolean helpers in exactly that order and writes each value to the offsets shown. The handler proves that this message type feeds knockdown/revive-related client-state and presentation paths. The meanings of the seven individual fields remain unnamed until correlated with call arguments and field metadata.
+
+### Command 142 — rescue-target response path
+
+- Message TypeDef: 5577, class message.fBA\x82Dje.
+- Handler MethodDef row: 29741, COW.GamePlay.}vtmOXQ::Kk\x7fOBHs, entry 0x008CCBEC.
+- Handler calls PlayerNetwork.OnRequestResureTargetRes, SyncBeRescued, and OnRequestStopResureTargetRes; it also checks local-player/observer/rescue status and invokes tutorial gates.
+- Serialize: 0x023828E8, 79 ARM instructions.
+- UnSerialize: 0x02382A24, 45 ARM instructions.
+
+| Order | Object offset | Primitive on wire |
+|---:|---:|---|
+| 1 | +0x09 | Boolean |
+| 2 | +0x0C | UInt32 |
+| 3 | +0x10 | UInt32 |
+| 4 | +0x18 | UInt64 |
+| 5 | +0x20 | UInt64 |
+| 6 | +0x28 | UInt32 |
+
+The managed dump declares the final field as sflC|JB; the native reader is ReadUInt32, so the wire representation is a 32-bit value. The exact enum/value semantics are not yet proven.
+
+### Command 204 — replication entity lookup path
+
+- Message TypeDef: 5751, class message.E^[Vsja.
+- Handler MethodDef row: 29614, COW.GamePlay.}vtmOXQ::zsNrAMA, entry 0x008B1C98.
+- The handler calls MatchGame.GetRepEntity.
+- Payload: one UInt32 at object offset +0x0C.
+- Serialize: 0x0216B22C, 15 instructions.
+- UnSerialize: 0x0216B268, 13 instructions.
+
+This is a one-field message whose callback performs a replication-entity lookup. The field is not semantically renamed here.
+
+### Command 540 — attachment synchronization path
+
+- Message TypeDef: 5513, class message.j[GA]ti.
+- Handler MethodDef row: 29762, COW.GamePlay.}vtmOXQ::QyXMU-[, entry 0x008D0630.
+- The handler directly calls PlayerNetwork.SyncAttachmentInfo.
+- Serialize: 0x0238CD9C, 40 instructions.
+- UnSerialize: 0x0238CE3C, 27 instructions.
+
+| Order | Object offset | Primitive |
+|---:|---:|---|
+| 1 | +0x0C | UInt32 |
+| 2 | +0x10 | Boolean |
+| 3 | +0x14 | UInt32 |
+
+### Command 900 — BinaryReader replication path
+
+This registration is a special System.IO.BinaryReader handler rather than a UDPClientMessageBase subclass. Its native callback at 0x008CC850 calls MatchGame.GetRepEntity and GCommon.ReplicationEntity.OnSyncReplicationData. The native evidence ties this command to a replication-stream path, but its read schema is defined by the replication reader implementation and is not one of the concrete UDP message layouts above.
+
+### Command 568 — collection-bearing message; element schema pending
+
+- Message TypeDef: 6086, class message.b|R\x81y]\x82.
+- Handler MethodDef row: 30029, callback COW.GamePlay.}vtmOXQ::YGgV}FE, entry 0x008F6E3C.
+- The callback entry is a three-instruction tail wrapper; it branches into a shared/native path. Its gameplay behavior is not assigned a semantic name here.
+- Concrete Serialize/UnSerialize entries: 0x023788BC and 0x02378AA8 (122 and 242 decoded instructions).
+- Native code reads a UInt32 into object offset +0x0C, then reads a signed 16-bit collection count and constructs/iterates a list at object offset +0x10. Each list element is processed through a generic/virtual serialization path.
+- The dump.cs field offsets for this TypeDef are visibly corrupt (0x1F1F1F13 and 0x1F1F1F0F); only the native accesses at +0x0C and +0x10 are used here. The element schema and semantic meaning remain unresolved.
+
+## Why these are not yet server-ready message classes
+
+The concrete methods above establish field widths, order, and several callback destinations. The shared UDPClientMessageBase.Serialize/UnSerialize implementations still throw NotImplementedException; usable behavior is in concrete subclasses. Before generating C# or backend DTOs, the next validation pass must:
+
+1. Resolve each primitive writer virtual dispatch against the corresponding BinaryWriter.Write overload.
+2. Verify field order using byte-for-byte serializer fixtures or packet captures.
+3. Trace handler branches and argument propagation, not only direct callee names.
+4. Resolve the list-element type and schema for command 568.
+5. Keep the command 900 BinaryReader replication stream separate from ordinary UDP message payloads.
