@@ -414,7 +414,7 @@ A sweep over all unique TypeDefs in the 408 registration records found:
 | Serialize methods with an individual .ARM.exidx boundary | 402 / 402 |
 | UnSerialize methods with an individual .ARM.exidx boundary | 394 / 402 |
 
-The eight UnSerialize methods without an individual EHABI/.ARM.exidx start record are not classified as missing implementations: each has a nonzero Metadata method pointer, but a separate native-range strategy is still required before claiming its exact body extent. Their addresses are TypeDefs 5463, 5588, 5603, 5805, 5806, 5810, 5969 and 5979. Do not infer that all eight share a body or are trivial from the missing unwind record alone.
+The eight UnSerialize methods without an individual EHABI/.ARM.exidx start record were disassembled directly at their nonzero Metadata method pointers. All eight are exactly one ARM instruction (BX LR). Their corresponding Serialize pointers are the immediately preceding address and each also contains exactly one BX LR instruction. They are therefore confirmed empty payload serializers/deserializers, not missing bodies. The eight commands are 393, 158, 2013, 389, 475, 267, 424 and 443 (TypeDefs 5463, 5588, 5603, 5805, 5806, 5810, 5969 and 5979).
 
 The 408 registration sites comprise 405 registrations in namespace message, one in GCommon, and two registrations whose generic type is System.IO.BinaryReader. At the unique-TypeDef level, these are 401 message namespace types, one GCommon type, and one BinaryReader TypeDef (253). The two BinaryReader registrations reuse TypeDef 253; they do not represent two separate classes.
 
@@ -426,3 +426,18 @@ The two BinaryReader registrations are distinct replication routes:
 - Command 901 — callback MethodDef row 29740, native entry 0x008CCAE8. Its body ends by tail-branching to COW.MatchGame.OnSyncReplicationData (0x0102C474).
 
 These routes receive a BinaryReader and are not instances of the concrete UDPClientMessageBase serializer family. Keep them in a separate replication-stream decoder path rather than forcing them into the ordinary message DTO model.
+
+
+### Empty-message exceptions verified at instruction level
+
+The eight leaf pairs are:
+- command 393 / TypeDef 5463: Serialize 0x02412C88 = BX LR; UnSerialize 0x02412C8C = BX LR.
+- command 158 / TypeDef 5588: Serialize 0x0217CF50 = BX LR; UnSerialize 0x0217CF54 = BX LR.
+- command 2013 / TypeDef 5603: Serialize 0x02479BF0 = BX LR; UnSerialize 0x02479BF4 = BX LR.
+- command 389 / TypeDef 5805: Serialize 0x02165070 = BX LR; UnSerialize 0x02165074 = BX LR.
+- command 475 / TypeDef 5806: Serialize 0x02382F84 = BX LR; UnSerialize 0x02382F88 = BX LR.
+- command 267 / TypeDef 5810: Serialize 0x02484D28 = BX LR; UnSerialize 0x02484D2C = BX LR.
+- command 424 / TypeDef 5969: Serialize 0x0238C0DC = BX LR; UnSerialize 0x0238C0E0 = BX LR.
+- command 443 / TypeDef 5979: Serialize 0x0200B954 = BX LR; UnSerialize 0x0200B958 = BX LR.
+
+These are 8 confirmed zero-payload message classes. For the remaining 394 message classes, Serialize and UnSerialize are nontrivial bounded native methods. Therefore every one of the 402 concrete message classes has a classified native serializer/deserializer body (nontrivial or explicitly empty).
