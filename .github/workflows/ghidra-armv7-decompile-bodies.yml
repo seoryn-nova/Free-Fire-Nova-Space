@@ -237,8 +237,25 @@ jobs:
           set -euo pipefail
           python tools/build_ff1622_expanded_method_index.py \
             --methods recovery-artifact/symbol-index/methods.csv \
+            --elf "$RUNNER_TEMP/libil2cpp-decoded.so" \
+            --validation-method-index recovery-artifact/armv7-method-index.csv \
             --output recovery-artifact/ff1622-expanded-method-index.csv \
             --report recovery-artifact/ff1622-expanded-method-index-report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("recovery-artifact/ff1622-expanded-method-index-report.json").read_text())
+          if report["body_ranges_available"] != report["unique_native_entry_points"]:
+              raise SystemExit("Expanded index is missing exact method body ranges.")
+          if report["body_ranges_missing"] != 0 or report["validation_sample_status"] != "PASS":
+              raise SystemExit("Expanded EHABI range validation failed.")
+          print(json.dumps({
+              "entries": report["unique_native_entry_points"],
+              "bounded": report["body_ranges_available"],
+              "validation_sample": report["validation_sample_ranges_exact"],
+              "range_source": report["body_range_policy"],
+          }, indent=2))
+          PY
 
       - name: Run expanded Ghidra analysis for gameplay, weapons, vehicles and networking
         if: success()
@@ -286,7 +303,7 @@ jobs:
               "architecture": "ARMv7",
               "native_pseudocode_files": len(sources),
               "outputs": [{"file": p.name, "bytes": p.stat().st_size} for p in sources],
-              "range_policy": "Ghidra flow inferred; end address unavailable in source index",
+              "range_policy": "ARM EHABI .ARM.exidx plus next managed RVA; validated against the 52-method Cpp2IL disassembly sample",
               "decompiler_report": report,
               "original_csharp_recovered": False,
               "program_bytes_modified": False,

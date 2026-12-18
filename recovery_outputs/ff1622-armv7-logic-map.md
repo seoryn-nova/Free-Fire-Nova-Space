@@ -104,5 +104,36 @@ This file does not claim that the original C# bodies have been recovered. It rec
 - [COWGameBase shared lifecycle and match classification](ff1622-cowgamebase-control-flow.md)
 - [PCMatchGameClient receive packet dispatch](ff1622-packet-receive-dispatch.md)
 - [Player factory and match quit control flow](ff1622-player-create-and-quit-flow.md)
+- [UDP transport, packet framing, TEA/GZip paths and reliable tracking](ff1622-udp-transport-and-message-framing.md)
+- [MatchGameClient send/receive, command-type lookup and message dispatch](ff1622-matchgameclient-message-dispatch-pipeline.md)
+- [407 UDP handler registration sites and 406 command IDs](ff1622-message-command-registration-catalogue.md)
 
 These documents are all native-level reconstructions. They do not contain the original C# method bodies.
+
+
+## Newly recovered UDP transport and player replication detail
+
+- [UDP transport, packet wire envelope, reliability configuration, and PlayerNetwork map](ff1622-udp-transport-and-player-replication.md)
+- [Recovered 256-byte UDP CRC7 table, polynomial, test vector and receive-side validation](ff1622-udp-crc7-table-recovery.md)
+  - Verified serialize/unserialize field order for the 5-byte mini-header, 8-byte non-reliable envelope, and 12-byte reliable envelope.
+  - Recovered `UDPParameters..cctor` constants directly from ARM instructions, including resend timeouts, MTU 1420, reconnect delay, and pool flags.
+  - Mapped `UDPSession` socket, send, receive, keep-alive, reconnect, and resend entry points.
+  - Consolidated high-value `PlayerNetwork` replication entries and remaining recovery gates.
+
+
+## Newly recovered cryptology and handshake detail
+
+- [UDP TEA cryptology and HELLO/session handshake](ff1622-network-cryptology-and-session-handshake.md)
+  - 64-bit TEA block primitive; 16 rounds; `DELTA=0x9E3779B9`; 2-byte salt and 7-byte zero trailer.
+  - Frame length is rounded to an 8-byte multiple; the wrapper applies inter-block XOR chaining.
+  - Incoming packets validate key `108` and CRC7 before parsing/decryption.
+  - `S2C_Hello_Res`, ACK, Ping and LongTimeNoSee field order is now mapped at the native call level.
+
+
+## Newly recovered UDP reliability state machine
+
+- [Reliable tracking, packet ordering, ACK window and resend scheduling](ff1622-udp-reliable-tracking-and-ack-window.md)
+  - Outbound 16-bit sequence/order assignment and pending-ACK tracking.
+  - Inbound `ENQUEUE` / `PENDING` / `DROP` decision using 16-bit half-range ordering.
+  - ACK bitmap window semantics: bit 0 = `ack-1`, bit 31 = `ack-32`.
+  - ACK history scans resend sequence IDs, plus timer-based retries with a doubling ratio.

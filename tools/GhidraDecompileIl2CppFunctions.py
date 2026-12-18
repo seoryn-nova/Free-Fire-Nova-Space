@@ -163,14 +163,21 @@ try:
                     "function body does not start at indexed entry: expected %s, got %s..%s (%d bytes)" %
                     (method["address_hex"], actual_start, actual_end, actual_size)
                 )
+            body_range_gap_bytes = 0
             if body_is_exact:
                 expected_size = expected_end - method["address"] + 1
-                if actual_end != expected_body_end or actual_size != expected_size:
+                if actual_end != expected_body_end or actual_size > expected_size:
                     raise ValueError(
-                        "function body mismatch: expected %s..0x%X (%d bytes), got %s..%s (%d bytes)" %
+                        "function body bounds mismatch: expected %s..0x%X (at most %d bytes), got %s..%s (%d bytes)" %
                         (method["address_hex"], expected_end, expected_size,
                          actual_start, actual_end, actual_size)
                     )
+                # Earlier function creation may have carved out bytes that
+                # belong to a pre-existing overlapping native function.
+                # Ghidra supports discontiguous function bodies; reject only
+                # a changed bound or an oversized body, not a legitimate
+                # interior hole. Record the omitted byte count explicitly.
+                body_range_gap_bytes = expected_size - actual_size
 
             result = decompiler.decompileFunction(function, 45, monitor)
             if result is None or not result.decompileCompleted():
@@ -234,6 +241,7 @@ try:
                 " * Range source: %s\n"
                 " * NOTE: native decompiler pseudocode; not original C# source.\n"
                 "%s"
+                "%s"
                 " */\n\n"
             ) % (
                 method["address_hex"],
@@ -243,6 +251,7 @@ try:
                 str(function.getEntryPoint()),
                 "containing_function_shared" if shared_function else range_source,
                 " * WARNING: output size is disproportionate to native instruction count; verify before reuse.\n" if suspicious else "",
+                " * WARNING: %d bytes inside the indexed range were carved for overlapping functions.\n" % body_range_gap_bytes if body_range_gap_bytes else "",
             )
             _write_utf8(destination, header + body + "\n")
             counts["decompiled"] += 1
@@ -257,6 +266,8 @@ try:
                 "function_body_end": str(function.getBody().getMaxAddress()),
                 "function_body_byte_count": int(function.getBody().getNumAddresses()),
                 "function_body_exact": body_is_exact,
+                "function_body_range_complete": (not body_is_exact or body_range_gap_bytes == 0),
+                "function_body_range_gap_bytes": body_range_gap_bytes,
                 "function_body_source": "containing_function_shared" if shared_function else range_source,
                 "function_entry": str(function.getEntryPoint()),
                 "method_entry_offset_in_function": int(address.subtract(function.getEntryPoint())),
