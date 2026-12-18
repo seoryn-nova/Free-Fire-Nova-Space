@@ -193,6 +193,59 @@ The P5 archive identifies its original ELF as SHA-256 `a9e906…`, while the cur
 
 - Extract and independently validate the CRC7 checksum byte position and exact pre/post-transform payload bytes with original packet captures.
 - Resolve the precise reliable-send resend windows, retry delays, duplicate handling, and keepalive thresholds.
-- Trace all `NetworkMessageDispatcher.RegisterHandler<T>` instantiations and the full command-to-message-type mapping.
-- Recover concrete UDP message serializers/deserializers; the shared base `Serialize`/`UnSerialize` hooks throw `NotImplementedException` in the native bodies.
+- Recover concrete UDP message serializers/deserializers and their field order; the shared base `Serialize`/`UnSerialize` hooks throw `NotImplementedException` in the native bodies.
+- Trace each registered handler body and its downstream gameplay state transitions.
 - Verify AES candidate key/IV and transform settings against original traffic before enabling server-side encryption.
+
+
+## Full native message-handler registration map
+
+The registration method was located in the native body of `COW.GamePlay.}vtmOXQ::v~u|lmI`, entry `0x008A531C`. The bounded method body ends at the next EHABI-derived entry `0x008B12D0`.
+
+### Registration call-site accounting
+
+- Delegate-constructor call sites: **408**.
+- Calls to the shared `NetworkClient.RegisterHandler<T>` body at `0x01E53B0C`: **408 total**.
+  - 407 direct `BL` call sites.
+  - 1 terminal tail-call `B` at `0x008B1058`; this is a call after the method epilogue has restored its registers, not a second independent method.
+- Generic method definition resolved from Metadata: MethodDefinition row **85143**.
+- Each registration supplies a command ID in `r1`, a delegate callback constructed from the callback MethodDef usage, and a generic MethodSpec reference that resolves `T` to the message type.
+- All 408 records were validated against raw Metadata v24.1 structures:
+  - Generic MethodSpec → one generic argument TypeDef.
+  - Callback MethodDef → one parameter → Il2CppType → same TypeDef.
+  - Result: **408 / 408 message TypeDefs equal callback parameter TypeDefs**, with zero mismatches.
+
+### Coverage totals
+
+| Measure | Count |
+|---|---:|
+| Registration call sites | 408 |
+| Unique command IDs | 407 |
+| Unique message TypeDefs / generic MethodSpecs | 403 |
+| Unique callback MethodDefs | 406 |
+| Types in `message` namespace | 405 |
+| `GCommon` message types | 1 |
+| `System.IO.BinaryReader` types | 2 |
+| Types deriving from `UDPClientMessageBase` | 406 |
+| Non-message `BinaryReader` registrations | 2 |
+
+The only duplicate command ID is **153**, registered twice at `0x008AD574` and `0x008AD930` with the same message type and callback MethodDef. It is preserved as two native registrations in the map; it is not silently deduplicated. Five TypeDefs occur twice across registrations, reflecting multiple handlers/command uses in the map. Two callback MethodDefs are each used by two registration sites.
+
+### Last tail-call registration recovered
+
+The last registration was previously missed by a direct-`BL`-only scan. The ending sequence at `0x008B1028` constructs a delegate; `0x008B1040` loads command **568** into `r1`; `0x008B1048` resolves the generic MethodRef usage; and `0x008B1058` tail-branches to `NetworkClient.RegisterHandler<T>`.
+
+Metadata resolves it as:
+
+- Command: `568`
+- Message TypeDef: `6086`
+- Message class: `message.b|R\\x81y]\\x82` (obfuscated name retained)
+- Callback MethodDef row: `30029`
+- Callback: `COW.GamePlay.}vtmOXQ.YGgV}FE`
+- Callback native VA: `0x008F6E3C`
+- RegisterHandler MethodSpec row: `8012`
+- Callback parameter TypeDef: `6086` (exact match)
+
+### Evidence boundary
+
+The registration map establishes the command-to-message-type-to-callback relationship at native registration time. It does **not** recover the concrete message field schema, serializer/deserializer behavior, server response semantics, or the full dynamic call graph of each callback. Those must be recovered from the concrete message class and callback method bodies. Obfuscated class and handler names are intentionally kept as Metadata names rather than guessed semantic names.
