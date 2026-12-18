@@ -360,3 +360,84 @@ The concrete methods above establish field widths, order, and several callback d
 3. Trace handler branches and argument propagation, not only direct callee names.
 4. Resolve the list-element type and schema for command 568.
 5. Keep the command 900 BinaryReader replication stream separate from ordinary UDP message payloads.
+
+
+## BinaryWriter primitive overloads independently resolved
+
+The earlier schemas were further checked against the native IL2CPP vtable calls made by each concrete Serialize implementation. The object pointer passed as the BinaryWriter uses the following exact virtual slots from System.IO.BinaryWriter TypeDef 254; the native serializer loads the function pointer from the corresponding vtable offset before BLX.
+
+| BinaryWriter overload | Metadata virtual slot | Native vtable offset |
+|---|---:|---:|
+| Write(Boolean) | 8 | +0x100 |
+| Write(Byte) | 9 | +0x108 |
+| Write(Int16) | 17 | +0x148 |
+| Write(Int32) | 18 | +0x150 |
+| Write(SByte) | 20 | +0x160 |
+| Write(UInt16) | 23 | +0x178 |
+| Write(UInt32) | 24 | +0x180 |
+| Write(UInt64) | 25 | +0x188 |
+
+This mapping was established from the BinaryWriter metadata declarations and the concrete Serialize instruction sequences. It independently agrees with the concrete UnSerialize helper calls.
+
+### Writer/read agreement by command
+
+| Command | Serialize writer sequence | UnSerialize reader sequence | Result |
+|---:|---|---|---|
+| 106 | UInt32, UInt32, UInt16, Int32, Int32, SByte | ReadUInt32, ReadUInt32, ReadUInt16, ReadInt32, ReadInt32, ReadSByte | Exact primitive-order match |
+| 139 | UInt32, UInt32, Int32, Byte, UInt64, UInt32, Boolean | ReadUInt32, ReadUInt32, ReadInt32, ReadByte, ReadUInt64, ReadUInt32, ReadBoolean | Exact primitive-order match |
+| 142 | Boolean, UInt32, UInt32, UInt64, UInt64, UInt32 | ReadBoolean, ReadUInt32, ReadUInt32, ReadUInt64, ReadUInt64, ReadUInt32 | Exact primitive-order match |
+| 204 | UInt32 | ReadUInt32 | Exact primitive-order match |
+| 540 | UInt32, Boolean, UInt32 | ReadUInt32, ReadBoolean, ReadUInt32 | Exact primitive-order match |
+| 568 | UInt32, Int16 collection count, repeated generic element serializer | ReadUInt32, ReadInt16 collection count, repeated generic element deserializer | Header/count match; element schema still open |
+
+For command 568, the collection count is explicitly written through the Int16 overload (native vtable offset +0x148) and read through GCommon.UDPClientMessageBase.ReadInt16. The element loop calls a generic/virtual message serializer/deserializer. This confirms the count width and collection shape, but not the element fields.
+
+### Scope of the validation
+
+For commands 106, 139, 142, 204, and 540, both sides independently agree on every primitive type and position. This resolves the earlier question about whether the final 32-bit field of command 142 is a generic enum or another integer at the wire boundary: it is written as UInt32 and read with ReadUInt32. It does not resolve the enum's semantic values.
+
+The writer/read agreement validates the declared field layout, not complete end-to-end packet bytes. Packet headers, encryption/compression transforms, concrete list item schema for command 568, and byte-for-byte interoperability with original traffic remain separate gates.
+
+
+## Full concrete-message serializer coverage and replication reader commands
+
+A sweep over all unique TypeDefs in the 408 registration records found:
+
+| Measure | Count |
+|---|---:|
+| Registration sites | 408 |
+| Unique registered TypeDefs | 403 |
+| Unique UDPClientMessageBase subclasses | 402 |
+| Unique System.IO.BinaryReader TypeDefs | 1 |
+| Concrete message classes with nonzero Serialize pointers | 402 / 402 |
+| Concrete message classes with nonzero UnSerialize pointers | 402 / 402 |
+| Serialize methods with an individual .ARM.exidx boundary | 402 / 402 |
+| UnSerialize methods with an individual .ARM.exidx boundary | 394 / 402 |
+
+The eight UnSerialize methods without an individual EHABI/.ARM.exidx start record were disassembled directly at their nonzero Metadata method pointers. All eight are exactly one ARM instruction (BX LR). Their corresponding Serialize pointers are the immediately preceding address and each also contains exactly one BX LR instruction. They are therefore confirmed empty payload serializers/deserializers, not missing bodies. The eight commands are 393, 158, 2013, 389, 475, 267, 424 and 443 (TypeDefs 5463, 5588, 5603, 5805, 5806, 5810, 5969 and 5979).
+
+The 408 registration sites comprise 405 registrations in namespace message, one in GCommon, and two registrations whose generic type is System.IO.BinaryReader. At the unique-TypeDef level, these are 401 message namespace types, one GCommon type, and one BinaryReader TypeDef (253). The two BinaryReader registrations reuse TypeDef 253; they do not represent two separate classes.
+
+### Special BinaryReader commands
+
+The two BinaryReader registrations are distinct replication routes:
+
+- Command 900 — callback MethodDef row 29739, native entry 0x008CC850. Its body calls COW.MatchGame.GetRepEntity (0x0102C3D4) and GCommon.ReplicationEntity.OnSyncReplicationData (0x01EF0B64).
+- Command 901 — callback MethodDef row 29740, native entry 0x008CCAE8. Its body ends by tail-branching to COW.MatchGame.OnSyncReplicationData (0x0102C474).
+
+These routes receive a BinaryReader and are not instances of the concrete UDPClientMessageBase serializer family. Keep them in a separate replication-stream decoder path rather than forcing them into the ordinary message DTO model.
+
+
+### Empty-message exceptions verified at instruction level
+
+The eight leaf pairs are:
+- command 393 / TypeDef 5463: Serialize 0x02412C88 = BX LR; UnSerialize 0x02412C8C = BX LR.
+- command 158 / TypeDef 5588: Serialize 0x0217CF50 = BX LR; UnSerialize 0x0217CF54 = BX LR.
+- command 2013 / TypeDef 5603: Serialize 0x02479BF0 = BX LR; UnSerialize 0x02479BF4 = BX LR.
+- command 389 / TypeDef 5805: Serialize 0x02165070 = BX LR; UnSerialize 0x02165074 = BX LR.
+- command 475 / TypeDef 5806: Serialize 0x02382F84 = BX LR; UnSerialize 0x02382F88 = BX LR.
+- command 267 / TypeDef 5810: Serialize 0x02484D28 = BX LR; UnSerialize 0x02484D2C = BX LR.
+- command 424 / TypeDef 5969: Serialize 0x0238C0DC = BX LR; UnSerialize 0x0238C0E0 = BX LR.
+- command 443 / TypeDef 5979: Serialize 0x0200B954 = BX LR; UnSerialize 0x0200B958 = BX LR.
+
+These are 8 confirmed zero-payload message classes. For the remaining 394 message classes, Serialize and UnSerialize are nontrivial bounded native methods. Therefore every one of the 402 concrete message classes has a classified native serializer/deserializer body (nontrivial or explicitly empty).
