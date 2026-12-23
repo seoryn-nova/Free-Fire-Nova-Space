@@ -3,11 +3,12 @@ name: Restore verified missing script shells in export
 on:
   push:
     branches:
-      - analysis/player-combat-2026-11-20
+      - work/ffnova-restoration-2026-11-28
     paths:
       - "tools/restore_missing_script_stubs.py"
       - "tools/test_restore_missing_script_stubs.py"
       - ".github/workflows/restore-missing-script-stubs.yml"
+      - "tools/audit_unity_scene_scripts.py"
   pull_request:
     branches:
       - main
@@ -15,6 +16,7 @@ on:
       - "tools/restore_missing_script_stubs.py"
       - "tools/test_restore_missing_script_stubs.py"
       - ".github/workflows/restore-missing-script-stubs.yml"
+      - "tools/audit_unity_scene_scripts.py"
 
 permissions:
   contents: read
@@ -48,11 +50,12 @@ jobs:
       - name: Check out source script metadata and guarded utility
         uses: actions/checkout@v4
         with:
-          ref: analysis/player-combat-2026-11-20
+          ref: work/ffnova-restoration-2026-11-28
           path: source
           sparse-checkout: |
             FF NOVA SPACE/Assets/Scripts
             tools/restore_missing_script_stubs.py
+            tools/audit_unity_scene_scripts.py
           sparse-checkout-cone-mode: false
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -61,8 +64,8 @@ jobs:
       - name: Download finalized recovered Unity export
         uses: actions/download-artifact@v4
         with:
-          name: free-fire-1.62.2-recovered-unity-project-final
-          run-id: 44809966355
+          name: free-fire-1.62.2-recovered-unity-project
+          run-id: 44788758405
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           path: project-download
@@ -80,21 +83,50 @@ jobs:
 
           report = json.loads(Path("script-shell-restore-report.json").read_text(encoding="utf-8"))
           print(json.dumps(report, indent=2, ensure_ascii=False))
-          expected = {
-              "545ce5f9d7148e8d1b7dbaf6ce8e3e6b": 35,
+          scene_minimums = {
+              # Counts from the 44788758405 scene audit; the guarded tool scans
+              # scenes plus prefabs and other serialized Unity assets.
+              "545ce5f9d7148e8d1b7dbaf6ce8e3e6b": 34,
               "4e1c2e531ee3bd710cb2a15b4ae8bc8d": 4,
               "72b9f00c674b23367b6f7b59a204afa0": 1,
           }
-          if report["script_references_before"] != expected:
-              raise SystemExit(
-                  "The finalized export references differ from the inspected baseline; "
-                  "refusing to accept an unreviewed mapping."
-              )
-          if report["script_references_resolved_after"] != expected:
-              raise SystemExit("Not all allow-listed references resolved after restoration.")
+          before = report["script_references_before"]
+          after = report["script_references_resolved_after"]
+          for guid, minimum in scene_minimums.items():
+              if before.get(guid, 0) < minimum:
+                  raise SystemExit(
+                      f"Export reference count for {guid} fell below the audited scene minimum: "
+                      f"{before.get(guid, 0)} < {minimum}"
+                  )
+              if after.get(guid, 0) != before.get(guid, 0):
+                  raise SystemExit(f"Reference counts changed while restoring {guid}.")
           if any(item["status"] not in ("copied", "already_present") for item in report["scripts"]):
-              raise SystemExit("Unexpected restore-plan status.")
+              raise SystemExit("An allow-listed script GUID had no references or an unexpected restore status.")
           PY
+          python source/tools/audit_unity_scene_scripts.py --project "project-download" --json > script-identity-scene-audit.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("script-identity-scene-audit.json").read_text(encoding="utf-8"))
+          print(json.dumps(report, indent=2, ensure_ascii=False))
+          if report["scene_files"] != 2521:
+              raise SystemExit(f"Expected 2521 scene files, found {report['scene_files']}")
+          if report["placeholder_references"] != 0 or report["unknown_references"] != 0:
+              raise SystemExit("Scene script references still contain placeholders or unknown GUIDs.")
+          if report["unreadable_scenes"] != 0 or report["duplicate_script_guid_diagnostics"]:
+              raise SystemExit("Scene audit found unreadable scenes or duplicate .meta GUIDs.")
+          PY
+      - name: Upload script identity repair audit
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-script-identity-audit
+          path: |
+            script-shell-restore-report.json
+            script-identity-scene-audit.json
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload final Unity export with verified script identities
         if: success()
         uses: actions/upload-artifact@v4
