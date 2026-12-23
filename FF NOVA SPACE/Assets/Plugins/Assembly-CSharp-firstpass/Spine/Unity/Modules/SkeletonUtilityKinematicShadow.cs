@@ -1,66 +1,137 @@
+/******************************************************************************
+ * Spine Runtimes License Agreement
+ * Last updated May 1, 2019. Replaces all prior versions.
+ *
+ * Copyright (c) 2013-2019, Esoteric Software LLC
+ *
+ * Integration of the Spine Runtimes into software or otherwise creating
+ * derivative works of the Spine Runtimes is permitted under the terms and
+ * conditions of Section 2 of the Spine Editor License Agreement:
+ * http://esotericsoftware.com/spine-editor-license
+ *
+ * Otherwise, it is permitted to integrate the Spine Runtimes into software
+ * or otherwise create derivative works of the Spine Runtimes (collectively,
+ * "Products"), provided that each user of the Products must obtain their own
+ * Spine Editor license and redistribution of the Products in any form must
+ * include this license and copyright notice.
+ *
+ * THIS SOFTWARE IS PROVIDED BY ESOTERIC SOFTWARE LLC "AS IS" AND ANY EXPRESS
+ * OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+ * OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN
+ * NO EVENT SHALL ESOTERIC SOFTWARE LLC BE LIABLE FOR ANY DIRECT, INDIRECT,
+ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+ * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES, BUSINESS
+ * INTERRUPTION, OR LOSS OF USE, DATA, OR PROFITS) HOWEVER CAUSED AND ON ANY
+ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+ * NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *****************************************************************************/
+
 using UnityEngine;
+using System.Collections.Generic;
 
-namespace Spine.Unity.Modules
-{
-	public class SkeletonUtilityKinematicShadow : MonoBehaviour
-	{
-		/*
-		Dummy class. This could have happened for several reasons:
-
-		1. No dll files were provided to AssetRipper.
-
-			Unity asset bundles and serialized files do not contain script information to decompile.
-				* For Mono games, that information is contained in .NET dll files.
-				* For Il2Cpp games, that information is contained in compiled C++ assemblies and the global metadata.
-				
-			AssetRipper usually expects games to conform to a normal file structure for Unity games of that platform.
-			A unexpected file structure could cause AssetRipper to not find the required files.
-
-		2. Incorrect dll files were provided to AssetRipper.
-
-			Any of the following could cause this:
-				* Il2CppInterop assemblies
-				* Deobfuscated assemblies
-				* Older assemblies (compared to when the bundle was built)
-				* Newer assemblies (compared to when the bundle was built)
-
-			Note: Although assembly publicizing is bad, it alone cannot cause empty scripts. See: https://github.com/AssetRipper/AssetRipper/issues/653
-
-		3. Assembly Reconstruction has not been implemented.
-
-			Asset bundles contain a small amount of information about the script content.
-			This information can be used to recover the serializable fields of a script.
-
-			See: https://github.com/AssetRipper/AssetRipper/issues/655
+namespace Spine.Unity.Modules {
 	
-		4. This script is unnecessary.
+	// SkeletonUtilityKinematicShadow allows hinge chains to inherit a velocity interpreted from changes in parent transform position or from unrelated rigidbodies.
+	// Note: Uncheck "useRootTransformIfNull
+	public class SkeletonUtilityKinematicShadow : MonoBehaviour {
+		#region Inspector
+		[Tooltip("If checked, the hinge chain can inherit your root transform's velocity or position/rotation changes.")]
+		public bool detachedShadow = false;
+		public Transform parent;
+		public bool hideShadow = true;
+		public PhysicsSystem physicsSystem = PhysicsSystem.Physics3D;
+		#endregion
 
-			If this script has no asset or script references, it can be deleted.
-			Be sure to resolve any compile errors before deleting because they can hide references.
+		GameObject shadowRoot;
+		readonly List<TransformPair> shadowTable = new List<TransformPair>();
+		struct TransformPair {
+			public Transform dest, src;
+		}
 
-		5. Script Content Level 0
+		public enum PhysicsSystem {
+			Physics2D,
+			Physics3D
+		};
 
-			AssetRipper was set to not load any script information.
+		void Start () {
+			// Duplicate this gameObject as the "shadow" with a different parent.
+			shadowRoot = Instantiate<GameObject>(this.gameObject);
+			Destroy(shadowRoot.GetComponent<SkeletonUtilityKinematicShadow>());
 
-		6. Cpp2IL failed to decompile Il2Cpp data
+			// Prepare shadow gameObject's properties.
+			var shadowRootTransform = shadowRoot.transform;
+			shadowRootTransform.position = transform.position;
+			shadowRootTransform.rotation = transform.rotation;
 
-			If this happened, there will be errors in the AssetRipper.log indicating that it happened.
-			This is an upstream problem, and the AssetRipper developer has very little control over it.
-			Please post a GitHub issue at: https://github.com/SamboyCoding/Cpp2IL/issues
+			Vector3 scaleRef = transform.TransformPoint(Vector3.right);
+			float scale = Vector3.Distance(transform.position, scaleRef);
+			shadowRootTransform.localScale = Vector3.one;
 
-		7. An incorrect path was provided to AssetRipper.
+			if (!detachedShadow) {
+				// Do not change to null coalescing operator (??). Unity overloads null checks for UnityEngine.Objects but not the ?? operator.
+				if (parent == null)
+					shadowRootTransform.parent = transform.root;  
+				else
+					shadowRootTransform.parent = parent;
+			}
 
-			This is characterized by "Mixed game structure has been found at" in the AssetRipper.log file.
-			AssetRipper expects games to conform to a normal file structure for Unity games of that platform.
-			An unexpected file structure could cause AssetRipper to not find the required files for script decompilation.
-			Generally, AssetRipper expects users to provide the root folder of the game. For example:
-				* Windows: the folder containing the game's .exe file
-				* Mac: the .app file/folder
-				* Linux: the folder containing the game's executable file
-				* Android: the apk file
-				* iOS: the ipa file
-				* Switch: the folder containing exefs and romfs
+			if (hideShadow)
+				shadowRoot.hideFlags = HideFlags.HideInHierarchy;
+			
+			var shadowJoints = shadowRoot.GetComponentsInChildren<Joint>();
+			foreach (Joint j in shadowJoints)
+				j.connectedAnchor *= scale;
 
-		*/
+			// Build list of bone pairs (matches shadow transforms with bone transforms)
+			var bones = GetComponentsInChildren<SkeletonUtilityBone>();
+			var shadowBones = shadowRoot.GetComponentsInChildren<SkeletonUtilityBone>();
+			foreach (var b in bones) {
+				if (b.gameObject == this.gameObject)
+					continue;
+
+				System.Type checkType = (physicsSystem == PhysicsSystem.Physics2D) ? typeof(Rigidbody2D) : typeof(Rigidbody);
+				foreach (var sb in shadowBones) {
+					if (sb.GetComponent(checkType) != null && sb.boneName == b.boneName) {
+						shadowTable.Add(new TransformPair {
+							dest = b.transform,
+							src = sb.transform
+						});
+						break;
+					}
+				}
+
+			}
+
+			// Destroy conflicting and unneeded components
+			DestroyComponents(shadowBones);
+
+			DestroyComponents(GetComponentsInChildren<Joint>());
+			DestroyComponents(GetComponentsInChildren<Rigidbody>());
+			DestroyComponents(GetComponentsInChildren<Collider>());
+		}
+
+		static void DestroyComponents (Component[] components) {
+			for (int i = 0, n = components.Length; i < n; i++)
+				Destroy(components[i]);
+		}
+
+		void FixedUpdate () {
+			if (physicsSystem == PhysicsSystem.Physics2D) {
+				var shadowRootRigidbody = shadowRoot.GetComponent<Rigidbody2D>();
+				shadowRootRigidbody.MovePosition(transform.position);
+				shadowRootRigidbody.MoveRotation(transform.rotation.eulerAngles.z);
+			} else {
+				var shadowRootRigidbody = shadowRoot.GetComponent<Rigidbody>();
+				shadowRootRigidbody.MovePosition(transform.position);
+				shadowRootRigidbody.MoveRotation(transform.rotation);
+			}
+
+			for (int i = 0, n = shadowTable.Count; i < n; i++) {
+				var pair = shadowTable[i];
+				pair.dest.localPosition = pair.src.localPosition;
+				pair.dest.localRotation = pair.src.localRotation;
+			}
+		}
 	}
 }
