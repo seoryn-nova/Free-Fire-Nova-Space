@@ -1,0 +1,43 @@
+name: FF1622 Unity Asset Link Audit
+
+on:
+  push:
+    branches:
+      - docs/claude-chatgpt-work-split-20261128
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  asset-link-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Test read-only asset GUID auditor
+        run: python -m unittest tools.test_audit_unity_asset_links -v
+
+      - name: Audit the committed Unity project
+        run: |
+          python tools/audit_unity_asset_links.py \
+            --project "FF NOVA SPACE" \
+            --output-dir "$RUNNER_TEMP/ff1622-asset-link-audit"
+
+      - name: Upload asset linkage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1622-asset-link-audit
+          path: ${{ runner.temp }}/ff1622-asset-link-audit/
+          if-no-files-found: error
+          retention-days: 14
