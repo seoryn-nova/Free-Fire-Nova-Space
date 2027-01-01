@@ -1,0 +1,58 @@
+name: FFNOVA Investor Lobby Android Test Settings
+
+on:
+  push:
+    branches:
+      - investor-lobby-android-test-settings-20270101
+    paths:
+      - "FF NOVA SPACE/ProjectSettings/ProjectSettings.asset"
+      - "FF NOVA SPACE/ProjectSettings/ProjectVersion.txt"
+      - "FF NOVA SPACE/ProjectSettings/EditorBuildSettings.asset"
+      - "tools/verify_investor_android_test_settings.py"
+      - ".github/workflows/investor-lobby-android-test-settings.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "FF NOVA SPACE/ProjectSettings/ProjectSettings.asset"
+      - "FF NOVA SPACE/ProjectSettings/ProjectVersion.txt"
+      - "FF NOVA SPACE/ProjectSettings/EditorBuildSettings.asset"
+      - "tools/verify_investor_android_test_settings.py"
+      - ".github/workflows/investor-lobby-android-test-settings.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffnova-investor-lobby-android-test-settings
+  cancel-in-progress: false
+
+jobs:
+  static-project-settings:
+    name: Validate Unity Android test profile (static)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out only required Unity settings (repository contains a large asset tree)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            FF NOVA SPACE/ProjectSettings
+            FF NOVA SPACE/Assets/Scenes/Launcher.unity
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GameStartup.cs
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GameStartup.cs.meta
+            tools/verify_investor_android_test_settings.py
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate serialized Unity project settings and scene identities
+        run: python tools/verify_investor_android_test_settings.py
+
+      - name: Compile the validation script
+        run: python -m py_compile tools/verify_investor_android_test_settings.py

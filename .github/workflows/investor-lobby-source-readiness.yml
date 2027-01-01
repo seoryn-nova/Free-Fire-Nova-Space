@@ -1,0 +1,77 @@
+name: FFNOVA Investor Lobby Source Readiness
+
+on:
+  push:
+    branches:
+      - investor-lobby-android-test-settings-20270101
+    paths:
+      - "FF NOVA SPACE/Assets/Scenes/**"
+      - "FF NOVA SPACE/Assets/Scripts/**"
+      - "FF NOVA SPACE/Assets/Plugins/**"
+      - "tools/ffnova_scene_inventory.py"
+      - "tools/verify_investor_lobby_source_readiness.py"
+      - ".github/workflows/investor-lobby-source-readiness.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "FF NOVA SPACE/Assets/Scenes/**"
+      - "FF NOVA SPACE/Assets/Scripts/**"
+      - "FF NOVA SPACE/Assets/Plugins/**"
+      - "tools/ffnova_scene_inventory.py"
+      - "tools/verify_investor_lobby_source_readiness.py"
+      - ".github/workflows/investor-lobby-source-readiness.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ffnova-investor-lobby-source-readiness
+  cancel-in-progress: false
+
+jobs:
+  source-readiness:
+    name: Fail closed until Launcher and lobby scripts are executable
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the source and scene inventory inputs
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            FF NOVA SPACE/Assets/Scenes
+            FF NOVA SPACE/Assets/Scripts
+            FF NOVA SPACE/Assets/Plugins
+            FF NOVA SPACE/ProjectSettings
+            tools/ffnova_scene_inventory.py
+            tools/verify_investor_lobby_source_readiness.py
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate authoritative scene and MonoScript inventory
+        run: |
+          python tools/ffnova_scene_inventory.py "FF NOVA SPACE" \
+            --out "$RUNNER_TEMP/FFNOVA_SCENE_INVENTORY.md" \
+            --json "$RUNNER_TEMP/FFNOVA_SCENE_INVENTORY.json"
+
+      - name: Enforce fail-closed investor lobby source gate
+        run: |
+          python tools/verify_investor_lobby_source_readiness.py \
+            --inventory "$RUNNER_TEMP/FFNOVA_SCENE_INVENTORY.json"
+
+      - name: Upload readiness evidence even when blocked
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffnova-investor-lobby-source-readiness
+          path: |
+            ${{ runner.temp }}/FFNOVA_SCENE_INVENTORY.md
+            ${{ runner.temp }}/FFNOVA_SCENE_INVENTORY.json
+          if-no-files-found: error
+          retention-days: 14
