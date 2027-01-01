@@ -104,9 +104,9 @@ def main() -> int:
     launcher_text = LAUNCHER_SCENE.read_text(encoding="utf-8-sig")
     startup_text = GAME_STARTUP.read_text(encoding="utf-8-sig")
     startup_meta = GAME_STARTUP_META.read_text(encoding="utf-8-sig")
-    meta_guid = re.search(r"^guid:\\s*([0-9a-f]{32})\\s*$", startup_meta, re.MULTILINE)
+    meta_guid = re.search(r"^guid:\s*([0-9a-f]{32})\s*$", startup_meta, re.MULTILINE)
     scene_script_guids = re.findall(
-        r"m_Script:\\s*\\{fileID:\\s*11500000,\\s*guid:\\s*([0-9a-f]{32}),\\s*type:\\s*3\\}",
+        r"m_Script:\s*\{fileID:\s*11500000,\s*guid:\s*([0-9a-f]{32}),\s*type:\s*3\}",
         launcher_text,
     )
     require(meta_guid is not None and meta_guid.group(1) == EXPECTED_GAME_STARTUP_GUID,
