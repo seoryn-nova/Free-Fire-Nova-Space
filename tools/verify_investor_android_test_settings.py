@@ -15,6 +15,10 @@ PROJECT = ROOT / "FF NOVA SPACE"
 SETTINGS = PROJECT / "ProjectSettings" / "ProjectSettings.asset"
 VERSION = PROJECT / "ProjectSettings" / "ProjectVersion.txt"
 BUILD_SETTINGS = PROJECT / "ProjectSettings" / "EditorBuildSettings.asset"
+LAUNCHER_SCENE = PROJECT / "Assets" / "Scenes" / "Launcher.unity"
+GAME_STARTUP = PROJECT / "Assets" / "Scripts" / "Assembly-CSharp" / "COW" / "GameStartup.cs"
+GAME_STARTUP_META = PROJECT / "Assets" / "Scripts" / "Assembly-CSharp" / "COW" / "GameStartup.cs.meta"
+EXPECTED_GAME_STARTUP_GUID = "ea9162fd0262294515a87b1c6ecd77f2"
 EXPECTED_PACKAGE = "com.seoryn.nova.ffnova.investor.test"
 EXPECTED_SCENES = 2521
 
@@ -33,7 +37,7 @@ def scalar(text: str, key: str) -> str:
 
 
 def main() -> int:
-    for path in (SETTINGS, VERSION, BUILD_SETTINGS):
+    for path in (SETTINGS, VERSION, BUILD_SETTINGS, LAUNCHER_SCENE, GAME_STARTUP, GAME_STARTUP_META):
         require(path.is_file(), f"found {path.relative_to(ROOT)}")
 
     version_text = VERSION.read_text(encoding="utf-8-sig")
@@ -97,7 +101,29 @@ def main() -> int:
     require(scene_paths[-1] == "Assets/Scenes/level2520.unity",
             "level2520.unity remains the final build scene")
 
-    print("Static investor-lobby Android test profile validation passed.")
+    launcher_text = LAUNCHER_SCENE.read_text(encoding="utf-8-sig")
+    startup_text = GAME_STARTUP.read_text(encoding="utf-8-sig")
+    startup_meta = GAME_STARTUP_META.read_text(encoding="utf-8-sig")
+    meta_guid = re.search(r"^guid:\\s*([0-9a-f]{32})\\s*$", startup_meta, re.MULTILINE)
+    scene_script_guids = re.findall(
+        r"m_Script:\\s*\\{fileID:\\s*11500000,\\s*guid:\\s*([0-9a-f]{32}),\\s*type:\\s*3\\}",
+        launcher_text,
+    )
+    require(meta_guid is not None and meta_guid.group(1) == EXPECTED_GAME_STARTUP_GUID,
+            "GameStartup.cs.meta retains its original MonoScript GUID")
+    require(EXPECTED_GAME_STARTUP_GUID in scene_script_guids,
+            "Launcher.unity references the GameStartup MonoScript GUID")
+
+    # This is a diagnostic blocker, not a false-green assertion: the original
+    # source file currently contains AssetRipper's placeholder class. Report it
+    # explicitly while keeping the separate project-settings checks meaningful.
+    if "Dummy class." in startup_text:
+        print("BLOCKER: Launcher GameStartup MonoBehaviour source is still an AssetRipper Dummy class.")
+        print("BLOCKER: the GUID match preserves scene identity but does not provide executable startup behavior.")
+    else:
+        print("INFO: GameStartup source is not the known AssetRipper Dummy class; Unity compile/runtime still required.")
+
+    print("Static investor-lobby Android settings and Launcher identity validation passed.")
     print("This is not a Unity Editor compile, APK build, install, or lobby runtime test.")
     return 0
 
