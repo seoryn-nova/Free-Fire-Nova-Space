@@ -2,45 +2,69 @@
 
 Date: 2027-01-01
 
-## Confirmed scene wiring
+## Confirmed scene and script identity
 
-The source repository contains `FF NOVA SPACE/Assets/Scenes/Launcher.unity` (blob SHA `097c03b5fc1706789a87a27f7253a3d89cec0a0d`). The scene contains an active GameObject named `GameStartup` with two MonoBehaviour components.
+The source repository contains `FF NOVA SPACE/Assets/Scenes/Launcher.unity` (blob SHA `097c03b5fc1706789a87a27f7253a3d89cec0a0d`). It has 11 GameObjects and 13 MonoBehaviour components. All 13 script GUID references resolve to source files and matching `.meta` GUIDs; the scene has no missing or duplicate script references.
 
-One component references MonoScript GUID:
+The `GameStartup` GameObject has two components:
+- `COW.GameStartup`, GUID `ea9162fd0262294515a87b1c6ecd77f2`.
+- `COW.GamePlay.RemoteConsole`, GUID `b58954ba45c9b66921ac9318255a305a`.
 
-```
-ea9162fd0262294515a87b1c6ecd77f2
-```
+The second component is not unresolved: it maps to `Assets/Scripts/Assembly-CSharp/COW/GamePlay/RemoteConsole.cs`.
 
-That GUID matches `FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GameStartup.cs.meta` (blob SHA `4a11da9b865dc4e9fea2f71e8f81fcd856f435b6`). The scene identity linkage is therefore preserved.
+## Critical blocker: every Launcher MonoBehaviour source is a placeholder
 
-## Critical blocker: the matching source is still a placeholder
+The independent static audit marked all 13/13 Launcher MonoBehaviour source files as AssetRipper dummy stubs. The 11 unique source types are:
 
-`FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GameStartup.cs` (blob SHA `751e6fd9e57ce334a07377b1581f322aa963eda5`) contains AssetRipper's generated `Dummy class.` explanatory placeholder, not the recovered `GameStartup` implementation.
+| Component type | Source |
+|---|---|
+| `UIRoot` | `Assets/Plugins/Assembly-CSharp-firstpass/UIRoot.cs` |
+| `UICamera` | `Assets/Plugins/Assembly-CSharp-firstpass/UICamera.cs` |
+| `SDKManager` | `Assets/Scripts/Assembly-CSharp/COW/SDKManager.cs` |
+| `FrontEndClickEffect` | `Assets/Scripts/Assembly-CSharp/COW/FrontEndClickEffect.cs` |
+| `GameStartup` | `Assets/Scripts/Assembly-CSharp/COW/GameStartup.cs` |
+| `RemoteConsole` | `Assets/Scripts/Assembly-CSharp/COW/GamePlay/RemoteConsole.cs` |
+| `AppsFlyerObject` | `Assets/Scripts/Assembly-CSharp/COW/AppsFlyerObject.cs` |
+| `GarenaMSDKMgr` | `Assets/Scripts/Assembly-CSharp/GarenaMSDK/GarenaMSDKMgr.cs` |
+| `UISprite` | `Assets/Plugins/Assembly-CSharp-firstpass/UISprite.cs` |
+| `GlobalUIEditorHelper` | `Assets/Scripts/Assembly-CSharp/COW/GlobalUIEditorHelper.cs` |
+| `UIPanel` | `Assets/Plugins/Assembly-CSharp-firstpass/UIPanel.cs` |
 
-This is not repaired merely by keeping the correct GUID. Unity can resolve the MonoScript asset identity, but the required startup behavior is not implemented in that source file. The scene also references a second MonoBehaviour GUID `b58954ba45c9b66921ac9318255a305a` on the same GameObject; its source mapping is not yet independently verified.
+These 11 unique types account for all 13 component references (UISprite and UIPanel are each attached twice). The components are GUID-resolved, but the C# implementations are not present in these files. Preserving their GUIDs alone does not restore runtime behavior.
 
-## Recovered code evidence is not yet Unity source integration
+## Project-wide static audit
 
-A separate original-binary recovery run produced a decompiled `COW.GameStartup` source listing and exact raw IL/ARM evidence. Its latest proven static findings at Run #454 were:
+The workflow artifact `FFNOVA_STATIC_AUDIT.md` from FFNOVA Static Audit run #106 (2027-01-01) confirms:
 
-- `StartGame`: clear static audit after the receiver rewrite.
-- `StartLauncher`: clear static audit.
-- `CreateUI(Transform, string, Type)`: clear static audit.
-- `CreateUI<T>(Transform, string)`: still blocked by an unsafe raw pointer read in its InvalidCastException path at the time of that run. A narrowly gated engine rewrite for native method `0x01F10710` has since been added, but needs a fresh original-game run.
+- 2,521 scene files and 2,521 enabled Build Settings entries.
+- 0 missing scene files, 0 zero scene GUIDs, 0 scene GUID/meta mismatches.
+- 186,749 GameObjects; 26,776 MonoBehaviour components.
+- 26,725 components across 2,502 scenes reference one unresolved AssetRipper placeholder script GUID: `0000000deadbeef15deadf00d0000000`.
+- Only 47 components have resolved non-placeholder script references; none resolve to precompiled assembly references.
+- There are 5,420 C# source files, of which 5,404 are marked as AssetRipper dummy scripts.
+- 0 duplicate script GUID mappings; 4 scene references have missing GUID fields.
+- 71 prefab assets with unique prefab GUIDs; 8 scene references to collection prefabs are identifiable through a `sceneCollection` field. This audit does not establish that the remaining prefabs are unused.
 
-The decompiled listing must not be copied over the placeholder as-is: it still contains decompiler-generated unsafe/default artifacts and other methods with unresolved quality gates. Inserting it directly into `Assets` would risk converting a known placeholder into a source file that fails to compile or behaves incorrectly.
+This is a read-only static scan, not an Editor import/compile or runtime validation.
 
-## Automated guard
+## Recovered binary code is not yet Unity source integration
 
-`tools/verify_investor_android_test_settings.py` now checks that the scene and script meta file retain the expected GameStartup GUID and reports the AssetRipper placeholder explicitly as a blocker. The CI workflow sparse-checks out the scene, script and meta file so this check is independent of a full asset checkout.
+The original-game recovery run produced source decompilations and raw ARM/IL evidence for the lobby bootstrap dependency chain. Run #454 verified these static audit results:
 
-## Exit criteria before calling the lobby ready
+- `GameStartup.StartGame`: `CLEAR_STATIC_SCREEN`; zero stack-category mismatches and zero unsafe/raw-pointer counts.
+- `GameStartup.StartLauncher`: `CLEAR_STATIC_SCREEN`; zero stack-category mismatches and zero unsafe/raw-pointer counts.
+- `GameStartup.CreateUI(Transform, string, Type)`: `CLEAR_STATIC_SCREEN`.
+- `GameStartup.CreateUI<T>(Transform, string)`: still blocked at Run #454 by one raw pointer read in the InvalidCastException path. A strictly gated engine rewrite for exact original native method `0x01F10710` has since been added in MC2IL PR #63 commit `ab9f14c17fae9716e7561cec05426a8460d1d552`; that new change still requires an exact-original recovery run and fresh engine CI.
 
-1. Recover and integrate compile-safe implementations for the Launcher MonoBehaviours while preserving the exact original `.meta` GUIDs.
-2. Resolve the second Launcher MonoBehaviour GUID.
-3. Resolve the remaining critical lobby method blockers, including generic `CreateUI<T>`, `ConfigDataManager`, UI navigation/model notifications, list construction and popup tween configuration.
-4. Import the project in Unity 2018.4.11f1, compile all scripts, validate serialized references and prefabs, then launch the actual investor build to the lobby on Android ARMv7.
-5. Verify each reachable lobby function; actual match gameplay remains outside this investor milestone.
+The decompiled C# output is not ready to overwrite the AssetRipper dummy scripts. It contains decompiler-generated unsafe/default artifacts and unresolved method quality gates. Directly copying it into Assets would not constitute safe restoration.
 
-No Unity import, C# project compile, APK build, install, or device runtime session is claimed by this audit.
+## Exit criteria before investor-lobby readiness
+
+1. Recover compile-safe implementations for all 11 unique MonoBehaviour types attached to Launcher, keeping their current `.meta` GUIDs.
+2. Restore the broad set of lobby dependencies referenced through the placeholder GUID and decompiled classes; prioritize boot, login-to-lobby, UI root/navigation, settings, profile, inventory/character/pet, loadout/weapon rack, and resource/config loading.
+3. Resolve remaining critical method quality gates: generic `CreateUI<T>`, `ConfigDataManager`, UI navigation/model notifications, list construction and popup tween configuration.
+4. Build a complete script/MonoScript GUID inventory for the lobby dependency closure; preserve scene, prefab, serialized-field and event references.
+5. Import a disposable project copy in Unity 2018.4.11f1; compile C#; inspect missing script warnings, serialization errors, and required package/plugin resolution.
+6. Build Android ARMv7 IL2CPP test APK with the isolated package ID; install and launch on a device; verify boot into lobby and all investor-scope lobby navigation/functions. Match start remains outside this milestone.
+
+No Unity import, C# project compile, APK build, install, or lobby runtime session is claimed by this audit.
