@@ -40,6 +40,9 @@ jobs:
           fetch-depth: 1
           sparse-checkout: |
             FF NOVA SPACE/ProjectSettings
+            FF NOVA SPACE/Assets/Scenes/Launcher.unity
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GameStartup.cs
+            FF NOVA SPACE/Assets/Scripts/Assembly-CSharp/COW/GameStartup.cs.meta
             tools/verify_investor_android_test_settings.py
           sparse-checkout-cone-mode: false
 
