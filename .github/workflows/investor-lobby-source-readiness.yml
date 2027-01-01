@@ -44,6 +44,7 @@ jobs:
             FF NOVA SPACE/Assets/Scenes
             FF NOVA SPACE/Assets/Scripts
             FF NOVA SPACE/Assets/Plugins
+            FF NOVA SPACE/ProjectSettings
             tools/ffnova_scene_inventory.py
             tools/verify_investor_lobby_source_readiness.py
           sparse-checkout-cone-mode: false
